@@ -1,0 +1,122 @@
+import {chromium} from 'playwright'
+
+const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
+const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
+const context = await browser.newContext({permissions: ['camera', 'microphone']})
+const phone = await context.newPage()
+const expert = await context.newPage()
+
+async function waitForVisibleMarker(page, elementId) {
+  await page.waitForFunction(id => {
+    const source = document.getElementById(id)
+    if (!source || source.classList.contains('hidden')) return false
+    if (source.tagName === 'VIDEO' && source.videoWidth === 0) return false
+    if (source.tagName === 'IMG' && !source.complete) return false
+    const canvas = document.createElement('canvas')
+    canvas.width = 320; canvas.height = 480
+    const ctx = canvas.getContext('2d', {willReadFrequently: true})
+    ctx.drawImage(source, 0, 0, 320, 480)
+    const pixels = ctx.getImageData(0, 0, 320, 150).data
+    let red = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 155 && pixels[i + 1] < 130 && pixels[i + 2] < 155) red++
+    }
+    return red > 30
+  }, elementId, {timeout: 10000})
+}
+
+async function waitForFrozenFrame(page) {
+  await page.locator('#freeze-stage:not(.hidden)').waitFor({timeout: 5000})
+  await page.getByText('冻结画面 · 点击目标位置').waitFor({timeout: 5000})
+}
+
+try {
+  await phone.goto(`${baseUrl}/phone.html?simulate=1`)
+  await phone.getByRole('button', {name: '桌面模拟'}).click()
+  const code = (await phone.locator('#room-code').textContent()).trim()
+  await phone.locator('#copy-link:not(.hidden):not([disabled])').waitFor({timeout: 5000})
+  await expert.goto(`${baseUrl}/expert.html?room=${code}`)
+  await phone.getByRole('button', {name: '允许共享'}).click()
+  await expert.getByText('实时视频已接通，可以冻结画面').waitFor({timeout: 15000})
+  await expert.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().length === 1, {timeout: 10000})
+  await phone.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().length === 1, {timeout: 10000})
+  await expert.getByRole('button', {name: '冻结画面并定位'}).click()
+  await waitForFrozenFrame(expert)
+  await expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
+  await expert.getByText(/定位成功，已放置 1 个标注/).waitFor({timeout: 5000})
+  await waitForVisibleMarker(expert, 'live-video')
+
+  await expert.getByRole('button', {name: '冻结画面并定位'}).click()
+  await waitForFrozenFrame(expert)
+  const overlay = expert.locator('#annotation-overlay')
+  const arrows = JSON.parse(await overlay.getAttribute('data-arrows'))
+  if (arrows.length !== 1) throw new Error('Existing arrow handle was not shown')
+  const arrowBox = await overlay.boundingBox()
+  const fromX = arrowBox.x + arrows[0].x * arrowBox.width
+  const fromY = arrowBox.y + arrows[0].y * arrowBox.height
+  await expert.mouse.move(fromX, fromY)
+  await expert.mouse.down()
+  await expert.mouse.move(fromX + 65, fromY + 40, {steps: 6})
+  await expert.mouse.up()
+  await expert.getByText('箭头位置已更新。请移动手机检查。').waitFor({timeout: 5000})
+
+  await expert.getByRole('button', {name: '冻结画面并定位'}).click()
+  await waitForFrozenFrame(expert)
+  await expert.getByRole('button', {name: '画笔'}).click()
+  const brushBox = await overlay.boundingBox()
+  const beforeStroke = await expert.locator('#freeze-image').getAttribute('src')
+  await expert.mouse.move(brushBox.x + 100, brushBox.y + 180)
+  await expert.mouse.down()
+  await expert.mouse.move(brushBox.x + 170, brushBox.y + 210, {steps: 12})
+  await expert.mouse.up()
+  await expert.waitForFunction(previous => document.querySelector('#freeze-image').getAttribute('src') !== previous, beforeStroke, {timeout: 5000})
+  await expert.mouse.move(brushBox.x + 120, brushBox.y + 250)
+  const secondStrokeFrame = await expert.locator('#freeze-image').getAttribute('src')
+  await expert.mouse.down()
+  await expert.mouse.move(brushBox.x + 220, brushBox.y + 275, {steps: 12})
+  await expert.mouse.up()
+  await expert.waitForFunction(previous => document.querySelector('#freeze-image').getAttribute('src') !== previous, secondStrokeFrame, {timeout: 5000})
+  await expert.getByRole('button', {name: '撤销'}).click()
+  await expert.getByText(/已撤销，当前有 2 个标注/).waitFor({timeout: 5000})
+  await expert.getByRole('button', {name: '撤销'}).click()
+  await expert.getByText(/已撤销，当前有 1 个标注/).waitFor({timeout: 5000})
+
+  await expert.getByRole('button', {name: '箭头'}).click()
+  await expert.getByRole('button', {name: '冻结画面并定位'}).click()
+  await waitForFrozenFrame(expert)
+  const box = await phone.locator('#camera').boundingBox()
+  await phone.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await phone.mouse.down()
+  await phone.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, {steps: 5})
+  await phone.mouse.up()
+  await overlay.click({position: {x: 150, y: 150}})
+  await expert.getByText(/手机已移动，请重新冻结/).waitFor({timeout: 5000})
+  await expert.getByRole('button', {name: '清除所有标注'}).click()
+  await phone.getByText('标注已清除').waitFor({timeout: 5000})
+  console.log('PASS: 双向语音、WebRTC 视频、箭头拖动、空间笔迹、撤销、移动拒绝、清除')
+
+  const relayPhone = await context.newPage()
+  const relayExpert = await context.newPage()
+  await relayExpert.goto(baseUrl)
+  await relayExpert.getByRole('link', {name: '创建房间'}).click()
+  await relayExpert.locator('#invite-info:not(.hidden)').waitFor({timeout: 5000})
+  const relayCode = (await relayExpert.locator('#invite-code').textContent()).trim()
+  await relayPhone.goto(`${baseUrl}/phone.html?room=${relayCode}&relay=1&simulate=1`)
+  await relayPhone.getByRole('button', {name: '桌面模拟'}).click()
+  await relayPhone.waitForFunction(code => document.querySelector('#room-code')?.textContent === code, relayCode, {timeout: 5000})
+  await relayPhone.waitForFunction(() => {
+    const button = document.querySelector('#copy-link')
+    return button?.classList.contains('hidden') && button.disabled
+  }, undefined, {timeout: 5000})
+  await relayPhone.getByText('对方已进入房间，允许共享相机画面和语音吗？').waitFor({timeout: 5000})
+  await relayPhone.getByRole('button', {name: '允许共享'}).click()
+  await relayExpert.getByText('低帧率预览 · WebSocket 中继').waitFor({timeout: 10000})
+  await relayExpert.getByRole('button', {name: '冻结画面并定位'}).click()
+  await waitForFrozenFrame(relayExpert)
+  await relayExpert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
+  await relayExpert.getByText(/定位成功，已放置 1 个标注/).waitFor({timeout: 5000})
+  await waitForVisibleMarker(relayExpert, 'relay-frame')
+  console.log('PASS: 帮助者发邀请、WebSocket 视频中继、冻结和标注')
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,57 @@
+# PointHereAr
+
+浏览器远程指导原型：一端用手机展示实物，另一端通过语音、实时视频和空间标注指出操作位置。面向亲友互助和实体商品安装、售后；真实 AR 定位效果仍需手机实测。
+
+## 当前 demo
+
+- 任一端可以先创建房间：相机端分享链接给标注端，或标注端创建房间后分享链接给相机端。相机端**允许共享后**才转发音视频和标注消息。未接通的邀请 15 分钟后失效。
+- WebRTC 传输相机画面和双方语音，双方可静音。标注端可冻结本地画面、放置或拖动箭头、画线及撤销；双方可清除标注。相机端画面保持实时。
+- 冻结后轻微手持抖动会先尝试画面对齐；空间跟踪短暂波动时，标注会等待约 1.8 秒恢复后自动放置。镜头明显移开或目标离开画面时仍需重新冻结。无纹理表面无法可靠对齐，标注位置应由双方核对。
+- 手机端用 8th Wall World Tracking 和 Three.js 尝试将标注放在静止实物附近；跟踪不可靠时提示重标。WebRTC 视频失败时退回低帧率图片预览，**语音没有图片中继后备**。
+- 这是无登录演示：房间保存在服务器内存，服务器重启后失效；账号、管理员后台和自动重连尚未实现。
+
+## 本地运行
+
+已用 Node.js 24 验证。仓库提供 [`.env.example`](./.env.example)；首次运行先复制为 `.env`，按需填写 TURN，启动命令会自动读取。真实凭据只写在 `.env`。
+
+```powershell
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+主要配置：`PORT` 是应用端口，`HOST` 是监听地址；`STUN_URLS` 可留默认值。跨网络通话需要同时填写 `TURN_URLS`、`TURN_USERNAME`、`TURN_CREDENTIAL`，缺少其中一项时服务会明确报错。
+
+正式启动前先运行 `npm run build`，再把运行环境中的 `NODE_ENV` 设为 `production` 并执行 `npm run start`。放进 Docker 时将 `HOST` 设为 `0.0.0.0`；公网入口仍需 HTTPS 反向代理。
+
+```powershell
+npm run build
+$env:NODE_ENV='production'
+npm run start
+```
+
+打开 `http://localhost:5173/`。用手机点“手机打开相机”会创建房间，可把邀请链接发给要查看画面的人；在电脑上点“创建房间”会进入标注页面，再把相机邀请链接发到手机。受邀相机端只需点“允许共享并打开相机”，页面会请求相机和麦克风权限；标注端可点“开启语音”授权麦克风。浏览器若已记住授权，可能不会再次弹窗，以页面上的麦克风状态为准。
+
+**当前标注权限：**每个房间各有一个相机端和标注端。只有标注端能新增、拖动或撤销箭头和线；双方都能清除标注。进入哪一端由打开的页面或邀请链接决定，和设备、账号身份无关。相机端也能标注、双方同时标注是否要做，记录在[功能文档](./docs/功能文档.md)的待讨论项中。
+
+真实空间 AR 相机请用兼容手机：iPhone 优先 Safari，Android 优先 Chrome，并允许 HTTPS 页面使用相机和麦克风。**电脑打开相机页时，房间码和麦克风可能正常，但 AR 相机无法启动；这不代表房间创建失败。**电脑可创建房间、查看和标注，请把相机邀请链接发到手机。
+
+手机若也卡在“正在启动 AR 相机”，请检查相机权限、其他页面是否占用相机和浏览器兼容性；页面约 25 秒后会提示失败。桌面模拟仅供测试时用 `phone.html?simulate=1` 启用，不能验证真实空间跟踪。
+
+## 不同网络测试
+
+可用公网 HTTPS 域名部署，或用 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) 临时测试：保持 `npm run dev` 运行，另开终端执行：
+
+```powershell
+cloudflared tunnel --url http://localhost:5173
+```
+
+把终端显示的 `https://…trycloudflare.com` 地址填入 `.env` 的 `PUBLIC_BASE_URL`，重启 `npm run dev` 并新建房间。此后即使在 `localhost` 页面点击“复制邀请链接”，复制的也是公网 HTTPS 地址；未配置公网入口时，页面会阻止复制无法供别人打开的本地链接。每次临时隧道地址变化后都要更新该配置。也可以直接从公网地址打开首页。临时链接在隧道进程停止后失效。
+
+WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN 不能保证连通。可在 `.env` 中填写 TURN 地址和凭据，也可由部署环境直接提供同名变量。当前仓库不包含 TURN 服务；没有 TURN 时，复杂 NAT 下可能只剩低帧率画面，语音可能无法接通。
+
+## 验证与文档
+
+服务器运行时可执行 `npm run test:invite`、`npm run test:camera`、`npm run test:ar-startup`、`npm run test:smoke` 和 `npm run test:freeze`；再执行 `npm run build` 检查打包。浏览器测试当前使用本机 Microsoft Edge。
+
+第一版目标与尚未实现的功能见[需求文档](./docs/需求文档.md)、[功能文档](./docs/功能文档.md)和[技术框架](./docs/技术框架.md)；市场观察见[需求调研](./docs/需求调研.md)。8th Wall 的 SLAM 仍是[单独授权的闭源二进制](https://8thwall.org/docs/open-source)。

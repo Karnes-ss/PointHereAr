@@ -1,0 +1,28 @@
+{
+  "name": "point-here-ar",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server.js",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server.js",
+    "test:freeze": "node tests/freeze.mjs",
+    "test:anchors": "node tests/feature-anchor.mjs",
+    "test:alignment": "node tests/frame-alignment.mjs",
+    "test:stroke": "node tests/spatial-stroke.mjs",
+    "test:smoke": "node tests/smoke.mjs",
+    "test:invite": "node tests/invite.mjs",
+    "test:rooms": "node tests/room-joining.mjs",
+    "test:camera": "node tests/invited-camera.mjs",
+    "test:ar-startup": "node tests/ar-startup.mjs"
+  },
+  "dependencies": {
+    "three": "0.183.2",
+    "vite": "^8.3.4",
+    "ws": "^8.22.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.1"
+  }
+}

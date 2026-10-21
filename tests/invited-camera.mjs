@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+
+const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+})
+const context = await browser.newContext({permissions: ['camera', 'microphone']})
+const fakeEngine = `
+  window.XRExtras = {
+    FullWindowCanvas: {pipelineModule: () => ({})},
+    Loading: {pipelineModule: () => ({})},
+    RuntimeError: {pipelineModule: () => ({})},
+  }
+  let pipeline
+  window.XR8 = {
+    GlTextureRenderer: {pipelineModule: () => ({})},
+    Threejs: {
+      pipelineModule: () => ({}),
+      xrScene: () => ({camera: new window.THREE.PerspectiveCamera(60, 4 / 3, .01, 100), scene: new window.THREE.Scene()}),
+    },
+    XrController: {configure() {}, pipelineModule: () => ({}), updateCameraProjectionMatrix() {}},
+    addCameraPipelineModules(modules) { pipeline = modules.find(item => item.name === 'remote-guidance') },
+    run({canvas}) {
+      canvas.width = 640; canvas.height = 480
+      pipeline.onStart()
+      const ctx = canvas.getContext('2d')
+      setInterval(() => {
+        ctx.fillStyle = '#336677'
+        ctx.fillRect(0, 0, 640, 480)
+        pipeline.onRender()
+      }, 50)
+    },
+  }
+`
+
+async function cameraPage(url) {
+  const page = await context.newPage()
+  await page.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({
+    status: 200,
+    contentType: 'text/javascript',
+    body: route.request().url().includes('xr.js') ? fakeEngine : '',
+  }))
+  await page.goto(url)
+  return page
+}
+
+async function connected(expert, phone) {
+  await expert.waitForFunction(() => document.querySelector('#live-video').videoWidth > 0, {timeout: 15000})
+  await expert.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().length === 1, {timeout: 10000})
+  await phone.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().length === 1, {timeout: 10000})
+}
+
+try {
+  const expert = await context.newPage()
+  await expert.goto(`${baseUrl}/expert.html`)
+  await expert.getByRole('button', {name: '创建房间'}).click()
+  await expert.getByText('麦克风已开启').waitFor()
+  await expert.locator('#invite-info:not(.hidden)').waitFor()
+  const code = (await expert.locator('#invite-code').textContent()).trim()
+  const phone = await cameraPage(`${baseUrl}/phone.html?room=${code}`)
+  await phone.locator('#room-code').getByText(code).waitFor()
+  assert.equal(await phone.locator('#startup').isHidden(), true)
+  assert.equal(await phone.locator('#start-sim').isHidden(), true)
+  await phone.getByRole('button', {name: '允许共享并打开相机'}).click()
+  await phone.getByText('麦克风已开启').waitFor()
+  await connected(expert, phone)
+  console.log('PASS: 标注端先建房，手机确认后直接开启 AR、语音和视频')
+
+  const phoneFirst = await cameraPage(`${baseUrl}/phone.html`)
+  await phoneFirst.getByRole('button', {name: '打开相机'}).click()
+  await phoneFirst.getByText('麦克风已开启').waitFor()
+  await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
+  const secondCode = (await phoneFirst.locator('#room-code').textContent()).trim()
+  const invitedExpert = await context.newPage()
+  await invitedExpert.goto(`${baseUrl}/expert.html?room=${secondCode}`)
+  await invitedExpert.getByRole('button', {name: '开启语音'}).click()
+  await invitedExpert.getByText('麦克风已开启').waitFor()
+  await phoneFirst.getByRole('button', {name: '允许共享', exact: true}).click()
+  await connected(invitedExpert, phoneFirst)
+  console.log('PASS: 相机端先建房，标注端加入并开启双向语音、视频')
+} finally {
+  await browser.close()
+}

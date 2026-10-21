@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+
+const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
+const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'})
+const context = await browser.newContext()
+const phone = await context.newPage()
+const expert = await context.newPage()
+
+const fakeEngine = `
+  (() => {
+    let pipeline, tracking = 'LIMITED', camera, renderPaused = false, pointShift = 0, imageShift = 0, worldPointsAvailable = true, texture = true
+    window.__setTracking = value => { tracking = value }
+    window.__moveCamera = x => { camera.position.x = x }
+    window.__setRenderPaused = value => { renderPaused = value }
+    window.__shiftWorldPoints = value => { pointShift = value }
+    window.__setWorldPointsAvailable = value => { worldPointsAvailable = value }
+    window.__setImageShift = value => { imageShift = value }
+    window.__setTexture = value => { texture = value }
+    const module = () => ({})
+    window.XR8 = {
+      GlTextureRenderer: {pipelineModule: module},
+      Threejs: {
+        pipelineModule: module,
+        xrScene: () => {
+          camera = new window.THREE.PerspectiveCamera(60, 640 / 480, 0.01, 100)
+          window.__arScene = new window.THREE.Scene()
+          return {camera, scene: window.__arScene}
+        },
+      },
+      XrController: {
+        configure() {}, pipelineModule: module, updateCameraProjectionMatrix() {},
+        hitTest: (x, y) => { window.__lastHit = [x, y]; return [{type: 'FEATURE_POINT', position: {x: 0, y: 0, z: -1}}] },
+      },
+      addCameraPipelineModules(modules) { pipeline = modules.find(item => item.name === 'remote-guidance') },
+      run({canvas}) {
+        canvas.width = 640; canvas.height = 480
+        const ctx = canvas.getContext('2d')
+        pipeline.onStart()
+        setInterval(() => {
+          const worldPoints = [
+            {id: 'a', position: {x: -0.1 + pointShift, y: 0, z: -1}},
+            {id: 'b', position: {x: 0.1 + pointShift, y: 0, z: -1}},
+            {id: 'c', position: {x: pointShift, y: 0.1, z: -1}},
+            {id: 'd', position: {x: pointShift, y: -0.1, z: -1}},
+          ]
+          pipeline.onUpdate({processCpuResult: {reality: {trackingStatus: tracking, worldPoints: worldPointsAvailable ? worldPoints : []}}})
+          ctx.fillStyle = '#345'; ctx.fillRect(0, 0, 640, 480)
+          ctx.save(); ctx.translate(imageShift, 0)
+          if (texture) for (let y = 0; y < 480; y += 16) for (let x = 0; x < 640; x += 16) {
+            const shade = (x * 73 + y * 151 + x * y) % 180 + 35
+            ctx.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')'
+            ctx.fillRect(x + 2, y + 2, 10, 10)
+          }
+          ctx.restore()
+          if (!renderPaused) pipeline.onRender()
+        }, 40)
+      },
+    }
+  })()
+`
+
+try {
+  await phone.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => {
+    const url = route.request().url()
+    const body = url.includes('xrextras.js')
+      ? 'window.XRExtras = {FullWindowCanvas: {pipelineModule: () => ({})}, Loading: {pipelineModule: () => ({})}, RuntimeError: {pipelineModule: () => ({})}}'
+      : url.includes('xr.js') ? fakeEngine : ''
+    return route.fulfill({status: 200, contentType: 'text/javascript', body})
+  })
+
+  await phone.goto(`${baseUrl}/phone.html`)
+  await phone.getByRole('button', {name: '打开相机'}).click()
+  const code = (await phone.locator('#room-code').textContent()).trim()
+  await expert.goto(`${baseUrl}/expert.html?room=${code}`)
+  await phone.getByRole('button', {name: '允许共享'}).click()
+  const freezeButton = expert.getByRole('button', {name: '冻结画面并定位'})
+  await freezeButton.waitFor({state: 'visible'})
+  await expert.waitForFunction(() => document.querySelector('#live-video').videoWidth > 0, {timeout: 10000})
+  await phone.evaluate(() => window.__setRenderPaused(true))
+  await freezeButton.click()
+  await expert.locator('#freeze-stage:not(.hidden)').waitFor({timeout: 3000})
+  await expert.getByText('画面已暂停 · 正在同步现场画面').waitFor({timeout: 3000})
+  await expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
+  const firstExpectedX = await expert.locator('#annotation-overlay').evaluate(overlay => 100 / overlay.width)
+  await expert.getByText(/标注已记录，正在同步手机画面/).waitFor({timeout: 3000})
+  await phone.evaluate(() => window.__setTracking('NORMAL'))
+  await phone.getByText('跟踪正常').waitFor({timeout: 5000})
+  await phone.evaluate(() => window.__setImageShift(16))
+  await phone.waitForTimeout(120)
+  await phone.evaluate(() => window.__setRenderPaused(false))
+  await expert.getByText(/定位成功，已放置 1 个标注/).waitFor({timeout: 5000})
+  const firstHit = await phone.evaluate(() => window.__lastHit)
+  assert.ok(firstHit[0] > firstExpectedX + 0.01, 'Expert preview annotation should follow the shifted authoritative frame')
+  await phone.evaluate(() => window.__shiftWorldPoints(0.08))
+  await phone.waitForFunction(() => window.__arScene.children[0]?.position.x > 0.06, {timeout: 5000})
+  await phone.evaluate(() => window.__shiftWorldPoints(0))
+  await phone.waitForFunction(() => window.__arScene.children[0]?.position.x < 0.02, {timeout: 5000})
+
+  await phone.evaluate(() => window.__setWorldPointsAvailable(false))
+  await phone.getByText('跟踪正常 · 标注保持上次位置，请确认').waitFor({timeout: 5000})
+  assert.equal(await phone.evaluate(() => window.__arScene.children[0].visible), true, 'Temporary feature loss must not erase an arrow')
+  await phone.evaluate(() => window.__setWorldPointsAvailable(true))
+  await phone.getByText('跟踪正常 · 特征点补偿中').waitFor({timeout: 5000})
+
+  await phone.evaluate(() => window.__shiftWorldPoints(0.35))
+  await phone.getByText('跟踪正常 · 标注保持上次位置，请确认').waitFor({timeout: 5000})
+  assert.ok(await phone.evaluate(() => window.__arScene.children[0].position.x < 0.12), 'Abrupt map correction must not jump the arrow')
+  await phone.evaluate(() => window.__shiftWorldPoints(0))
+  await phone.getByText('跟踪正常 · 特征点补偿中').waitFor({timeout: 5000})
+
+  await phone.evaluate(() => window.__setTracking('LIMITED'))
+  await phone.getByText('跟踪波动 · 保持上次位置').waitFor({timeout: 5000})
+  assert.equal(await phone.evaluate(() => window.__arScene.children[0].visible), true, 'Brief tracking fluctuation must not hide the arrow')
+  await phone.locator('#tracking-pill').getByText('正在定位').waitFor({timeout: 5000})
+  assert.equal(await phone.evaluate(() => window.__arScene.children[0].visible), false, 'Extended tracking loss must hide uncertain markers')
+  await freezeButton.click()
+  await expert.getByText('冻结画面 · 点击目标位置').waitFor({timeout: 5000})
+  await expert.getByText(/画面已冻结；空间跟踪尚未稳定/).waitFor({timeout: 5000})
+  await expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
+  await expert.getByText(/空间跟踪丢失，请重新扫描环境/).waitFor({timeout: 5000})
+
+  await phone.evaluate(() => window.__setTracking('NORMAL'))
+  await phone.getByText('跟踪正常').waitFor({timeout: 5000})
+  assert.equal(await phone.evaluate(() => window.__arScene.children[0].visible), true, 'Recovered tracking must restore the arrow')
+  await phone.evaluate(() => window.__moveCamera(0.09))
+  await expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
+  await expert.getByText(/定位成功，已放置 2 个标注/).waitFor({timeout: 5000})
+
+  await freezeButton.click()
+  await expert.getByText('冻结画面 · 点击目标位置').waitFor({timeout: 5000})
+  await phone.evaluate(() => { window.__moveCamera(0.11); window.__setImageShift(28) })
+  await phone.waitForTimeout(120)
+  const expectedX = await expert.locator('#annotation-overlay').evaluate(overlay => 150 / overlay.width)
+  await expert.locator('#annotation-overlay').click({position: {x: 150, y: 150}})
+  await expert.getByText(/定位成功，已放置 3 个标注/).waitFor({timeout: 5000})
+  const secondHit = await phone.evaluate(() => window.__lastHit)
+  assert.ok(secondHit[0] > expectedX + 0.01, 'Phone annotation should compensate for motion after the frozen frame')
+
+  await freezeButton.click()
+  await expert.getByText('冻结画面 · 点击目标位置').waitFor({timeout: 5000})
+  await phone.evaluate(() => window.__moveCamera(0.3))
+  await expert.locator('#annotation-overlay').click({position: {x: 150, y: 150}})
+  await expert.getByText(/手机已移动，请重新冻结/).waitFor({timeout: 5000})
+
+  await freezeButton.click()
+  await expert.getByText('冻结画面 · 点击目标位置').waitFor({timeout: 5000})
+  await expert.getByRole('button', {name: '画笔'}).click()
+  const overlayBox = await expert.locator('#annotation-overlay').boundingBox()
+  await expert.mouse.move(overlayBox.x + 100, overlayBox.y + 160)
+  await expert.mouse.down()
+  await expert.mouse.move(overlayBox.x + 190, overlayBox.y + 220, {steps: 10})
+  await expert.mouse.up()
+  await expert.getByText(/空间笔迹已放置/).waitFor({timeout: 5000})
+  assert.ok(await phone.evaluate(() => {
+    const stroke = window.__arScene.children.at(-1)
+    const positions = stroke?.children[0]?.geometry?.attributes?.position?.array
+    return positions?.length > 0 && Array.from(positions).every(Number.isFinite)
+  }), 'Spatial stroke geometry must contain finite positions')
+
+  await phone.evaluate(() => { window.__moveCamera(0); window.__setImageShift(0); window.__setTexture(false) })
+  await phone.waitForTimeout(120)
+  await expert.getByRole('button', {name: '箭头'}).click()
+  await freezeButton.click()
+  await expert.getByText('冻结画面 · 点击目标位置').waitFor({timeout: 5000})
+  await phone.evaluate(() => window.__moveCamera(0.02))
+  await expert.locator('#annotation-overlay').click({position: {x: 150, y: 150}})
+  await expert.getByText(/定位成功，已放置 5 个标注/).waitFor({timeout: 5000})
+
+  await phone.evaluate(() => { window.__moveCamera(0); window.__setTexture(true) })
+  await phone.waitForTimeout(120)
+  await freezeButton.click()
+  await expert.getByText('冻结画面 · 点击目标位置').waitFor({timeout: 5000})
+  await phone.evaluate(() => window.__setTracking('LIMITED'))
+  await phone.getByText('跟踪波动 · 保持上次位置').waitFor({timeout: 5000})
+  await expert.locator('#annotation-overlay').click({position: {x: 160, y: 160}})
+  await expert.getByText(/正在等待恢复后放置标注/).waitFor({timeout: 5000})
+  await phone.evaluate(() => window.__setTracking('NORMAL'))
+  await expert.getByText(/定位成功，已放置 6 个标注/).waitFor({timeout: 5000})
+
+  console.log('PASS: 冻结对齐、轻微抖动、短暂跟踪波动自动放置、明显移动拒绝、空间画笔')
+} finally {
+  await browser.close()
+}

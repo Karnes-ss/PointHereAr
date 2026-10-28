@@ -69,8 +69,88 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .home .hint{margin:40px 0 0;font-size:13px;color:var(--gray-2)}
 @media(max-width:720px){.home{padding-top:64px}.home-steps{grid-template-columns:minmax(0,1fr);gap:20px}}
 
+/* Top bar: signed-in name and sign-out */
+.who{display:flex;align-items:center;gap:18px;color:var(--gray)}
+.nav-button{padding:6px 0;font-size:14px;color:var(--ink);opacity:.8}
+.nav-button:hover{opacity:1}
+
+/* Sign in and register: a looping demo on the left (a 560 x 800 board scaled to cover), a white card on gray at the right */
+.auth{min-height:100dvh;display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);background:var(--canvas)}
+.auth-demo{position:sticky;top:0;height:100dvh;overflow:hidden;background:#111;--t:7.5s}
+.auth-board{position:absolute;left:50%;top:50%;width:560px;height:800px;margin:-400px 0 0 -280px;transform:scale(var(--k,1))}
+.auth-photo{position:absolute;inset:0;background:url(/sim-scene.jpg) -297px 0/1067px 800px no-repeat;transform-origin:340px 451px;animation:auth-kb var(--t) ease-in-out infinite}
+.auth-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,0) 20%,rgba(0,0,0,0) 58%,rgba(0,0,0,.62) 100%)}
+.auth-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:auth-flash var(--t) linear infinite}
+.auth-gesture{position:absolute;inset:0;fill:var(--mark);opacity:0;animation:auth-gesture var(--t) linear infinite}
+.auth-marker{position:absolute;left:340px;top:451px;width:0;height:0}
+.auth-drop{position:absolute;left:0;top:0;animation:auth-drop var(--t) linear infinite}
+.auth-drop svg{position:absolute;left:-20px;top:-76px;width:40px;height:80px;overflow:visible;fill:var(--mark)}
+.auth-drop svg .tip{fill:#fff}
+.auth-badge{position:absolute;left:-12.5px;top:-72.5px;width:25px;height:25px;border-radius:50%;background:var(--mark);color:#fff;font:700 16px/25px Arial,sans-serif;text-align:center}
+.auth-brand{position:absolute;z-index:2;left:40px;top:32px;color:#fff}
+.auth-story{position:absolute;z-index:2;left:40px;right:40px;bottom:44px;color:#fff}
+.auth-bars{display:flex;gap:6px;margin-bottom:16px}
+.auth-bars i{position:relative;width:32px;height:2px;overflow:hidden;background:rgba(255,255,255,.35)}
+.auth-bars i::after{content:'';position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(0);animation:var(--t) linear infinite}
+.auth-bars i:nth-child(1)::after{animation-name:auth-b1}
+.auth-bars i:nth-child(2)::after{animation-name:auth-b2}
+.auth-bars i:nth-child(3)::after{animation-name:auth-b3}
+.auth-caps{position:relative;height:72px}
+.auth-caps p{position:absolute;left:0;right:0;bottom:0;margin:0;font-size:clamp(20px,2vw,26px);line-height:1.35;font-weight:600;opacity:0;animation:var(--t) linear infinite;text-wrap:balance}
+.auth-caps p:nth-child(1){animation-name:auth-c1}
+.auth-caps p:nth-child(2){animation-name:auth-c2}
+.auth-caps p:nth-child(3){animation-name:auth-c3}
+@keyframes auth-kb{0%{transform:scale(1.08) translate(14px,6px)}35%,100%{transform:none}}
+@keyframes auth-flash{0%,34.5%{opacity:0}35%{opacity:.6}40%,100%{opacity:0}}
+@keyframes auth-gesture{0%,38%{opacity:0}39%,53%{opacity:1}54%,100%{opacity:0}}
+@keyframes auth-drop{0%,54%{transform:translateY(-70px);opacity:0}55%{transform:translateY(-70px);opacity:1;animation-timing-function:ease-in}59%{transform:none;animation-timing-function:ease-out}62%{transform:translateY(-10px);animation-timing-function:ease-in}65%{transform:none;animation-timing-function:ease-out}67%{transform:translateY(-3px);animation-timing-function:ease-in}69%,94%{transform:none;opacity:1}99%,100%{transform:none;opacity:0}}
+@keyframes auth-b1{0%{transform:scaleX(0)}35%,100%{transform:scaleX(1)}}
+@keyframes auth-b2{0%,35%{transform:scaleX(0)}55%,100%{transform:scaleX(1)}}
+@keyframes auth-b3{0%,55%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@keyframes auth-c1{0%,31%{opacity:1;transform:none}34%{opacity:0;transform:translateY(-8px)}97%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes auth-c2{0%,33%{opacity:0;transform:translateY(8px)}36%,52%{opacity:1;transform:none}55%,100%{opacity:0;transform:translateY(-8px)}}
+@keyframes auth-c3{0%,54%{opacity:0;transform:translateY(8px)}57%,94%{opacity:1;transform:none}97%,100%{opacity:0;transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.auth-demo *,.auth-demo *::after{animation:none!important}.auth-caps p:nth-child(3){opacity:1}.auth-bars i::after{transform:scaleX(1)}}
+.auth-side{display:grid;place-items:center;padding:48px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.auth-card{width:min(440px,100%);padding:44px 44px 40px;background:var(--paper);display:grid;gap:18px}
+.auth-form{display:grid;gap:18px}
+.auth-card h1{margin:0 0 4px;font-size:28px;line-height:1.2;font-weight:600}
+.field{display:grid;gap:8px;font-size:14px;font-weight:500}
+.input{width:100%;height:50px;padding:0 16px;border:1px solid var(--gray-2);border-radius:0;background:var(--paper);font-size:17px;font-weight:400;color:var(--ink)}
+.input::placeholder{color:var(--gray-2)}
+.input:focus{outline:3px solid rgba(29,29,31,.1);border-color:var(--ink)}
+.input-wrap{position:relative;display:block}
+.input-wrap .input{padding-right:52px}
+.reveal{position:absolute;right:6px;top:50%;width:40px;height:40px;margin-top:-20px;display:grid;place-items:center;color:var(--gray)}
+.agree{position:relative;display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.5;color:var(--gray);cursor:pointer}
+.agree input{position:absolute;opacity:0;width:18px;height:18px;margin:0}
+.agree .check{width:18px;height:18px;margin-top:1px;border:1px solid var(--gray-2);display:grid;place-items:center;flex:none}
+.agree input:checked+.check{background:var(--ink);border-color:var(--ink)}
+.agree input:checked+.check::after{content:'';width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-1px) rotate(-45deg)}
+.agree input:focus-visible+.check{outline:2px solid var(--ink);outline-offset:2px}
+.agree a,.auth-links a{color:#0066cc;text-decoration:none}
+.agree a:hover,.auth-links a:hover{text-decoration:underline}
+.form-error{margin:0;font-size:14px;line-height:1.5;color:var(--end)}
+.form-hint{margin:0;font-size:13px;line-height:1.5;color:var(--gray)}
+.primary.block,.secondary.block{width:100%;min-height:50px}
+.auth-links{margin:0;display:flex;justify-content:space-between;font-size:15px;color:var(--gray)}
+.or{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;font-size:13px;color:var(--gray-2)}
+.or::before,.or::after{content:'';height:1px;background:var(--hair)}
+.join-form{display:grid;gap:10px}
+.join-form .join-line{margin-top:0}
+.join-form .join-line .input{flex:1;min-width:0;letter-spacing:.12em;text-transform:uppercase}
+.join-form .join-line .secondary{min-height:50px}
+@media(max-width:860px){.auth{grid-template-columns:minmax(0,1fr)}.auth-demo{position:relative;height:42vh;min-height:280px}.auth-caps{height:60px}.auth-card{padding:32px 24px}}
+
+/* Agreement placeholders */
+.legal{max-width:720px;margin:0 auto;padding:64px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px))}
+.legal h1{margin:0 0 16px;font-size:32px;font-weight:600}
+.legal p{margin:0 0 12px;color:var(--gray);line-height:1.7}
+
 /* Helper, before the session: an ordinary page with one white card on gray. Structure after Excalidraw's live-collaboration dialog */
 .expert-page{background:var(--canvas)}
+/* Hidden until the sign-in check finishes, so a signed-out visitor never sees the room card before the redirect */
+.expert-page.checking #__next{visibility:hidden}
 .expert-page #__next{min-height:100dvh;display:flex;flex-direction:column;align-items:center}
 .expert-page .site-nav{align-self:stretch}
 .lobby{width:min(640px,100% - 32px);margin-top:48px}

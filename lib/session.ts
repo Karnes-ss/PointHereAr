@@ -1,0 +1,32 @@
+// Account calls for the pages; the session itself is an httpOnly cookie the server sets
+export type User = {username: string}
+
+async function post(path: string, body?: unknown): Promise<{user?: User | null, error?: string}> {
+  let response: Response
+  try {
+    response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body ?? {})})
+  } catch {
+    return {error: '网络连不上，请检查网络后再试'}
+  }
+  return response.json().catch(() => ({error: '服务器出了点问题，请稍后再试'}))
+}
+
+export async function currentUser(): Promise<User | null> {
+  try {
+    const response = await fetch('/api/me', {cache: 'no-store'})
+    return (await response.json()).user ?? null
+  } catch {
+    return null
+  }
+}
+
+export const login = (username: string, password: string) => post('/api/login', {username, password})
+export const register = (username: string, password: string) => post('/api/register', {username, password})
+export const logout = () => post('/api/logout')
+
+// Only same-site paths, so a crafted link cannot send people elsewhere after they sign in
+export function safeNext(value: unknown, fallback = '/') {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : fallback
+}
+
+export const loginUrl = (next: string) => `/login?next=${encodeURIComponent(next)}`

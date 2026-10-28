@@ -1,8 +1,10 @@
 import {chromium} from 'playwright'
+import {signInContext} from './helpers/account.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
 const context = await browser.newContext({permissions: ['camera', 'microphone']})
+const helper = await signInContext(context, baseUrl)
 const phone = await context.newPage()
 const expert = await context.newPage()
 
@@ -108,7 +110,7 @@ try {
     const button = document.querySelector('#copy-link')
     return button?.classList.contains('hidden') && button.disabled
   }, undefined, {timeout: 5000})
-  await relayPhone.getByText('对方想看你的画面，允许吗？').waitFor({timeout: 5000})
+  await relayPhone.getByText(`${helper.username}想看你的画面，允许吗？`).waitFor({timeout: 5000})
   await relayPhone.getByRole('button', {name: '允许共享'}).click()
   await relayExpert.getByText('网络较慢，画面会卡一些').waitFor({timeout: 10000})
   await relayExpert.getByRole('button', {name: '暂停画面'}).click()

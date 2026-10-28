@@ -2,6 +2,7 @@ import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
 import {WebSocketServer, WebSocket} from 'ws'
 import next from 'next'
+import {AccountError, createAccounts, sessionCookie, sessionToken} from './server/accounts.js'
 
 const port = Number(process.env.PORT || 5173)
 const host = process.env.HOST || '127.0.0.1'
@@ -20,6 +21,7 @@ if ((turnUrls.length || turnUsername || turnCredential) && (!turnUrls.length || 
 if (turnUrls.some(url => !/^turns?:/i.test(url))) throw new Error('TURN_URLS 只能包含 turn: 或 turns: 地址')
 const production = process.env.NODE_ENV === 'production'
 const web = next({dev: !production, dir: import.meta.dirname, hostname: host, port})
+const accounts = createAccounts(process.env.DATABASE_FILE || `${import.meta.dirname}/data/pointhere.db`)
 await web.prepare()
 const handlePage = web.getRequestHandler()
 const rooms = new Map()
@@ -66,12 +68,52 @@ function peerOf(ws) {
   return room?.[ws.role === 'phone' ? 'expert' : 'phone']
 }
 
-const server = createServer(async (req, res) => {
-  if (new URL(req.url, 'http://localhost').pathname === '/api/share-origin') {
-    res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'})
-    res.end(JSON.stringify({origin: publicOrigin}))
-    return
+function sendJson(res, status, body, headers = {}) {
+  res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers})
+  res.end(JSON.stringify(body))
+}
+
+// JSON only: a cross-site form cannot send application/json without a preflight, which together with SameSite=Lax blocks CSRF
+async function readJson(req) {
+  if (!String(req.headers['content-type'] || '').startsWith('application/json')) throw new AccountError(415, '请求格式不对')
+  let body = ''
+  for await (const chunk of req) {
+    body += chunk
+    if (body.length > 4096) throw new AccountError(413, '请求内容太长')
   }
+  try { return JSON.parse(body || '{}') } catch { throw new AccountError(400, '请求格式不对') }
+}
+
+const secureRequest = req => req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https'
+const clientAddress = req => req.socket.remoteAddress || ''
+
+async function handleAccountApi(req, res, pathname) {
+  try {
+    if (pathname === '/api/me' && req.method === 'GET') {
+      const user = accounts.userFor(sessionToken(req.headers.cookie))
+      return sendJson(res, 200, {user: user && {username: user.username}})
+    }
+    if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持这个请求方式'})
+    if (pathname === '/api/logout') {
+      accounts.logout(sessionToken(req.headers.cookie))
+      return sendJson(res, 200, {ok: true}, {'Set-Cookie': sessionCookie(null, secureRequest(req))})
+    }
+    const {username, password} = await readJson(req)
+    const result = pathname === '/api/register'
+      ? await accounts.register(username, password)
+      : await accounts.login(username, password, clientAddress(req))
+    return sendJson(res, pathname === '/api/register' ? 201 : 200, {user: result.user}, {'Set-Cookie': sessionCookie(result.token, secureRequest(req))})
+  } catch (error) {
+    if (error instanceof AccountError) return sendJson(res, error.status, {error: error.message})
+    console.error(error)
+    return sendJson(res, 500, {error: '服务器出了点问题，请稍后再试'})
+  }
+}
+
+const server = createServer(async (req, res) => {
+  const pathname = new URL(req.url, 'http://localhost').pathname
+  if (pathname === '/api/share-origin') return sendJson(res, 200, {origin: publicOrigin})
+  if (['/api/register', '/api/login', '/api/logout', '/api/me'].includes(pathname)) return handleAccountApi(req, res, pathname)
   return handlePage(req, res)
 })
 
@@ -90,11 +132,18 @@ server.on('upgrade', (req, socket, head) => {
     ws.create = create
     ws.requestedRoom = room
     ws.ownerToken = url.searchParams.get('token')
+    ws.user = role === 'expert' ? accounts.userFor(sessionToken(req.headers.cookie)) : null
     wss.emit('connection', ws)
   })
 })
 
 wss.on('connection', ws => {
+  // The helper side needs an account; the person sharing the camera joins from the link without one
+  if (ws.role === 'expert' && !ws.user) {
+    send(ws, {type: 'error', message: '请先登录'})
+    ws.close()
+    return
+  }
   const resumedRoom = rooms.get(ws.requestedRoom)
   const room = ws.role === 'phone'
     ? (ws.requestedRoom
@@ -124,13 +173,13 @@ wss.on('connection', ws => {
     room.approved = false
     send(ws, {type: 'joined', room: room.code, token: room.phoneToken, createdBy: room.createdBy, peerOnline: !!room.expert})
     if (room.expert) {
-      send(ws, {type: 'join-request'})
+      send(ws, {type: 'join-request', name: room.expert.user?.username})
       send(room.expert, {type: 'peer-arrived'})
     }
   } else {
     room.approved = false
     send(ws, {type: 'joined', room: room.code, pending: true, token: room.createdBy === 'expert' ? room.expertToken : undefined})
-    send(room.phone, {type: 'join-request'})
+    send(room.phone, {type: 'join-request', name: ws.user.username})
   }
   ws.on('message', data => {
     let msg

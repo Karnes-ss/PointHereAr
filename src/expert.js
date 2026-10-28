@@ -19,7 +19,7 @@ const overlayContext = overlay.getContext('2d')
 
 function status(message) { $('expert-status').textContent = message }
 // Server messages are short protocol notes; say them the way a person would
-const serverText = {'求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
+const serverText = {'请先登录': '请先登录，再创建或加入房间', '求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
 const friendlyServerText = message => serverText[message] || message
 function lobby(title, sub) { $('lobby-title').textContent = title; $('lobby-sub').textContent = sub }
 // Before the other side allows sharing this is an ordinary page; once they do, the viewer takes the whole window
@@ -256,6 +256,7 @@ function join(raw, create = false) {
       } else if (msg.type === 'status') status(msg.message)
       else if (msg.type === 'clear') { showLive(); status('对方已清除所有标注') }
       else if (msg.type === 'error') {
+        if (msg.message === '请先登录') return location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
         terminalMessage = friendlyServerText(msg.message)
         if (msg.message === '房间不存在或邀请已过期') {
           $('peer-status').textContent = '房间已失效'

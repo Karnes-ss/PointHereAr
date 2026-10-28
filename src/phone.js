@@ -146,7 +146,7 @@ room = connectRoom('phone', resumeCode, async msg => {
       status(roomCreator === 'expert' ? '已加入房间，请确认是否共享画面' : '房间已创建，把链接发给要帮你看画面的人')
     } else if (msg.type === 'join-request') {
       peerOnline = true
-      $('join-request-text').textContent = '对方想看你的画面，允许吗？'
+      $('join-request-text').textContent = `${msg.name || '对方'}想看你的画面，允许吗？`
       $('join-request').classList.remove('hidden')
       updateApprovalButton()
       status('同意后，对方能看到你的相机画面，并和你通话')

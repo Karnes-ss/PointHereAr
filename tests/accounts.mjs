@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import {WebSocket} from 'ws'
+import {chromium} from 'playwright'
+import {testUser} from './helpers/account.mjs'
+
+const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
+const wsBase = baseUrl.replace(/^http/, 'ws')
+
+async function api(path, {body, cookie, type = 'application/json', method = 'POST'} = {}) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {...(type ? {'Content-Type': type} : {}), ...(cookie ? {Cookie: cookie} : {})},
+    body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body ?? {})) : undefined,
+  })
+  const setCookie = response.headers.get('set-cookie')
+  return {status: response.status, body: await response.json(), cookie: setCookie?.split(';')[0], setCookie}
+}
+
+function firstMessage(query, cookie) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`${wsBase}/ws?${query}`, cookie ? {headers: {Cookie: cookie}} : {})
+    ws.once('message', data => { resolve(JSON.parse(data.toString())); ws.close() })
+    ws.once('error', reject)
+  })
+}
+
+// Register, duplicate names in any case, input rules
+const alice = testUser()
+const registered = await api('/api/register', {body: alice})
+assert.equal(registered.status, 201)
+assert.equal(registered.body.user.username, alice.username)
+assert.match(registered.setCookie, /HttpOnly/)
+assert.match(registered.setCookie, /SameSite=Lax/)
+assert.equal((await api('/api/me', {method: 'GET', cookie: registered.cookie})).body.user.username, alice.username)
+assert.equal((await api('/api/me', {method: 'GET'})).body.user, null)
+const duplicate = await api('/api/register', {body: {username: alice.username.toUpperCase(), password: 'another-password'}})
+assert.equal(duplicate.status, 409)
+assert.equal(duplicate.body.error, '这个用户名已经有人用了')
+assert.equal((await api('/api/register', {body: {username: 'a_b', password: 'long-enough'}})).body.error, '用户名要 4–20 位字母或数字')
+assert.equal((await api('/api/register', {body: {username: testUser().username, password: 'short'}})).body.error, '密码至少 8 位')
+assert.equal((await api('/api/register', {body: alice, type: 'text/plain'})).status, 415)
+
+// Sign in, sign out; the old session stops working
+const signedIn = await api('/api/login', {body: alice})
+assert.equal(signedIn.status, 200)
+assert.ok(signedIn.cookie && signedIn.cookie !== registered.cookie)
+const signedOut = await api('/api/logout', {cookie: signedIn.cookie})
+assert.match(signedOut.setCookie, /Max-Age=0/)
+assert.equal((await api('/api/me', {method: 'GET', cookie: signedIn.cookie})).body.user, null)
+assert.equal((await api('/api/me', {method: 'GET', cookie: registered.cookie})).body.user.username, alice.username)
+
+// Five wrong passwords lock that name for this address, even for the right password
+const bob = testUser()
+await api('/api/register', {body: bob})
+assert.equal((await api('/api/login', {body: {username: 'nobody00', password: 'whatever-1'}})).body.error, '用户名或密码不对')
+for (let attempt = 1; attempt <= 5; attempt++) {
+  const failed = await api('/api/login', {body: {username: bob.username, password: 'wrong-password'}})
+  assert.equal(failed.status, attempt < 5 ? 401 : 401)
+  assert.equal(failed.body.error, attempt < 5 ? '用户名或密码不对' : '输错次数太多，请 10 分钟后再试')
+}
+const locked = await api('/api/login', {body: bob})
+assert.equal(locked.status, 429)
+
+// Rooms: the helper side needs a session, the camera side does not
+assert.deepEqual(await firstMessage('role=expert&create=1'), {type: 'error', message: '请先登录'})
+assert.equal((await firstMessage('role=expert&create=1', registered.cookie)).type, 'joined')
+assert.equal((await firstMessage('role=phone')).type, 'joined')
+
+// Pages: an unsigned helper is sent to sign in and comes back to the room it asked for
+const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
+try {
+  const context = await browser.newContext({permissions: ['camera', 'microphone']})
+  const page = await context.newPage()
+  await page.goto(`${baseUrl}/expert.html?create=1`)
+  await page.waitForURL(/\/login\?next=/)
+  await page.getByRole('button', {name: '登录'}).click()
+  await page.getByText('请填写用户名和密码').waitFor()
+  await page.getByLabel('用户名').fill(alice.username)
+  await page.getByLabel('密码', {exact: true}).fill(alice.password)
+  await page.getByRole('button', {name: '登录'}).click()
+  await page.getByText('请先阅读并同意').waitFor()
+  await page.locator('#agree').check()
+  await page.getByRole('button', {name: '登录'}).click()
+  await page.waitForURL(/\/expert\.html\?/)
+  await page.locator('#invite-info:not(.hidden)').waitFor({timeout: 10000})
+  assert.equal((await page.locator('.who').textContent()).includes(alice.username), true)
+  await page.getByRole('button', {name: '退出登录'}).click()
+  await page.waitForURL(`${baseUrl}/`)
+  await page.getByRole('link', {name: '登录'}).waitFor()
+
+  const carol = testUser()
+  await page.goto(`${baseUrl}/register`)
+  await page.getByLabel('用户名').fill(carol.username)
+  await page.getByLabel('密码', {exact: true}).fill(carol.password)
+  await page.getByLabel('确认密码').fill('not-the-same')
+  await page.locator('#agree').check()
+  await page.getByRole('button', {name: '注册'}).click()
+  await page.getByText('两次输入的密码不一样').waitFor()
+  await page.getByLabel('确认密码').fill(carol.password)
+  await page.getByRole('button', {name: '注册'}).click()
+  await page.waitForURL(`${baseUrl}/`)
+  await page.locator('.who').getByText(carol.username).waitFor()
+} finally {
+  await browser.close()
+}
+
+console.log('PASS: 注册、重名、输入规则、登录与退出、连续输错锁定、帮助端需登录、登录后回到原页面')

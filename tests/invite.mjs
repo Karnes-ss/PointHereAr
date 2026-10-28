@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import {WebSocket} from 'ws'
+import {registerCookie} from './helpers/account.mjs'
 
 const base = (process.env.BASE_URL || 'http://localhost:5173').replace(/^http/, 'ws')
+const {cookie} = await registerCookie(base)
 
 async function connect(query) {
-  const ws = new WebSocket(`${base}/ws?${query}`)
+  const ws = new WebSocket(`${base}/ws?${query}`, query.includes('role=expert') ? {headers: {Cookie: cookie}} : {})
   const messages = []
   ws.on('message', data => messages.push(JSON.parse(data.toString())))
   await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject) })

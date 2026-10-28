@@ -1,19 +1,33 @@
-import {useEffect} from 'react'
+import {useEffect, useState} from 'react'
 import Head from 'next/head'
+import {currentUser, loginUrl, logout, type User} from '@/lib/session'
 
 export default function ExpertPage() {
+  const [user, setUser] = useState<User | null>(null)
+
+  // Viewing and annotating needs an account: sign in first, then start the room script
   useEffect(() => {
-    document.body.classList.add('expert-page')
-    void import('../src/expert.js')
+    let active = true
+    document.body.classList.add('expert-page', 'checking')
+    currentUser().then(found => {
+      if (!active) return
+      if (!found) return location.replace(loginUrl(location.pathname + location.search))
+      setUser(found)
+      document.body.classList.remove('checking')
+      void import('../src/expert.js')
+    })
     return () => {
-      document.body.classList.remove('expert-page')
+      active = false
+      document.body.classList.remove('expert-page', 'checking')
       delete document.body.dataset.stage
     }
   }, [])
 
+  const signOut = async () => { await logout(); location.href = '/' }
+
   return <>
     <Head><title>查看与标注 · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
-    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a><a href="/">返回首页</a></header>
+    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a><span className="who"><span>{user?.username}</span><button type="button" className="nav-button" onClick={signOut}>退出登录</button></span></header>
     <main className="lobby">
       <section className="inv">
         <div className="inv-head"><h1 id="lobby-title">查看与标注</h1><span id="peer-status" className="pill">还没创建房间</span></div>

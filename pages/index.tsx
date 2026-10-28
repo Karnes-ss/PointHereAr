@@ -1,9 +1,15 @@
+import {useEffect, useState} from 'react'
 import Head from 'next/head'
+import {currentUser, logout, type User} from '@/lib/session'
 
 export default function HomePage() {
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+  useEffect(() => { currentUser().then(setUser) }, [])
+  const signOut = async () => { await logout(); setUser(null) }
+
   return <>
     <Head><title>PointHereAr · 浏览器空间指导</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
-    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a></header>
+    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a>{user === null && <a href="/login">登录</a>}{user && <span className="who"><span>{user.username}</span><button type="button" className="nav-button" onClick={signOut}>退出登录</button></span>}</header>
     <main className="home">
       <h1>远程看现场，<br />直接指出位置。</h1>
       <p className="home-intro">对方用手机拍现场，你暂停画面、在上面点一下。<b>箭头会尽量留在实物上</b>，手机移动后也不跑。</p>

@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [joining, setJoining] = useState(false)
   const [roomCode, setRoomCode] = useState('')
   const [roomError, setRoomError] = useState('')
+  const [joinRole, setJoinRole] = useState('phone')
 
   useEffect(() => {
     if (!router.isReady) return
@@ -37,7 +38,7 @@ export default function LoginPage() {
     event.preventDefault()
     const code = roomCode.trim().toUpperCase()
     if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('房间码是 6 位字母或数字，请检查一下')
-    location.href = `/phone.html?room=${code}`
+    location.href = `/${joinRole}.html?room=${code}`
   }
 
   return <AuthLayout title="登录">
@@ -60,8 +61,9 @@ export default function LoginPage() {
     <div className="or">或</div>
     {joining
       ? <form className="join-form" onSubmit={joinRoom} noValidate>
-        <div className="join-line"><input id="join-code" className="input" maxLength={6} placeholder="输入 6 位房间码" aria-label="房间码" autoComplete="off" value={roomCode} onChange={event => { setRoomCode(event.target.value); setRoomError('') }} autoFocus /><button type="submit" className="secondary">打开相机</button></div>
-        <p className={roomError ? 'form-error' : 'form-hint'} role={roomError ? 'alert' : undefined}>{roomError || '被邀请拍现场的一方不用登录，输入房间码就能打开相机。'}</p>
+        <div className="button-line"><label><input type="radio" name="join-role" checked={joinRole === 'phone'} onChange={() => setJoinRole('phone')} />我来拍现场</label><label><input type="radio" name="join-role" checked={joinRole === 'expert'} onChange={() => setJoinRole('expert')} />我来看画面</label></div>
+        <div className="join-line"><input id="join-code" className="input" maxLength={6} placeholder="输入 6 位房间码" aria-label="房间码" autoComplete="off" value={roomCode} onChange={event => { setRoomCode(event.target.value); setRoomError('') }} autoFocus /><button type="submit" className="secondary">加入房间</button></div>
+        <p className={roomError ? 'form-error' : 'form-hint'} role={roomError ? 'alert' : undefined}>{roomError || '受邀加入不用登录，选择你要做的事，再输入房间码。'}</p>
       </form>
       : <button type="button" className="secondary block" onClick={() => setJoining(true)}>用房间码加入</button>}
   </AuthLayout>

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
+import {signInContext} from './helpers/account.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await chromium.launch({
@@ -8,6 +9,7 @@ const browser = await chromium.launch({
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 })
 const context = await browser.newContext({permissions: ['camera', 'microphone']})
+await signInContext(context, baseUrl)
 
 async function fakePage(compatible) {
   const page = await context.newPage()

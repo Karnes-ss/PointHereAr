@@ -6,7 +6,9 @@ const browser = await chromium.launch({headless: true, executablePath: 'C:/Progr
 const context = await browser.newContext({permissions: ['camera', 'microphone']})
 const helper = await signInContext(context, baseUrl)
 const phone = await context.newPage()
-const expert = await context.newPage()
+const guest = await browser.newContext({permissions: ['camera', 'microphone']})
+const expert = await guest.newPage()
+for (const browserContext of [context, guest]) await browserContext.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({status: 200, contentType: 'text/javascript', body: 'window.XR8 = {}'}))
 
 async function waitForVisibleMarker(page, elementId) {
   await page.waitForFunction(id => {
@@ -97,7 +99,7 @@ try {
   await phone.getByText('标注已清除').waitFor({timeout: 5000})
   console.log('PASS: 双向语音、WebRTC 视频、箭头拖动、空间笔迹、撤销、移动拒绝、清除')
 
-  const relayPhone = await context.newPage()
+  const relayPhone = await guest.newPage()
   const relayExpert = await context.newPage()
   await relayExpert.goto(baseUrl)
   await relayExpert.getByRole('link', {name: '创建房间'}).click()

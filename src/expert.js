@@ -19,7 +19,7 @@ const overlayContext = overlay.getContext('2d')
 
 function status(message) { $('expert-status').textContent = message }
 // Server messages are short protocol notes; say them the way a person would
-const serverText = {'请先登录': '请先登录，再创建或加入房间', '求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
+const serverText = {'请先登录': '请先登录，再创建房间', '求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
 const friendlyServerText = message => serverText[message] || message
 function lobby(title, sub) { $('lobby-title').textContent = title; $('lobby-sub').textContent = sub }
 // Before the other side allows sharing this is an ordinary page; once they do, the viewer takes the whole window
@@ -153,6 +153,8 @@ function join(raw, create = false) {
           lobby(`加入房间 ${msg.room || roomCode}`, '已进入房间，等待对方在手机上点“允许共享”。')
           status('已进入房间，等待对方允许共享')
         }
+      } else if (msg.type === 'invitation') {
+        lobby(`${msg.name || '对方'}邀请你帮忙看看`, '已进入房间，等待对方允许共享画面。')
       } else if (msg.type === 'peer-arrived') {
         $('peer-status').textContent = '对方已打开链接'
         $('invite-steps').dataset.step = '3'

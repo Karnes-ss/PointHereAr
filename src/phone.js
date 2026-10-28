@@ -20,7 +20,7 @@ const resumeCode = requestedCode === null ? null
 const resumeToken = resumeCode && sessionStorage.getItem(`pointhere-room-${resumeCode}`)
 let code = ''
 // Server messages are short protocol notes; say them the way a person would
-const serverText = {'房间已过期': '房间已过期，请让对方重新发一个链接', '此房间的该角色已经在线': '这个房间已经有一部手机在共享画面了'}
+const serverText = {'请先登录': '登录后才能创建房间，请先去登录', '房间已过期': '房间已过期，请让对方重新发一个链接', '此房间的该角色已经在线': '这个房间已经有一部手机在共享画面了'}
 const friendlyServerText = message => serverText[message] || message
 let roomCreator = 'phone'
 
@@ -146,7 +146,7 @@ room = connectRoom('phone', resumeCode, async msg => {
       status(roomCreator === 'expert' ? '已加入房间，请确认是否共享画面' : '房间已创建，把链接发给要帮你看画面的人')
     } else if (msg.type === 'join-request') {
       peerOnline = true
-      $('join-request-text').textContent = `${msg.name || '对方'}想看你的画面，允许吗？`
+      $('join-request-text').textContent = `${roomCreator === 'expert' ? msg.name || '对方' : '对方'}想看你的画面，允许吗？`
       $('join-request').classList.remove('hidden')
       updateApprovalButton()
       status('同意后，对方能看到你的相机画面，并和你通话')

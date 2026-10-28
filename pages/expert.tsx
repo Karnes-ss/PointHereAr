@@ -5,13 +5,14 @@ import {currentUser, loginUrl, logout, type User} from '@/lib/session'
 export default function ExpertPage() {
   const [user, setUser] = useState<User | null>(null)
 
-  // Viewing and annotating needs an account: sign in first, then start the room script
+  // Initiators sign in; invited viewers can join as guests.
   useEffect(() => {
     let active = true
     document.body.classList.add('expert-page', 'checking')
     currentUser().then(found => {
       if (!active) return
-      if (!found) return location.replace(loginUrl(location.pathname + location.search))
+      const params = new URLSearchParams(location.search)
+      if (!found && (params.get('create') === '1' || !params.get('room'))) return location.replace(loginUrl(location.pathname + location.search))
       setUser(found)
       document.body.classList.remove('checking')
       void import('../src/expert.js')
@@ -27,7 +28,7 @@ export default function ExpertPage() {
 
   return <>
     <Head><title>查看与标注 · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
-    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a><span className="who"><span>{user?.username}</span><button type="button" className="nav-button" onClick={signOut}>退出登录</button></span></header>
+    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a><span className="who"><span>{user?.username || '以访客身份加入'}</span>{user && <button type="button" className="nav-button" onClick={signOut}>退出登录</button>}</span></header>
     <main className="lobby">
       <section className="inv">
         <div className="inv-head"><h1 id="lobby-title">查看与标注</h1><span id="peer-status" className="pill">还没创建房间</span></div>

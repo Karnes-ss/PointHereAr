@@ -1,4 +1,4 @@
-// Test accounts: the helper side must be signed in, so every browser or socket test registers a fresh user
+// Test accounts: only the room initiator must be signed in, so every browser or socket test registers a fresh user
 const defaultBase = process.env.BASE_URL || 'http://localhost:5173'
 
 export function testUser() {

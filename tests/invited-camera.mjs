@@ -38,8 +38,9 @@ const fakeEngine = `
   }
 `
 
+const guest = await browser.newContext({permissions: ['camera', 'microphone']})
 async function cameraPage(url) {
-  const page = await context.newPage()
+  const page = await (new URL(url).searchParams.has('room') ? guest : context).newPage()
   await page.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({
     status: 200,
     contentType: 'text/javascript',
@@ -76,7 +77,7 @@ try {
   await phoneFirst.getByText('麦克风已开启').waitFor()
   await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const secondCode = (await phoneFirst.locator('#room-code').textContent()).trim()
-  const invitedExpert = await context.newPage()
+  const invitedExpert = await guest.newPage()
   await invitedExpert.goto(`${baseUrl}/expert.html?room=${secondCode}`)
   await invitedExpert.getByRole('button', {name: '开启语音'}).click()
   await invitedExpert.getByText('麦克风已开启').waitFor()

@@ -7,7 +7,8 @@ const browser = await chromium.launch({headless: true, executablePath: 'C:/Progr
 const context = await browser.newContext()
 await signInContext(context, baseUrl)
 const phone = await context.newPage()
-const expert = await context.newPage()
+const guest = await browser.newContext({permissions: ['camera', 'microphone']})
+const expert = await guest.newPage()
 
 const fakeEngine = `
   (() => {

@@ -6,7 +6,7 @@ const base = (process.env.BASE_URL || 'http://localhost:5173').replace(/^http/, 
 const {cookie} = await registerCookie(base)
 
 async function connect(query) {
-  const ws = new WebSocket(`${base}/ws?${query}`, query.includes('role=expert') ? {headers: {Cookie: cookie}} : {})
+  const ws = new WebSocket(`${base}/ws?${query}`, query === 'role=phone' ? {headers: {Cookie: cookie}} : {})
   const messages = []
   ws.on('message', data => messages.push(JSON.parse(data.toString())))
   await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject) })

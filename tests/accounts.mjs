@@ -61,10 +61,15 @@ for (let attempt = 1; attempt <= 5; attempt++) {
 const locked = await api('/api/login', {body: bob})
 assert.equal(locked.status, 429)
 
-// Rooms: the helper side needs a session, the camera side does not
+// Both initiators require a session; both invited participants join without one.
 assert.deepEqual(await firstMessage('role=expert&create=1'), {type: 'error', message: '请先登录'})
 assert.equal((await firstMessage('role=expert&create=1', registered.cookie)).type, 'joined')
-assert.equal((await firstMessage('role=phone')).type, 'joined')
+assert.deepEqual(await firstMessage('role=phone'), {type: 'error', message: '请先登录'})
+const cameraRoom = await firstMessage('role=phone', registered.cookie)
+assert.equal(cameraRoom.type, 'joined')
+assert.equal((await firstMessage(`role=expert&room=${cameraRoom.room}`)).type, 'joined')
+const viewerRoom = await firstMessage('role=expert&create=1', registered.cookie)
+assert.equal((await firstMessage(`role=phone&room=${viewerRoom.room}`)).type, 'joined')
 
 // Pages: an unsigned helper is sent to sign in and comes back to the room it asked for
 const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
@@ -88,6 +93,27 @@ try {
   await page.waitForURL(`${baseUrl}/`)
   await page.getByRole('link', {name: '登录'}).waitFor()
 
+  const pageViewerRoom = await firstMessage('role=expert&create=1', registered.cookie)
+  const guest = await browser.newContext()
+  const guestPage = await guest.newPage()
+  await guestPage.goto(`${baseUrl}/phone.html`)
+  await guestPage.getByRole('heading', {name: '登录后才能创建房间'}).waitFor()
+  assert.equal(await guestPage.getByRole('link', {name: '去登录'}).getAttribute('href'), '/login?next=/phone.html')
+  await guestPage.getByLabel('房间码').fill(pageViewerRoom.room)
+  await guestPage.getByRole('button', {name: '加入房间', exact: true}).click()
+  await guestPage.locator('#room-code').getByText(pageViewerRoom.room).waitFor()
+  await guestPage.goto(`${baseUrl}/expert.html?room=${cameraRoom.room}`)
+  await guestPage.getByText('以访客身份加入').waitFor()
+  await guestPage.getByRole('heading', {name: `${alice.username}邀请你帮忙看看`}).waitFor()
+  await guestPage.goto(`${baseUrl}/login`)
+  await guestPage.getByRole('button', {name: '用房间码加入'}).click()
+  await guestPage.getByLabel('我来看画面').check()
+  await guestPage.getByLabel('房间码').fill(cameraRoom.room)
+  await guestPage.getByRole('button', {name: '加入房间', exact: true}).click()
+  await guestPage.waitForURL(/expert\.html\?room=/)
+  await guestPage.getByText('以访客身份加入').waitFor()
+  await guest.close()
+
   const carol = testUser()
   await page.goto(`${baseUrl}/register`)
   await page.getByLabel('用户名').fill(carol.username)
@@ -104,4 +130,4 @@ try {
   await browser.close()
 }
 
-console.log('PASS: 注册、重名、输入规则、登录与退出、连续输错锁定、帮助端需登录、登录后回到原页面')
+console.log('PASS: 注册、重名、输入规则、登录与退出、连续输错锁定、双方发起需登录、受邀免登录与房间码入口、登录后回到原页面')

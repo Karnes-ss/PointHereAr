@@ -1,17 +1,31 @@
-import {useEffect} from 'react'
+import {useEffect, useState, type FormEvent} from 'react'
+import {currentUser} from '@/lib/session'
 import Head from 'next/head'
 
 export default function PhonePage() {
+  const [needsLogin, setNeedsLogin] = useState(false)
+  const [roomCode, setRoomCode] = useState('')
+  const [roomError, setRoomError] = useState('')
+  function joinRoom(event: FormEvent) {
+    event.preventDefault()
+    const code = roomCode.trim().toUpperCase()
+    if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('房间码是 6 位字母或数字，请检查一下')
+    location.href = `/phone.html?room=${code}`
+  }
   useEffect(() => {
+    let active = true
     document.body.classList.add('phone-page')
-    void import('../src/phone.js')
-    return () => document.body.classList.remove('phone-page')
+    const launch = () => { if (active) void import('../src/phone.js') }
+    if (new URLSearchParams(location.search).has('room')) launch()
+    else currentUser().then(user => { if (active) { if (user) launch(); else setNeedsLogin(true) } })
+    return () => { active = false; document.body.classList.remove('phone-page') }
   }, [])
 
   return <>
     <Head><title>打开相机 · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /></Head>
     <canvas id="camera" />
-    <div className="phone-shell">
+    {needsLogin && <div className="startup"><h1>登录后才能创建房间</h1><a className="primary" href="/login?next=/phone.html">去登录</a><form onSubmit={joinRoom}><label htmlFor="phone-join-code">我有房间码</label><div className="join-line"><input id="phone-join-code" className="input" aria-label="房间码" maxLength={6} value={roomCode} onChange={event => setRoomCode(event.target.value)} placeholder="输入 6 位房间码" /><button className="secondary" type="submit">加入房间</button></div>{roomError && <p role="alert">{roomError}</p>}</form></div>}
+    <div className={`phone-shell${needsLogin ? ' hidden' : ''}`}>
       <header className="topbar"><div className="strip glass"><span className="eyebrow">PointHereAr <span id="mode-badge" /></span><strong id="phone-mode-label">共享现场</strong></div><span className="strip glass"><span id="tracking-pill" className="pill">相机未开启</span></span></header>
       <div id="startup" className="startup"><h1>打开相机，共享现场</h1><p>拍摄需要操作的物品，对方可以看画面、语音沟通并标注位置。</p><button id="start-ar" className="primary" disabled>正在准备相机…</button><button id="start-sim" className="secondary hidden">桌面模拟</button><small id="secure-warning" /></div>
       <div className="phone-bottom glass thick">

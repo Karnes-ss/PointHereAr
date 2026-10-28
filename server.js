@@ -30,11 +30,11 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const inviteLifetimeMs = 15 * 60_000
 const reconnectLifetimeMs = 5 * 60_000
 
-function newRoom(createdBy = 'phone') {
+function newRoom(createdBy, ownerName) {
   let code
   do { code = Array.from(randomBytes(6), byte => alphabet[byte % alphabet.length]).join('') } while (rooms.has(code))
   const token = randomBytes(24).toString('base64url')
-  const room = {code, createdBy, phoneToken: createdBy === 'phone' ? token : null, expertToken: createdBy === 'expert' ? token : null, phone: null, expert: null, approved: false, activated: false, expiresAt: Date.now() + inviteLifetimeMs, lastDisconnectAt: null}
+  const room = {code, createdBy, ownerName, phoneToken: createdBy === 'phone' ? token : null, expertToken: createdBy === 'expert' ? token : null, phone: null, expert: null, approved: false, activated: false, expiresAt: Date.now() + inviteLifetimeMs, lastDisconnectAt: null}
   rooms.set(code, room)
   return room
 }
@@ -132,14 +132,14 @@ server.on('upgrade', (req, socket, head) => {
     ws.create = create
     ws.requestedRoom = room
     ws.ownerToken = url.searchParams.get('token')
-    ws.user = role === 'expert' ? accounts.userFor(sessionToken(req.headers.cookie)) : null
+    ws.user = accounts.userFor(sessionToken(req.headers.cookie))
     wss.emit('connection', ws)
   })
 })
 
 wss.on('connection', ws => {
-  // The helper side needs an account; the person sharing the camera joins from the link without one
-  if (ws.role === 'expert' && !ws.user) {
+  // Only room initiators need an account; invited participants join without one.
+  if ((ws.create || (ws.role === 'phone' && !ws.requestedRoom)) && !ws.user) {
     send(ws, {type: 'error', message: '请先登录'})
     ws.close()
     return
@@ -149,8 +149,8 @@ wss.on('connection', ws => {
     ? (ws.requestedRoom
       ? (ws.ownerToken && resumedRoom?.phoneToken === ws.ownerToken ? resumedRoom
         : resumedRoom?.createdBy === 'expert' && !resumedRoom.phoneToken ? resumedRoom : null)
-      : newRoom())
-    : ws.create ? newRoom('expert') : resumedRoom
+      : newRoom('phone', ws.user.username))
+    : ws.create ? newRoom('expert', ws.user.username) : resumedRoom
   if (ws.role === 'expert' && room?.createdBy === 'expert' && !ws.create && room.expertToken !== ws.ownerToken) {
     send(ws, {type: 'error', message: '该邀请只能由创建者继续使用'})
     ws.close()
@@ -173,13 +173,14 @@ wss.on('connection', ws => {
     room.approved = false
     send(ws, {type: 'joined', room: room.code, token: room.phoneToken, createdBy: room.createdBy, peerOnline: !!room.expert})
     if (room.expert) {
-      send(ws, {type: 'join-request', name: room.expert.user?.username})
+      send(ws, {type: 'join-request', name: room.ownerName})
       send(room.expert, {type: 'peer-arrived'})
     }
   } else {
     room.approved = false
     send(ws, {type: 'joined', room: room.code, pending: true, token: room.createdBy === 'expert' ? room.expertToken : undefined})
-    send(room.phone, {type: 'join-request', name: ws.user.username})
+    send(room.phone, {type: 'join-request', name: room.ownerName})
+    if (room.createdBy === 'phone') send(ws, {type: 'invitation', name: room.ownerName})
   }
   ws.on('message', data => {
     let msg

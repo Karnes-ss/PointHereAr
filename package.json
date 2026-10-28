@@ -17,7 +17,8 @@
     "test:rooms": "node tests/room-joining.mjs",
     "test:camera": "node tests/invited-camera.mjs",
     "test:ar-startup": "node tests/ar-startup.mjs",
-    "test:reconnect": "node tests/reconnect.mjs"
+    "test:reconnect": "node tests/reconnect.mjs",
+    "test:touch-zoom": "node tests/touch-zoom.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

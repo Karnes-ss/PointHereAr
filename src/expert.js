@@ -16,6 +16,46 @@ let previewFrame = null
 let roomCode = ''
 const overlay = $('annotation-overlay')
 const overlayContext = overlay.getContext('2d')
+const freezeStage = $('freeze-stage')
+const view = {scale: 1, x: 0, y: 0}
+const touches = new Map()
+let touchAction = null, pinch = null, touchNavigation = false
+
+function setView(scale, x, y) {
+  view.scale = Math.min(4, Math.max(1, scale))
+  const maxX = freezeStage.offsetWidth * (view.scale - 1) / 2
+  const maxY = freezeStage.offsetHeight * (view.scale - 1) / 2
+  view.x = Math.max(-maxX, Math.min(maxX, x))
+  view.y = Math.max(-maxY, Math.min(maxY, y))
+  freezeStage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`
+  $('reset-zoom').classList.toggle('hidden', !frozen)
+  $('reset-zoom').disabled = view.scale === 1 && view.x === 0 && view.y === 0
+}
+
+function resetZoom() {
+  const ids = [...touches.keys()]
+  touches.clear(); touchAction = null; pinch = null; touchNavigation = false; gesture = null
+  for (const id of ids) if (freezeStage.hasPointerCapture(id)) freezeStage.releasePointerCapture(id)
+  setView(1, 0, 0)
+}
+
+function startPinch() {
+  const [a, b] = [...touches.values()]
+  if (!a || !b) return
+  const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}
+  const rect = freezeStage.getBoundingClientRect()
+  const center = {x: rect.left + rect.width / 2 - view.x, y: rect.top + rect.height / 2 - view.y}
+  pinch = {distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), scale: view.scale, center,
+    anchor: {x: (mid.x - center.x - view.x) / view.scale, y: (mid.y - center.y - view.y) / view.scale}}
+}
+
+function movePinch() {
+  const [a, b] = [...touches.values()]
+  if (!pinch || !a || !b) return
+  const scale = Math.max(1, Math.min(4, pinch.scale * Math.hypot(a.x - b.x, a.y - b.y) / pinch.distance))
+  setView(scale, (a.x + b.x) / 2 - pinch.center.x - pinch.anchor.x * scale,
+    (a.y + b.y) / 2 - pinch.center.y - pinch.anchor.y * scale)
+}
 
 const notice = connectionNotice($('connection-notice'))
 function status(message) { $('expert-status').textContent = message }
@@ -213,6 +253,7 @@ function join(raw, create = false) {
         freezeWanted = false; requestedFreezeId = null
         $('freeze-btn').disabled = false
         frozenId = msg.id; frozen = true
+        resetZoom()
         frozenArrows = Array.isArray(msg.arrows) ? msg.arrows : []
         $('freeze-image').src = msg.image
         $('freeze-stage').classList.remove('hidden')
@@ -318,7 +359,9 @@ function join(raw, create = false) {
 }
 
 function showLive() {
-  frozen = false; frozenId = null; freezeWanted = false; requestedFreezeId = null
+  frozen = false
+  resetZoom()
+  frozenId = null; freezeWanted = false; requestedFreezeId = null
   $('freeze-btn').disabled = !peerOnline
   frozenArrows = []; gesture = null; queuedGesture = null
   previewFrame = null
@@ -358,6 +401,7 @@ function showInstantPreview() {
 }
 
 function requestFrozenFrame() {
+  resetZoom()
   freezeWanted = true
   frozenId = null
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -373,6 +417,8 @@ function syncOverlay() {
   const width = image.clientWidth, height = image.clientHeight
   if (!width || !height) return
   overlay.width = width; overlay.height = height
+  setView(view.scale, view.x, view.y)
+  if (touches.size >= 2) startPinch()
   overlay.dataset.arrows = JSON.stringify(frozenArrows)
   drawOverlay()
 }
@@ -414,6 +460,8 @@ function drawOverlay() {
 }
 
 function pointOnOverlay(event) {
+  // The transformed bounding box includes the translation and scale, so these ratios
+  // invert the view transform back into the original image's 0–1 space.
   const rect = overlay.getBoundingClientRect()
   return {
     x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
@@ -431,6 +479,7 @@ function setTool(next) {
 }
 
 overlay.onpointerdown = event => {
+  if (event.pointerType === 'touch') return
   if (!frozen) return
   if (queuedGesture) return status('上一个标注还在处理，请稍等')
   if (!frozenId && !freezeWanted) return status('暂停的画面还没准备好，请再点一次“暂停画面”')
@@ -445,6 +494,7 @@ overlay.onpointerdown = event => {
   drawOverlay()
 }
 overlay.onpointermove = event => {
+  if (event.pointerType === 'touch') return
   if (!gesture) return
   const point = pointOnOverlay(event)
   if (gesture.type === 'arrow') Object.assign(gesture, point)
@@ -469,10 +519,15 @@ function submitGesture(completed, id) {
 }
 
 overlay.onpointerup = event => {
+  if (event.pointerType === 'touch') return
   if (!gesture) return
   const point = pointOnOverlay(event)
   const completed = gesture
   gesture = null
+  completeGesture(completed, point)
+}
+
+function completeGesture(completed, point) {
   if (completed.type === 'arrow') {
     Object.assign(completed, point)
   } else {
@@ -486,7 +541,71 @@ overlay.onpointerup = event => {
   } else submitGesture(completed, frozenId)
   drawOverlay()
 }
-overlay.onpointercancel = () => { gesture = null; drawOverlay() }
+overlay.onpointercancel = event => { if (event.pointerType !== 'touch') { gesture = null; drawOverlay() } }
+freezeStage.onpointerdown = event => {
+  if (event.pointerType !== 'touch' || !frozen) return
+  event.preventDefault()
+  touches.set(event.pointerId, {x: event.clientX, y: event.clientY})
+  freezeStage.setPointerCapture(event.pointerId)
+  if (touches.size >= 2) {
+    // A second finger cancels the in-progress annotation. The remaining finger
+    // stays in navigation mode until every finger has lifted.
+    gesture = null; touchAction = null; touchNavigation = true
+    startPinch(); drawOverlay()
+    return
+  }
+  if (touchNavigation) return
+  if (queuedGesture) return status('上一个标注还在处理，请稍等')
+  if (!frozenId && !freezeWanted) return status('暂停的画面还没准备好，请再点一次“暂停画面”')
+  const point = pointOnOverlay(event)
+  const existing = tool === 'arrow' && frozenArrows.find(arrow => Math.hypot((arrow.x - point.x) * overlay.width, (arrow.y - point.y) * overlay.height) < 32)
+  touchAction = {pointerId: event.pointerId, x: event.clientX, y: event.clientY, started: performance.now(), moved: 0, panX: view.x, panY: view.y,
+    kind: tool === 'draw' ? 'draw' : existing ? 'arrow-drag' : 'arrow-tap'}
+  gesture = tool === 'draw' ? {type: 'draw', points: [[point.x, point.y]]}
+    : {type: 'arrow', markerId: existing?.id, x: point.x, y: point.y}
+  drawOverlay()
+}
+freezeStage.onpointermove = event => {
+  if (event.pointerType !== 'touch' || !touches.has(event.pointerId)) return
+  event.preventDefault()
+  touches.set(event.pointerId, {x: event.clientX, y: event.clientY})
+  if (touchNavigation) { movePinch(); return }
+  if (!touchAction || touchAction.pointerId !== event.pointerId) return
+  const dx = event.clientX - touchAction.x, dy = event.clientY - touchAction.y
+  touchAction.moved = Math.max(touchAction.moved, Math.hypot(dx, dy))
+  if (touchAction.kind === 'arrow-tap' && touchAction.moved >= 8) {
+    gesture = null
+    if (view.scale > 1) setView(view.scale, touchAction.panX + dx, touchAction.panY + dy)
+  } else if (gesture) {
+    const point = pointOnOverlay(event)
+    if (gesture.type === 'arrow') Object.assign(gesture, point)
+    else {
+      const last = gesture.points.at(-1)
+      if (Math.hypot((point.x - last[0]) * overlay.width, (point.y - last[1]) * overlay.height) >= 5) gesture.points.push([point.x, point.y])
+    }
+  }
+  drawOverlay()
+}
+function finishTouch(event, canceled = false) {
+  if (event.pointerType !== 'touch' || !touches.has(event.pointerId)) return
+  event.preventDefault()
+  touches.delete(event.pointerId)
+  const action = touchAction, completed = gesture
+  const moved = action ? Math.max(action.moved, Math.hypot(event.clientX - action.x, event.clientY - action.y)) : Infinity
+  if (!canceled && !touchNavigation && action?.pointerId === event.pointerId && completed &&
+    (action.kind !== 'arrow-tap' || (moved < 8 && performance.now() - action.started < 300))) {
+    gesture = null
+    completeGesture(completed, pointOnOverlay(event))
+  }
+  gesture = null; touchAction = null
+  if (!touches.size) { touchNavigation = false; pinch = null }
+  else { touchNavigation = true; pinch = null; startPinch() }
+  drawOverlay()
+}
+freezeStage.onpointerup = event => finishTouch(event)
+freezeStage.onpointercancel = event => finishTouch(event, true)
+freezeStage.onlostpointercapture = event => finishTouch(event, true)
+$('reset-zoom').onclick = () => { resetZoom(); drawOverlay(); status('画面已还原，可以继续标注') }
 $('freeze-image').onload = syncOverlay
 new ResizeObserver(syncOverlay).observe($('freeze-image'))
 $('arrow-tool').onclick = () => setTool('arrow')

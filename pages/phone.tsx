@@ -1,5 +1,5 @@
 import {useEffect, useState, type FormEvent} from 'react'
-import {currentUser} from '@/lib/session'
+import {currentUser, passwordUrl} from '@/lib/session'
 import Head from 'next/head'
 
 export default function PhonePage() {
@@ -16,8 +16,12 @@ export default function PhonePage() {
     let active = true
     document.body.classList.add('phone-page')
     const launch = () => { if (active) void import('../src/phone.js') }
-    if (new URLSearchParams(location.search).has('room')) launch()
-    else currentUser().then(user => { if (active) { if (user) launch(); else setNeedsLogin(true) } })
+    currentUser().then(user => {
+      if (!active) return
+      if (user?.mustChangePassword) return location.replace(passwordUrl(location.pathname + location.search))
+      if (user || new URLSearchParams(location.search).has('room')) launch()
+      else setNeedsLogin(true)
+    })
     return () => { active = false; document.body.classList.remove('phone-page') }
   }, [])
 

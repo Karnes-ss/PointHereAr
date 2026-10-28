@@ -1,0 +1,32 @@
+.main{max-width:1240px;margin:0 auto;padding:48px 32px 80px}
+.nav :global(.brand){flex:none}
+.nav :global(.who){min-width:0;gap:10px}
+.nav :global(.who)>span{min-width:0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav :global(.nav-button){flex:none;white-space:nowrap}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:32px}
+.heading h1{margin:0 0 10px;font-size:32px;font-weight:600;letter-spacing:-.03em}
+.heading p{margin:0;color:var(--gray);font-size:16px;line-height:1.6}
+.tabs{display:flex;gap:8px;padding-bottom:16px;border-bottom:1px solid var(--hair);margin-bottom:24px}
+.tabs button{min-height:42px;padding:0 24px;border:1px solid transparent;border-radius:980px;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+.tabs button[aria-selected=false]{border-color:var(--hair)}
+.notice{margin:16px 0;font-size:14px;line-height:1.5}
+.tableWrap{overflow-x:auto;border:1px solid var(--hair)}
+.table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left}
+.table th,.table td{padding:16px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table thead{background:var(--canvas);color:var(--gray)}
+.table thead th{font-weight:500}
+.table tbody th{font-weight:500}
+.table tr:last-child th,.table tr:last-child td{border-bottom:0}
+.table tbody tr:hover{background:var(--canvas)}
+.caption{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.actions{display:flex;gap:8px}
+.table button{min-height:34px;padding:0 14px;font-size:13px}
+.scrim{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(29,29,31,.45);padding:20px}
+.passwordSheet{width:min(100%,480px);max-height:calc(100dvh - 40px);overflow:auto;padding:32px;background:var(--paper);border:1px solid var(--hair)}
+.passwordSheet h2{margin:0 0 16px;font-size:22px;font-weight:600;overflow-wrap:anywhere}
+.passwordSheet p{font-size:15px;line-height:1.6}
+.passwordSheet .password{margin:24px 0;padding:16px;border:1px solid var(--hair);background:var(--canvas);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:28px;letter-spacing:.08em;user-select:all;overflow-wrap:anywhere}
+.expires{color:var(--gray)}
+.passwordSheet button{width:100%;margin-top:12px}
+@media(max-width:640px){.main{padding:32px 16px 56px}.heading{align-items:flex-start;gap:16px}.heading h1{font-size:26px}.heading button{padding:0 16px;font-size:14px;flex:none}.table th,.table td{padding:12px}.passwordSheet{padding:24px}.passwordSheet .password{font-size:24px;letter-spacing:.04em}}

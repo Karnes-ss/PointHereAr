@@ -2,7 +2,7 @@ import {useEffect, useState, type FormEvent} from 'react'
 import {useRouter} from 'next/router'
 import {Eye, EyeOff} from 'lucide-react'
 import {Agreement, AuthLayout} from '@/components/auth-layout'
-import {currentUser, login, safeNext} from '@/lib/session'
+import {currentUser, login, safeNext, passwordUrl} from '@/lib/session'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -20,7 +20,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!router.isReady) return
-    currentUser().then(user => { if (user) location.replace(next) })
+    currentUser().then(user => { if (user) location.replace(user.mustChangePassword ? passwordUrl(next) : next) })
   }, [router.isReady, next])
 
   async function submit(event: FormEvent) {
@@ -29,7 +29,7 @@ export default function LoginPage() {
     if (!agreed) return setError('请先阅读并同意《用户协议》和《隐私政策》')
     setBusy(true); setError('')
     const result = await login(username.trim(), password)
-    if (result.user) return location.replace(next)
+    if (result.user) return location.replace(result.mustChangePassword ? passwordUrl(next) : next)
     setBusy(false)
     setError(result.error || '没能登录，请稍后再试')
   }

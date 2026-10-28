@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react'
 import Head from 'next/head'
-import {currentUser, loginUrl, logout, type User} from '@/lib/session'
+import {currentUser, loginUrl, passwordUrl, logout, type User} from '@/lib/session'
 
 export default function ExpertPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -11,6 +11,7 @@ export default function ExpertPage() {
     document.body.classList.add('expert-page', 'checking')
     currentUser().then(found => {
       if (!active) return
+      if (found?.mustChangePassword) return location.replace(passwordUrl(location.pathname + location.search))
       const params = new URLSearchParams(location.search)
       if (!found && (params.get('create') === '1' || !params.get('room'))) return location.replace(loginUrl(location.pathname + location.search))
       setUser(found)

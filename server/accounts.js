@@ -1,7 +1,7 @@
-// Accounts for the helper side: username and password only, stored in SQLite (Node's built-in driver).
+// Accounts for room initiators and administrators: username and password only, stored in SQLite (Node's built-in driver).
 // Passwords are salted scrypt hashes; sessions are random tokens kept in an httpOnly cookie, stored here as SHA-256 hashes.
 import {DatabaseSync} from 'node:sqlite'
-import {createHash, randomBytes, scrypt, timingSafeEqual} from 'node:crypto'
+import {createHash, randomBytes, randomInt, scrypt, timingSafeEqual} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {promisify} from 'node:util'
@@ -43,9 +43,12 @@ export function validateCredentials(username, password) {
 export function createAccounts(file) {
   mkdirSync(dirname(file), {recursive: true})
   const db = new DatabaseSync(file)
+  const temporaryLifetime = Number(process.env.TEMP_PASSWORD_TTL_MS || 24 * 60 * 60_000)
+  if (!Number.isSafeInteger(temporaryLifetime) || temporaryLifetime < 1) throw new Error('TEMP_PASSWORD_TTL_MS 必须是正整数')
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
+    PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY,
       username TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -58,25 +61,53 @@ export function createAccounts(file) {
       expires_at INTEGER NOT NULL
     );
   `)
-  const findUser = db.prepare('SELECT id, username, password_hash FROM users WHERE username = ?')
-  const insertUser = db.prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)')
-  const insertSession = db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-  const findSession = db.prepare('SELECT users.id, users.username FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?')
+  // Additive migrations preserve existing users, hashes and sessions.
+  function migrate(table, columns) {
+    const existing = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(row => row.name))
+    for (const [name, declaration] of Object.entries(columns)) if (!existing.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${declaration}`)
+  }
+  migrate('users', {role: "TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin'))", disabled_at: 'INTEGER', last_login_at: 'INTEGER', must_change_password: 'INTEGER NOT NULL DEFAULT 0', temporary_expires_at: 'INTEGER', temporary_used_at: 'INTEGER'})
+  migrate('sessions', {restricted: 'INTEGER NOT NULL DEFAULT 0'})
+  const findUser = db.prepare('SELECT * FROM users WHERE username = ?')
+  const insertUser = db.prepare('INSERT INTO users (username, password_hash, created_at, role, last_login_at) VALUES (?, ?, ?, ?, ?)')
+  const insertSession = db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, restricted) VALUES (?, ?, ?, ?)')
+  const findSession = db.prepare('SELECT users.*, sessions.restricted FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.disabled_at IS NULL')
   const deleteSession = db.prepare('DELETE FROM sessions WHERE token_hash = ?')
+  const deleteSessions = db.prepare('DELETE FROM sessions WHERE user_id = ?')
   const deleteExpired = db.prepare('DELETE FROM sessions WHERE expires_at <= ?')
-  // Spend the same scrypt time on unknown usernames, so timing does not reveal which names exist
+  const claimLogin = db.prepare('UPDATE users SET last_login_at = ?, temporary_used_at = CASE WHEN must_change_password = 1 THEN ? ELSE temporary_used_at END WHERE id = ? AND password_hash = ? AND disabled_at IS NULL AND (must_change_password = 0 OR (temporary_used_at IS NULL AND temporary_expires_at > ?))')
   const dummyHash = hashPassword(randomBytes(12).toString('hex'))
   const failures = new Map()
+  const publicUser = row => ({username: row.username, role: row.role})
 
-  function startSession(userId) {
+  function transaction(action) {
+    db.exec('BEGIN IMMEDIATE')
+    try { const result = action(); db.exec('COMMIT'); return result }
+    catch (error) { db.exec('ROLLBACK'); throw error }
+  }
+  function startSession(userId, restricted = false) {
     const token = randomBytes(32).toString('base64url')
-    insertSession.run(sha256(token), userId, Date.now() + SESSION_MAX_AGE * 1000)
+    insertSession.run(sha256(token), userId, Date.now() + SESSION_MAX_AGE * 1000, Number(restricted))
     return token
   }
-
-  setInterval(() => {
+  function requireUser(username) {
+    const user = findUser.get(username)
+    if (!user) throw new AccountError(404, '找不到这个账号')
+    return user
+  }
+  function unlocked(key) {
+    const entry = failures.get(key)
+    if (entry && entry.count >= MAX_FAILURES && entry.until > Date.now()) throw new AccountError(429, '输错次数太多，请 10 分钟后再试')
+  }
+  function failedLogin(key) {
+    const entry = failures.get(key)
+    const next = entry && entry.until > Date.now() ? entry.count + 1 : 1
+    failures.set(key, {count: next, until: Date.now() + LOCK_MS})
+    throw new AccountError(401, next >= MAX_FAILURES ? '输错次数太多，请 10 分钟后再试' : '用户名或密码不对')
+  }
+  const cleanup = setInterval(() => {
     deleteExpired.run(Date.now())
-    for (const [key, entry] of failures) if (entry.until < Date.now() && entry.count < MAX_FAILURES) failures.delete(key)
+    for (const [key, entry] of failures) if (entry.until <= Date.now()) failures.delete(key)
   }, 60 * 60_000).unref()
 
   return {
@@ -84,44 +115,95 @@ export function createAccounts(file) {
       validateCredentials(username, password)
       if (findUser.get(username)) throw new AccountError(409, '这个用户名已经有人用了')
       const passwordHash = await hashPassword(password)
-      let result
-      try { result = insertUser.run(username, passwordHash, Date.now()) }
-      catch { throw new AccountError(409, '这个用户名已经有人用了') }
-      return {user: {username}, token: startSession(Number(result.lastInsertRowid))}
+      return transaction(() => {
+        let result
+        try { result = insertUser.run(username, passwordHash, Date.now(), 'user', Date.now()) }
+        catch { throw new AccountError(409, '这个用户名已经有人用了') }
+        return {user: {username, role: 'user'}, token: startSession(Number(result.lastInsertRowid)), mustChangePassword: false}
+      })
     },
-
+    async createAdmin(username, password) {
+      validateCredentials(username, password)
+      if (findUser.get(username)) throw new AccountError(409, '这个用户名已经有人用了')
+      const passwordHash = await hashPassword(password)
+      try { insertUser.run(username, passwordHash, Date.now(), 'admin', null) }
+      catch { throw new AccountError(409, '这个用户名已经有人用了') }
+      return {username, role: 'admin'}
+    },
     async login(username, password, address) {
       const key = `${address}|${String(username).toLowerCase()}`
-      const entry = failures.get(key)
-      if (entry && entry.count >= MAX_FAILURES && entry.until > Date.now()) throw new AccountError(429, '输错次数太多，请 10 分钟后再试')
+      unlocked(key)
       const user = typeof username === 'string' ? findUser.get(username) : null
       const ok = typeof password === 'string' && password.length <= 128
         && (user ? await verifyPassword(password, user.password_hash) : (await verifyPassword(password, await dummyHash), false))
-      if (!ok) {
-        const next = entry && entry.until > Date.now() ? entry.count + 1 : 1
-        failures.set(key, {count: next, until: Date.now() + LOCK_MS})
-        throw new AccountError(401, next >= MAX_FAILURES ? '输错次数太多，请 10 分钟后再试' : '用户名或密码不对')
-      }
-      failures.delete(key)
-      return {user: {username: user.username}, token: startSession(user.id)}
+      unlocked(key)
+      if (!ok) return failedLogin(key)
+      return transaction(() => {
+        const current = findUser.get(user.username)
+        if (!current || current.password_hash !== user.password_hash) return failedLogin(key)
+        if (current.disabled_at !== null) throw new AccountError(403, '这个账号已停用，请联系管理员')
+        const now = Date.now()
+        if (current.must_change_password && (current.temporary_used_at !== null || current.temporary_expires_at <= now)) throw new AccountError(401, '临时密码已失效，请联系管理员重新生成')
+        if (claimLogin.run(now, now, user.id, user.password_hash, now).changes !== 1) throw new AccountError(401, '用户名或密码不对')
+        failures.delete(key)
+        return {user: publicUser(current), token: startSession(user.id, !!current.must_change_password), mustChangePassword: !!current.must_change_password}
+      })
     },
-
-    logout(token) {
-      if (token) deleteSession.run(sha256(token))
-    },
-
+    logout(token) { if (token) deleteSession.run(sha256(token)) },
     userFor(token) {
       if (!token) return null
       const row = findSession.get(sha256(token), Date.now())
-      return row ? {id: row.id, username: row.username} : null
+      return row ? {id: row.id, ...publicUser(row), mustChangePassword: !!(row.restricted || row.must_change_password)} : null
     },
+    listUsers() {
+      return db.prepare('SELECT username, role, created_at, disabled_at, last_login_at FROM users ORDER BY created_at DESC, id DESC').all().map(row => ({username: row.username, role: row.role, createdAt: row.created_at, disabledAt: row.disabled_at, lastLoginAt: row.last_login_at}))
+    },
+    setDisabled(username, disabled) {
+      const user = requireUser(username)
+      transaction(() => {
+        db.prepare('UPDATE users SET disabled_at = ? WHERE id = ?').run(disabled ? Date.now() : null, user.id)
+        if (disabled) deleteSessions.run(user.id)
+      })
+    },
+    async resetPassword(username, authorize = () => {}) {
+      requireUser(username)
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+      const temporaryPassword = Array.from({length: 12}, () => alphabet[randomInt(alphabet.length)]).join('')
+      const passwordHash = await hashPassword(temporaryPassword)
+      authorize()
+      const expiresAt = Date.now() + temporaryLifetime
+      transaction(() => {
+        const user = requireUser(username)
+        db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1, temporary_expires_at = ?, temporary_used_at = NULL WHERE id = ?').run(passwordHash, expiresAt, user.id)
+        deleteSessions.run(user.id)
+      })
+      return {temporaryPassword, expiresAt}
+    },
+    async setPassword(token, newPassword) {
+      validateCredentials('validName', newPassword)
+      const before = token && findSession.get(sha256(token), Date.now())
+      if (!before) throw new AccountError(401, '请先登录')
+      if (!before.restricted || !before.must_change_password) throw new AccountError(403, '当前账号不需要设置新密码')
+      if (await verifyPassword(newPassword, before.password_hash)) throw new AccountError(400, '新密码不能和临时密码相同')
+      const passwordHash = await hashPassword(newPassword)
+      return transaction(() => {
+        const current = findSession.get(sha256(token), Date.now())
+        if (!current || current.password_hash !== before.password_hash || !current.restricted || !current.must_change_password) throw new AccountError(401, '登录已失效，请重新登录')
+        db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0, temporary_expires_at = NULL, temporary_used_at = NULL WHERE id = ?').run(passwordHash, current.id)
+        deleteSessions.run(current.id)
+        return {user: publicUser(current), token: startSession(current.id), mustChangePassword: false}
+      })
+    },
+    close() { clearInterval(cleanup); db.close() },
   }
 }
 
 export function sessionToken(cookieHeader) {
   for (const part of String(cookieHeader || '').split(';')) {
     const [name, ...value] = part.trim().split('=')
-    if (name === SESSION_COOKIE) return decodeURIComponent(value.join('='))
+    if (name === SESSION_COOKIE) {
+      try { return decodeURIComponent(value.join('=')) } catch { return null }
+    }
   }
   return null
 }

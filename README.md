@@ -12,8 +12,8 @@
 - WebRTC 传输相机画面和双方语音，双方可静音。标注端可冻结本地画面、放置或拖动箭头、画线及撤销；双方可清除标注。相机端画面保持实时。
 - 冻结后轻微手持抖动会先尝试画面对齐；空间跟踪短暂波动时，标注会等待约 1.8 秒恢复后自动放置。镜头明显移开或目标离开画面时仍需重新冻结。无纹理表面无法可靠对齐，标注位置应由双方核对。
 - 手机端用 8th Wall World Tracking 和 Three.js 尝试将标注放在静止实物附近；跟踪不可靠时提示重标。WebRTC 视频失败时退回低帧率图片预览，**语音没有图片中继后备**。
-- 电脑端（查看与标注）要先注册登录；手机端打开邀请链接就能加入，不用账号。账号保存在 `data/pointhere.db`（SQLite，可用 `DATABASE_FILE` 改路径），密码用 scrypt 加盐散列。
-- 房间保存在服务器内存，服务器重启后失效；忘记密码、管理员后台和自动重连尚未实现。
+- 发起者在任一端创建房间都要先注册登录；受邀者在任一端打开链接或输入房间码均免登录。账号保存在 `data/pointhere.db`（SQLite，可用 `DATABASE_FILE` 改路径），密码用 scrypt 加盐散列。
+- 房间保存在服务器内存，服务器重启后失效；两端支持 5 分钟内自动恢复。管理员后台可查看账号与房间元数据、停用账号、重置密码及结束房间，不接入音视频。
 
 ## 本地运行
 
@@ -43,6 +43,12 @@ npm run start
 
 手机若也卡在“正在启动 AR 相机”，请检查相机权限、其他页面是否占用相机和浏览器兼容性；页面约 25 秒后会提示失败。桌面模拟仅供测试时用 `phone.html?simulate=1` 启用，不能验证真实空间跟踪。
 
+## 管理员与忘记密码
+
+创建独立管理员：`npm run admin:create -- <用户名>`，然后交互输入两次密码（输入不回显）。用户名规则同注册，已存在用户名不会被覆盖或提升权限。管理员通过 `/login?next=/admin` 登录后进入后台，查看用户或房间，执行停用/启用、重置密码、结束房间操作。
+
+忘记密码由管理员重置。后台生成的12位临时密码仅显示一次，请当面或私信告知用户；有效24小时、只能成功登录一次，重置时所有旧登录会话失效。用户登录后会先进入“设置新密码”，完成后回到原页面；新密码不能与临时密码相同。数据库只存密码哈希。测试可用 `TEMP_PASSWORD_TTL_MS` 缩短有效期，实际默认86400000毫秒。
+
 ## 不同网络测试
 
 可用公网 HTTPS 域名部署，或用 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) 临时测试：保持 `npm run dev` 运行，另开终端执行：
@@ -57,6 +63,6 @@ WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN �
 
 ## 验证与文档
 
-服务器运行时可执行 `npm run test:accounts`、`npm run test:invite`、`npm run test:camera`、`npm run test:ar-startup`、`npm run test:smoke` 和 `npm run test:freeze`；再执行 `npm run build` 检查打包。浏览器测试当前使用本机 Microsoft Edge。
+服务器运行时可执行 `npm run test:accounts`、`npm run test:invite`、`npm run test:camera`、`npm run test:ar-startup`、`npm run test:smoke` 、`npm run test:rooms`、`npm run test:reconnect`、`npm run test:touch-zoom`、`npm run test:admin`、`npm run test:admin-ui` 和 `npm run test:freeze`；再执行 `npm run build` 检查打包。浏览器测试当前使用本机 Microsoft Edge。
 
 第一版目标与尚未实现的功能见[需求文档](./docs/需求文档.md)、[功能文档](./docs/功能文档.md)和[技术架构](./docs/技术框架.md)（含架构图和数据流）；前后端接口见[接口文档](./docs/接口文档.md)；市场观察见[需求调研](./docs/需求调研.md)。8th Wall 的 SLAM 仍是[单独授权的闭源二进制](https://8thwall.org/docs/open-source)。

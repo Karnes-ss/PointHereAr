@@ -13,7 +13,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     let code
     do { code = Array.from(randomBytes(6), byte => alphabet[byte % alphabet.length]).join('') } while (rooms.has(code))
     const token = randomBytes(24).toString('base64url')
-    const room = {code, createdBy, ownerName, phoneToken: createdBy === 'phone' ? token : null, expertToken: createdBy === 'expert' ? token : null, phone: null, expert: null, approved: false, approvedOnce: false, activated: false, expiresAt: Date.now() + inviteLifetimeMs, lastDisconnectAt: null}
+    const room = {code, createdBy, ownerName, createdAt: Date.now(), phoneToken: createdBy === 'phone' ? token : null, expertToken: createdBy === 'expert' ? token : null, phone: null, expert: null, approved: false, approvedOnce: false, activated: false, expiresAt: Date.now() + inviteLifetimeMs, lastDisconnectAt: null}
     rooms.set(code, room)
     return room
   }
@@ -55,6 +55,14 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     const role = url.searchParams.get('role')
     const create = role === 'expert' && url.searchParams.get('create') === '1'
     if (url.pathname !== '/ws') return // Next.js handles its own development WebSocket.
+    const user = accounts.userFor(sessionToken(req.headers.cookie))
+    if (user?.mustChangePassword) {
+      const body = JSON.stringify({error: '请先设置新密码'})
+      const headers = ['HTTP/1.1 403 Forbidden', 'Content-Type: application/json; charset=utf-8',
+        'Cache-Control: no-store', `Content-Length: ${Buffer.byteLength(body)}`, 'Connection: close', '', ''].join('\r\n')
+      socket.end(headers + body)
+      return
+    }
     if (!['phone', 'expert'].includes(role) || (role === 'expert' && !create && !/^[A-Z2-9]{6}$/.test(room || ''))) {
       socket.destroy()
       return
@@ -64,7 +72,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       ws.create = create
       ws.requestedRoom = room
       ws.ownerToken = url.searchParams.get('token')
-      ws.user = accounts.userFor(sessionToken(req.headers.cookie))
+      ws.user = user
       ws.address = req.socket.remoteAddress || ''
       wss.emit('connection', ws)
     })
@@ -168,5 +176,21 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     })
   })
 
-  return {rooms, upgrade, close() { clearInterval(cleanup); for (const client of wss.clients) client.terminate(); wss.close() }}
+  function listRooms() {
+    return [...rooms.values()].map(room => {
+      const phoneOnline = room.phone?.readyState === WebSocket.OPEN
+      const expertOnline = room.expert?.readyState === WebSocket.OPEN
+      const status = room.approved ? '进行中' : room.activated ? '等待重连' : phoneOnline && expertOnline ? '等待同意' : '等待加入'
+      return {code: room.code, ownerName: room.ownerName, status, createdAt: room.createdAt, phoneOnline, expertOnline}
+    })
+  }
+  function endRoom(code, reason) {
+    const room = rooms.get(code)
+    if (!room) return false
+    rooms.delete(code)
+    send(room.phone, {type: 'ended', reason}); send(room.expert, {type: 'ended', reason})
+    room.phone?.close(); room.expert?.close()
+    return true
+  }
+  return {rooms, upgrade, listRooms, endRoom, close() { clearInterval(cleanup); for (const client of wss.clients) client.terminate(); wss.close() }}
 }

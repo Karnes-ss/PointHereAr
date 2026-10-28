@@ -2,7 +2,7 @@ import {useEffect, useState, type FormEvent} from 'react'
 import {useRouter} from 'next/router'
 import {Eye, EyeOff} from 'lucide-react'
 import {Agreement, AuthLayout} from '@/components/auth-layout'
-import {currentUser, register, safeNext} from '@/lib/session'
+import {currentUser, register, safeNext, passwordUrl} from '@/lib/session'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -17,7 +17,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (!router.isReady) return
-    currentUser().then(user => { if (user) location.replace(next) })
+    currentUser().then(user => { if (user) location.replace(user.mustChangePassword ? passwordUrl(next) : next) })
   }, [router.isReady, next])
 
   async function submit(event: FormEvent) {

@@ -4,9 +4,12 @@ import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from './fea
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {projectStrokeOnPlane} from './spatial-stroke.js'
 import {invitationLink} from './share-link.js'
+import {watchGlassTone, coverRect} from './glass-tone.js'
 
 window.THREE = THREE
 const $ = id => document.getElementById(id)
+// Cobalt marks: arrows, number plates and strokes share one colour with the helper's overlay
+const markColor = 0x2f5cff, markCss = '#2f5cff'
 const canvas = $('camera')
 const params = new URLSearchParams(location.search)
 const forceRelay = params.get('relay') === '1'
@@ -16,12 +19,15 @@ const resumeCode = requestedCode === null ? null
   : /^[A-Z2-9]{6}$/.test(requestedCode.toUpperCase()) ? requestedCode.toUpperCase() : 'INVALID'
 const resumeToken = resumeCode && sessionStorage.getItem(`pointhere-room-${resumeCode}`)
 let code = ''
+// Server messages are short protocol notes; say them the way a person would
+const serverText = {'房间已过期': '房间已过期，请让对方重新发一个链接', '此房间的该角色已经在线': '这个房间已经有一部手机在共享画面了'}
+const friendlyServerText = message => serverText[message] || message
 let roomCreator = 'phone'
 
 let room, peer, peerOnline = false, approved = false, helperReady = false, iceServers, stream, micStream, mode, running = false
 let terminalMessage = null
 let voiceOnlyTimer
-let scene, camera, tracking = '待启动', frozen, pendingFreeze
+let scene, camera, tracking = '相机未开启', frozen, pendingFreeze
 const FREEZE_WAIT_MS = 4000
 const FREEZE_MOVE_METERS = 0.12
 const FREEZE_TURN_DEGREES = 8
@@ -39,6 +45,9 @@ let worldPoints = new Map(), lastWorldPointsAt = 0
 let lastNormalTrackingAt = 0
 let pendingAnnotations = [], annotationRecoveryTimer = null
 const sim = {x: 0, y: 0, drag: null, ctx: null}
+// Desktop simulation shows the same daylight assembly scene as the prototype instead of a camera
+const simScene = new Image()
+simScene.src = '/sim-scene.jpg'
 const sharedCanvas = document.createElement('canvas')
 const sharedContext = sharedCanvas.getContext('2d', {alpha: false})
 let lastSharedFrame = 0
@@ -53,7 +62,7 @@ function send(message) { room?.send(message) }
 async function acquireMicrophone() {
   if (micStream) return
   if (micPromise) return micPromise
-  $('audio-status').textContent = '正在请求麦克风权限…'
+  $('audio-status').textContent = '正在打开麦克风…'
   micPromise = (async () => {
     try {
       micStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
@@ -62,11 +71,11 @@ async function acquireMicrophone() {
       $('audio-status').textContent = '麦克风已开启'
       if (peer) {
         peer.addStream(micStream)
-        peer.offer().catch(error => status(`语音补连失败：${error.message}`))
+        peer.offer().catch(error => { console.warn(error); status('语音没接上，请稍后再点“开启麦克风”') })
       }
     } catch {
       $('retry-mic-phone').classList.remove('hidden')
-      $('audio-status').textContent = '麦克风未开启，请检查权限后点“开启麦克风”'
+      $('audio-status').textContent = '没能打开麦克风。请在浏览器里允许使用麦克风，再点“开启麦克风”'
     } finally { micPromise = null }
   })()
   return micPromise
@@ -79,7 +88,7 @@ function updateApprovalButton() {
     button.textContent = '允许共享'
   } else if (!arCompatible) {
     button.disabled = true
-    button.textContent = '当前设备不支持空间 AR'
+    button.textContent = '这台手机打不开空间相机'
   } else if (arReady) {
     button.disabled = false
     button.textContent = '允许共享并打开相机'
@@ -108,7 +117,7 @@ function failARStart(message) {
   $('start-ar').textContent = '刷新后重试'
   $('start-ar').onclick = () => location.reload()
   $('approve-join').disabled = true
-  pill('启动失败')
+  pill('相机没能打开')
   status(message)
 }
 
@@ -116,7 +125,7 @@ function playRemoteAudio(incoming, track) {
   if (track.kind !== 'audio') return
   const audio = $('remote-audio')
   audio.srcObject = incoming || new MediaStream([track])
-  audio.play().catch(() => { $('audio-status').textContent = '对方语音已连接；请点击页面以播放声音' })
+  audio.play().catch(() => { $('audio-status').textContent = '对方的声音已接通，点一下屏幕就能听到' })
 }
 document.addEventListener('pointerdown', () => {
   const audio = $('remote-audio')
@@ -134,18 +143,18 @@ room = connectRoom('phone', resumeCode, async msg => {
       $('copy-link').classList.toggle('hidden', roomCreator === 'expert')
       $('copy-link').disabled = roomCreator === 'expert'
       if (roomCreator === 'expert' && !simulationEnabled) $('startup').classList.add('hidden')
-      status(roomCreator === 'expert' ? '已进入房间，等待确认共享' : '房间已创建，把链接发给要查看画面的人')
+      status(roomCreator === 'expert' ? '已加入房间，请确认是否共享画面' : '房间已创建，把链接发给要帮你看画面的人')
     } else if (msg.type === 'join-request') {
       peerOnline = true
-      $('join-request-text').textContent = '对方已进入房间，允许共享相机画面和语音吗？'
+      $('join-request-text').textContent = '对方想看你的画面，允许吗？'
       $('join-request').classList.remove('hidden')
       updateApprovalButton()
-      status('请确认是否共享画面和语音')
+      status('同意后，对方能看到你的相机画面，并和你通话')
     } else if (msg.type === 'approved') {
       approved = true
       iceServers = msg.iceServers
       $('join-request').classList.add('hidden')
-      status('已允许共享，正在连接音视频')
+      status('已同意，正在接通画面和声音…')
     } else if (msg.type === 'media-ready') {
       helperReady = true
       startPeer()
@@ -154,25 +163,25 @@ room = connectRoom('phone', resumeCode, async msg => {
       peer?.close(); peer = null
       $('remote-audio').srcObject = null
       $('join-request').classList.add('hidden')
-      status('对方已离开，等待重新加入')
+      status('对方已离开，对方重新打开链接后会自动接上')
     } else if (msg.type === 'signal') {
       await peer?.receive(msg.signal)
     } else if (msg.type === 'freeze-request') {
-      if (!running) return send({type: 'freeze-result', id: msg.id, ok: false, reason: '相机尚未启动'})
+      if (!running) return send({type: 'freeze-result', id: msg.id, ok: false, reason: '相机还没打开'})
       if (pendingFreeze) clearTimeout(pendingFreeze.timeout)
       const request = {id: msg.id}
       request.timeout = setTimeout(() => {
         if (pendingFreeze !== request) return
         pendingFreeze = null
         $('freeze-banner').classList.add('hidden')
-        const reason = '未能获取相机画面，请检查手机端并重试'
+        const reason = '没拿到相机画面，请重新打开相机再试'
         status(reason)
         send({type: 'freeze-result', id: request.id, ok: false, reason})
       }, FREEZE_WAIT_MS)
       pendingFreeze = request
       $('freeze-banner').classList.remove('hidden')
-      $('freeze-banner').textContent = '请暂时保持手机对准目标，对方正在定位…'
-      status('正在截取画面，请保持手机对准目标')
+      $('freeze-banner').textContent = '对方正在标注，请先别动手机'
+      status('正在截取画面，请先别动手机')
     } else if (msg.type === 'annotate' || msg.type === 'draw-stroke') {
       handleAnnotation(msg)
     } else if (msg.type === 'undo') {
@@ -181,14 +190,14 @@ room = connectRoom('phone', resumeCode, async msg => {
       clearMarkers()
       status('标注已清除')
     } else if (msg.type === 'ended') {
-      status(msg.reason)
+      status(friendlyServerText(msg.reason))
       peer?.close(); peer = null
     } else if (msg.type === 'error') {
       terminalMessage = msg.message === '房间不存在或邀请已过期'
-        ? '邀请链接无效或已过期，请让对方重新创建房间并发送新的相机邀请链接'
-        : msg.message
+        ? '这个链接已经失效了，请让对方重新发一个'
+        : friendlyServerText(msg.message)
       if (msg.message === '房间不存在或邀请已过期') {
-        $('room-code').textContent = '无效'
+        $('room-code').textContent = '已失效'
         $('start-ar').disabled = true
         $('start-ar').textContent = '邀请已失效'
         $('start-sim').disabled = true
@@ -196,13 +205,13 @@ room = connectRoom('phone', resumeCode, async msg => {
       }
       status(terminalMessage)
     }
-  } catch (error) { status(`连接处理失败：${error.message}`) }
+  } catch (error) { { console.error(error); status('出了点问题，请刷新页面再试') } }
 }, state => {
   if (state !== 'connected') {
     approved = false; helperReady = false
     peer?.close(); peer = null
     $('remote-audio').srcObject = null
-    status(terminalMessage || '信令服务未连接，请刷新页面')
+    status(terminalMessage || '和服务器的连接断了，请刷新页面')
   }
 }, resumeToken)
 
@@ -213,14 +222,14 @@ function startPeer(allowVoiceOnly = false) {
     return
   }
   clearTimeout(voiceOnlyTimer); voiceOnlyTimer = null
-  if (!stream && !micStream) return status('浏览器无法建立音视频连接；仍可使用低帧率画面标注')
+  if (!stream && !micStream) return status('网络不太好，画面会卡一些，但对方仍可以标注')
   peer = createPeer(signal => send({type: 'signal', signal}), playRemoteAudio, state => {
-    if (state === 'connected' && !pendingFreeze && !frozen) status('实时视频已连接，对方可以标注画面')
-    if (state === 'failed') status('音视频直连失败；请检查 TURN 配置或网络，画面将退回低帧率预览')
+    if (state === 'connected' && !pendingFreeze && !frozen) status('对方已看到你的画面，可以开始标注了')
+    if (state === 'failed') status('网络不太好，画面会卡一些，但对方仍可以标注')
   }, iceServers)
   if (stream) peer.addStream(stream)
   if (micStream) peer.addStream(micStream)
-  peer.offer().catch(error => status(`音视频连接失败：${error.message}`))
+  peer.offer().catch(error => { console.warn(error); status('画面没接上，请检查网络后重试') })
 }
 
 function updateSharedFrame() {
@@ -243,7 +252,7 @@ function updateSharedFrame() {
       stream = sharedCanvas.captureStream(12)
       if (peer) {
         peer.addStream(stream)
-        peer.offer().catch(error => status(`视频补连失败：${error.message}`))
+        peer.offer().catch(error => { console.warn(error); status('画面没接上，请检查网络后重试') })
       } else startPeer()
     } catch (error) { console.warn('Composited WebRTC capture unavailable; using relay', error) }
   }
@@ -276,8 +285,8 @@ function captureFreeze() {
     return {id: marker.id, x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, z: projected.z}
   }).filter(arrow => arrow.x >= 0 && arrow.x <= 1 && arrow.y >= 0 && arrow.y <= 1 && (arrow.z === undefined || (arrow.z >= -1 && arrow.z <= 1)))
   send({type: 'frozen-frame', id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: mode !== 'ar' || tracking === 'NORMAL'})
-  $('freeze-banner').textContent = '请暂时保持手机对准目标，对方正在定位…'
-  status('冻结画面已发送；请保持手机不动')
+  $('freeze-banner').textContent = '对方正在标注，请先别动手机'
+  status('已把画面发给对方，请先别动手机')
 }
 
 function movedSinceFreeze() {
@@ -298,7 +307,7 @@ function flushPendingAnnotations(recovered) {
   const queued = pendingAnnotations.splice(0)
   for (const msg of queued) {
     if (recovered) handleAnnotation(msg)
-    else failAnnotation(msg, '空间跟踪尚未恢复，请保持手机对准目标后重试标注')
+    else failAnnotation(msg, '对方手机还没认准周围环境，请对方对准目标慢慢移动一下，再标注')
   }
 }
 
@@ -308,8 +317,8 @@ function handleAnnotation(msg) {
     pendingAnnotations.push(msg)
     if (!annotationRecoveryTimer) {
       annotationRecoveryTimer = setTimeout(() => flushPendingAnnotations(false), ANNOTATION_RECOVERY_MS)
-      status('跟踪短暂波动，恢复后会自动放置标注')
-      send({type: 'status', message: '手机跟踪短暂波动，正在等待恢复后放置标注'})
+      status('画面晃了一下，稳定后会自动放上标注')
+      send({type: 'status', message: '对方手机晃了一下，稳定后会自动放上标注'})
     }
     return
   }
@@ -318,11 +327,11 @@ function handleAnnotation(msg) {
 }
 
 function canAnnotate(msg) {
-  if (!frozen || msg.id !== frozen.id) return failAnnotation(msg, '画面已过期，请重新冻结')
-  if (mode === 'ar' && tracking !== 'NORMAL') return failAnnotation(msg, '空间跟踪丢失，请重新扫描环境')
+  if (!frozen || msg.id !== frozen.id) return failAnnotation(msg, '这张画面已经过时了，请重新暂停画面')
+  if (mode === 'ar' && tracking !== 'NORMAL') return failAnnotation(msg, '对方手机没认出周围环境，请让对方对准目标慢慢扫一扫')
   if (movedSinceFreeze()) {
     $('freeze-banner').classList.add('hidden')
-    return failAnnotation(msg, '手机已移动，请重新冻结画面后点击')
+    return failAnnotation(msg, '对方手机已经移动，请重新暂停画面再点')
   }
   return true
 }
@@ -340,14 +349,14 @@ function alignedFrozenPoints(points, msg) {
     const still = camera.position.distanceTo(frozen.pose.position) < UNTEXTURED_MOVE_METERS
       && camera.quaternion.angleTo(frozen.pose.quaternion) < THREE.MathUtils.degToRad(UNTEXTURED_TURN_DEGREES)
     if (!still) {
-      failAnnotation(msg, '冻结画面与当前画面对不齐，请重新冻结；尽量对准有纹理的表面')
+      failAnnotation(msg, '暂停的画面和现在的画面对不上，请重新暂停画面；尽量对着有图案或细节的地方')
       return null
     }
     return points
   }
   const shifted = points.map(point => shiftPoint(point, alignment))
   if (!shifted.every(([x, y]) => validPoint(x, y))) {
-    failAnnotation(msg, '目标已移出当前画面，请重新冻结')
+    failAnnotation(msg, '要指的位置已经不在画面里了，请重新暂停画面')
     return null
   }
   return shifted
@@ -368,11 +377,11 @@ function updateSpatialMarkers() {
   const now = performance.now()
   if (tracking !== 'NORMAL') {
     if (markers.length && now - lastNormalTrackingAt < TRACKING_GRACE_MS) {
-      pill('跟踪波动 · 保持上次位置')
+      pill('画面不稳 · 标注先停在原处')
       return
     }
     markers.forEach(marker => { marker.object.visible = false })
-    pill('正在定位 · 标注暂时隐藏，请缓慢扫描')
+    pill('正在识别环境 · 请慢慢移动手机')
     return
   }
   lastNormalTrackingAt = now
@@ -399,15 +408,15 @@ function updateSpatialMarkers() {
       if (now - marker.anchorLastSeen > 1200) missing = true
     }
   }
-  pill(missing ? '跟踪正常 · 标注保持上次位置，请确认' : unanchored ? '跟踪正常 · 部分标注无补偿' : markers.length ? '跟踪正常 · 特征点补偿中' : '跟踪正常', !missing && !unanchored)
+  pill(missing ? '已识别环境 · 请确认标注位置' : unanchored ? '已识别环境 · 部分标注可能偏移' : markers.length ? '已识别环境 · 正在校准标注' : '已识别环境', !missing && !unanchored)
 }
 
 function annotate(msg) {
   if (!canAnnotate(msg)) return
   const x = Number(msg.x), y = Number(msg.y)
-  if (!validPoint(x, y)) return failAnnotation(msg, '点击坐标无效')
+  if (!validPoint(x, y)) return failAnnotation(msg, '这个位置没点准，请重新点')
   const existing = msg.markerId ? markers.find(marker => marker.id === msg.markerId && marker.type === 'arrow') : null
-  if (msg.markerId && !existing) return failAnnotation(msg, '箭头已不存在，请重新冻结')
+  if (msg.markerId && !existing) return failAnnotation(msg, '这个箭头已经不在了，请重新暂停画面')
   const markerId = existing?.id || crypto.randomUUID()
   if (mode === 'simulate') {
     const next = {x: x * canvas.width + sim.x, y: y * canvas.height + sim.y}
@@ -422,7 +431,7 @@ function annotate(msg) {
     const aligned = alignedFrozenPoints([[x, y]], msg)
     if (!aligned) return
     const hit = hitAt(...aligned[0])
-    if (!hit?.position) return failAnnotation(msg, '该位置没有检测到可用的真实表面，请换一个有纹理的较大位置')
+    if (!hit?.position) return failAnnotation(msg, '这里没找到能放箭头的表面，换一个有图案、面积大一点的地方试试')
     const next = new THREE.Vector3(hit.position.x, hit.position.y, hit.position.z)
     const anchor = anchorNear(next)
     if (existing) {
@@ -441,14 +450,14 @@ function annotate(msg) {
   }
   $('freeze-banner').classList.add('hidden')
   const anchored = mode === 'ar' ? !!markers.find(marker => marker.id === markerId)?.anchor : null
-  status(anchored === false ? '空间标注已放置，但附近特征点不足，移动后可能漂移' : '空间标注已放置，请移动手机检查稳定性')
+  status(anchored === false ? '箭头已放好，但这里能参照的细节较少，手机移动后可能会偏' : '箭头已放好，慢慢移动手机看看它是否还在原处')
   send({type: 'annotation-result', ok: true, count: markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
 }
 
 function drawStroke(msg) {
   if (!canAnnotate(msg)) return
   if (!Array.isArray(msg.points) || msg.points.length < 2 || msg.points.length > 120 || !msg.points.every(point => Array.isArray(point) && validPoint(Number(point[0]), Number(point[1])))) {
-    return failAnnotation(msg, '笔迹数据无效')
+    return failAnnotation(msg, '这条线没画好，请重新画')
   }
   const markerId = crypto.randomUUID()
   const points = msg.points.map(point => [Number(point[0]), Number(point[1])])
@@ -460,12 +469,12 @@ function drawStroke(msg) {
     if (!aligned) return
     const hits = aligned.map(([x, y]) => hitAt(x, y)?.position).filter(Boolean)
     const projected = projectStrokeOnPlane(aligned, hits, camera)
-    if (!projected) return failAnnotation(msg, '笔迹没有命中足够的定位点，请换较大且有纹理的平面')
+    if (!projected) return failAnnotation(msg, '这条线没能贴到实物上，换一个有图案、面积大一点的平面再画')
     kept = projected.hitCount
     const group = new THREE.Group()
     const center = projected.points.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(projected.points.length)
     group.position.copy(center)
-    const material = new THREE.MeshBasicMaterial({color: 0xff4056, depthTest: false, depthWrite: false})
+    const material = new THREE.MeshBasicMaterial({color: markColor, depthTest: false, depthWrite: false})
     const path = projected.points.map(point => point.clone().sub(center))
     const curve = new THREE.CatmullRomCurve3(path)
     const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, path.length * 3), 0.006, 5, false), material)
@@ -478,13 +487,13 @@ function drawStroke(msg) {
   actions.push({type: 'add', markerId})
   $('freeze-banner').classList.add('hidden')
   const anchored = mode === 'ar' ? !!markers.find(marker => marker.id === markerId)?.anchor : null
-  status(`空间笔迹已放置；${kept}/${points.length} 个采样点提供深度，线条按局部平面保持形状${anchored === false ? '，附近特征点不足' : ''}`)
+  status(`线条已画好${anchored === false ? '，但这里能参照的细节较少，手机移动后可能会偏' : ''}`)
   send({type: 'annotation-result', ok: true, count: markers.length, id: msg.id, kind: 'stroke', kept, total: points.length, anchored})
 }
 
 function undo() {
   const action = actions.pop()
-  if (!action) return send({type: 'annotation-result', ok: false, reason: '没有可撤销的操作', kind: 'undo'})
+  if (!action) return send({type: 'annotation-result', ok: false, reason: '没有可以撤销的了', kind: 'undo'})
   const index = markers.findIndex(marker => marker.id === action.markerId)
   const marker = markers[index]
   if (action.type === 'add' && marker) {
@@ -499,7 +508,7 @@ function undo() {
       marker.anchorLastSeen = action.previous.anchorLastSeen
     }
   }
-  status('已撤销上一步操作')
+  status('已撤销上一步')
   send({type: 'annotation-result', ok: true, kind: 'undo', count: markers.length})
 }
 
@@ -517,11 +526,11 @@ function disposeMarker(marker) {
 
 function makeArrow(number) {
   const group = new THREE.Group()
-  const red = new THREE.MeshBasicMaterial({color: 0xff3b4e, depthTest: false})
+  const mark = new THREE.MeshBasicMaterial({color: markColor, depthTest: false})
   const white = new THREE.MeshBasicMaterial({color: 0xffffff, depthTest: false})
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 12), red)
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 12), mark)
   shaft.position.y = 0.13
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.075, 20), red)
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.075, 20), mark)
   tip.rotation.z = Math.PI
   tip.position.y = 0.035
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 12), white)
@@ -529,7 +538,7 @@ function makeArrow(number) {
   const badgeCanvas = document.createElement('canvas')
   badgeCanvas.width = badgeCanvas.height = 128
   const ctx = badgeCanvas.getContext('2d')
-  ctx.fillStyle = '#ff3b4e'; ctx.beginPath(); ctx.arc(64, 64, 56, 0, 2 * Math.PI); ctx.fill()
+  ctx.fillStyle = markCss; ctx.beginPath(); ctx.arc(64, 64, 56, 0, 2 * Math.PI); ctx.fill()
   ctx.fillStyle = 'white'; ctx.font = 'bold 72px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(number), 64, 69)
   const badge = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(badgeCanvas), depthTest: false}))
   badge.position.y = 0.25; badge.scale.set(0.12, 0.12, 1)
@@ -558,21 +567,22 @@ function loadScript(url, preloadSlam = false) {
 
 async function prepareAR() {
   $('start-ar').disabled = true
-  $('start-ar').textContent = '正在加载 AR 引擎…'
+  $('start-ar').textContent = '正在准备相机…'
   try {
     await loadScript('https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1/dist/xrextras.js')
     await loadScript('https://cdn.jsdelivr.net/npm/@8thwall/landing-page@1/dist/landing-page.js')
     const loaded = new Promise(resolve => window.addEventListener('xrloaded', resolve, {once: true}))
     await loadScript('https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js', true)
     if (!window.XR8) {
-      await Promise.race([loaded, new Promise((_, reject) => setTimeout(() => reject(new Error('8th Wall 引擎加载超时')), 30000))])
+      await Promise.race([loaded, new Promise((_, reject) => setTimeout(() => reject(new Error('相机组件加载超时')), 30000))])
     }
     arCompatible = supportsSpatialAR()
     if (!arCompatible) {
       $('start-ar').disabled = true
       $('start-ar').textContent = '请用手机打开相机'
       updateApprovalButton()
-      status('当前设备或浏览器不支持空间 AR 相机；请用兼容的 iPhone Safari 或 Android Chrome 打开')
+      // Desktop simulation is already running; keep its status instead of telling the tester to use a phone
+      if (mode !== 'simulate') status('这台设备或浏览器打不开空间相机。请用 iPhone 的 Safari 或安卓手机的 Chrome 打开')
       return
     }
     arReady = true
@@ -582,25 +592,25 @@ async function prepareAR() {
     }
     if (!terminalMessage) updateApprovalButton()
   } catch (error) {
-    $('start-ar').textContent = 'AR 引擎不可用'
+    $('start-ar').textContent = '相机暂时不可用'
     if (peerOnline) $('approve-join').textContent = '相机不可用'
-    if (!running && !terminalMessage) status(`AR 引擎加载失败：${error.message}`)
+    if (!running && !terminalMessage) { console.error(error); status('相机组件没能加载，请检查网络后刷新页面') }
   }
 }
 
 async function startAR() {
   if (running || terminalMessage) return
-  if (!arCompatible) return status('当前设备不支持空间 AR；请用手机浏览器打开相机端')
-  if (!arReady) return status('AR 引擎尚未加载完成')
-  if (!isSecureContext) return status('需要 HTTPS 或 localhost 才能打开相机')
+  if (!arCompatible) return status('这台设备打不开空间相机，请用手机打开这个页面')
+  if (!arReady) return status('相机还在准备，请稍等')
+  if (!isSecureContext) return status('这个地址不能打开相机，请用 https 开头的链接')
   $('start-ar').disabled = true
-  status('正在启动 AR 相机…')
+  status('正在打开相机…')
   await acquireMicrophone()
   try {
     arAttemptFailed = false
-    arStartupTimer = setTimeout(() => failARStart('AR 相机启动超时。请检查相机权限、关闭其他占用相机的页面，再刷新重试'), 25000)
+    arStartupTimer = setTimeout(() => failARStart('相机打开太久没反应。请允许浏览器使用相机，关掉其他正在用相机的应用，再刷新重试'), 25000)
     mode = 'ar'
-    $('mode-badge').textContent = '· 真实 AR'
+    $('mode-badge').textContent = ''
     window.XR8.XrController.configure({scale: 'absolute', enableWorldPoints: true})
     window.XR8.addCameraPipelineModules([
       window.XR8.GlTextureRenderer.pipelineModule(),
@@ -624,16 +634,16 @@ async function startAR() {
           $('startup').classList.add('hidden')
           $('clear-phone').disabled = false
           $('end-phone').disabled = false
-          status(peerOnline && !approved ? '相机已启动，请点“允许共享”让对方看到画面' : '相机已启动，请缓慢扫描真实表面')
+          status(peerOnline && !approved ? '相机已打开，点“允许共享”后对方就能看到画面' : '相机已打开，请对着要处理的地方慢慢移动手机')
         },
         onCameraStatusChange: ({status: cameraStatus}) => {
           if (arAttemptFailed || running) return
-          if (cameraStatus === 'failed') failARStart('相机开启失败，请检查浏览器相机权限和设备占用后刷新重试')
-          else if (cameraStatus === 'requesting') status('正在等待相机授权…')
-          else if (cameraStatus === 'hasStream') status('已取得相机，正在启动 AR…')
-          else if (cameraStatus === 'hasVideo') status('相机画面已打开，正在建立空间跟踪…')
+          if (cameraStatus === 'failed') failARStart('相机没能打开。请允许浏览器使用相机，关掉其他正在用相机的应用后刷新')
+          else if (cameraStatus === 'requesting') status('请在弹出的提示里允许使用相机…')
+          else if (cameraStatus === 'hasStream') status('已允许使用相机，正在打开…')
+          else if (cameraStatus === 'hasVideo') status('相机已打开，正在识别周围环境…')
         },
-        onException: error => failARStart(`AR 初始化失败：${error?.message || error?.error?.message || '请检查设备兼容性后刷新重试'}`),
+        onException: error => { console.error(error); failARStart('相机没能启动，请刷新页面重试') },
         onUpdate: ({processCpuResult}) => {
           const reality = processCpuResult?.reality
           const next = reality?.trackingStatus
@@ -654,27 +664,21 @@ async function startAR() {
       },
     ])
     const result = window.XR8.run({canvas})
-    result?.catch?.(error => failARStart(`AR 初始化失败：${error.message}`))
+    result?.catch?.(error => { console.error(error); failARStart('相机没能启动，请刷新页面重试') })
   } catch (error) {
-    failARStart(`AR 启动失败：${error.message}`)
+    console.error(error); failARStart('相机没能启动，请刷新页面重试')
   }
 }
 
 function drawSim() {
   if (mode !== 'simulate') return
   const ctx = sim.ctx, w = canvas.width, h = canvas.height
-  ctx.fillStyle = '#13222b'; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#f5f5f7'; ctx.fillRect(0, 0, w, h)
   ctx.save(); ctx.translate(-sim.x, -sim.y)
-  ctx.fillStyle = '#42545f'; ctx.fillRect(110, 210, 580, 770)
-  ctx.fillStyle = '#23313a'; ctx.fillRect(155, 260, 490, 670)
-  ctx.fillStyle = '#dce5e7'; ctx.font = 'bold 40px Arial'; ctx.fillText('控制面板', 220, 335)
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 2; col++) {
-    const x = 260 + col * 220, y = 455 + row * 180
-    ctx.fillStyle = '#99aab2'; ctx.beginPath(); ctx.arc(x, y, 69, 0, 2 * Math.PI); ctx.fill()
-    ctx.fillStyle = row === 1 && col === 0 ? '#e24a4a' : '#22b3a6'; ctx.beginPath(); ctx.arc(x, y, 44, 0, 2 * Math.PI); ctx.fill()
-  }
+  // The photo is 1200 x 900; crop a portrait slice around the bracket so nothing is stretched
+  if (simScene.complete && simScene.naturalWidth) ctx.drawImage(simScene, 390, 0, 660, 900, -40, 0, 880, 1200)
   markers.forEach((mark, index) => {
-    ctx.strokeStyle = '#ff5266'; ctx.lineWidth = 7
+    ctx.strokeStyle = markCss; ctx.lineWidth = 7
     if (mark.type === 'stroke') {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round'
       ctx.beginPath()
@@ -682,12 +686,19 @@ function drawSim() {
       ctx.stroke()
       return
     }
-    ctx.beginPath(); ctx.arc(mark.x, mark.y, 38, 0, 2 * Math.PI); ctx.stroke()
-    ctx.fillStyle = '#ff5266'; ctx.beginPath(); ctx.moveTo(mark.x, mark.y + 4); ctx.lineTo(mark.x - 23, mark.y - 75); ctx.lineTo(mark.x + 23, mark.y - 75); ctx.fill()
-    ctx.fillStyle = 'white'; ctx.font = 'bold 26px Arial'; ctx.fillText(String(index + 1), mark.x - 9, mark.y - 87)
+    // Flat version of makeArrow(): shaft, downward cone, white contact dot at the tip, number plate above
+    ctx.fillStyle = markCss
+    ctx.fillRect(mark.x - 5.8, mark.y - 90, 11.6, 62)
+    ctx.beginPath(); ctx.moveTo(mark.x - 21.6, mark.y - 31); ctx.lineTo(mark.x + 21.6, mark.y - 31); ctx.lineTo(mark.x, mark.y + 5); ctx.fill()
+    ctx.beginPath(); ctx.arc(mark.x, mark.y - 120, 25, 0, 2 * Math.PI); ctx.fill()
+    ctx.fillStyle = 'white'
+    ctx.beginPath(); ctx.arc(mark.x, mark.y, 8, 0, 2 * Math.PI); ctx.fill()
+    ctx.font = 'bold 32px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(index + 1), mark.x, mark.y - 118)
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'
   })
   ctx.restore()
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Arial'; ctx.fillText('桌面模拟 · 拖动画面模拟手机移动', 22, 45)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'; ctx.fillRect(12, 14, 444, 44)
+  ctx.fillStyle = '#1d1d1f'; ctx.font = 'bold 24px Arial'; ctx.fillText('桌面模拟 · 拖动画面模拟手机移动', 22, 45)
   updateSharedFrame()
   captureFreeze()
   requestAnimationFrame(drawSim)
@@ -710,10 +721,19 @@ async function startSim() {
     sim.drag = {x: event.clientX, y: event.clientY}
   })
   canvas.addEventListener('pointerup', () => { sim.drag = null })
-  pill('模拟运行中', true); status(roomCreator === 'expert' ? '桌面模拟已启动，等待共享确认' : '桌面模拟已启动，把链接发给要查看画面的人')
+  pill('模拟运行中', true); status(roomCreator === 'expert' ? '桌面模拟已开始，请确认是否共享画面' : '桌面模拟已开始，把链接发给要帮你看画面的人')
   startPeer()
   drawSim()
 }
+
+// Glass tone from the camera picture behind each panel; before the camera runs the screen is dark
+watchGlassTone((context, width, height) => {
+  if (!running || !sharedCanvas.width) return
+  const box = canvas.getBoundingClientRect()
+  const shown = coverRect(sharedCanvas.width, sharedCanvas.height, box.width, box.height)
+  const kx = width / innerWidth, ky = height / innerHeight
+  context.drawImage(sharedCanvas, (box.left + shown.x) * kx, (box.top + shown.y) * ky, shown.w * kx, shown.h * ky)
+}, () => document.querySelectorAll('.phone-shell .glass'))
 
 const relayCanvas = document.createElement('canvas')
 const relayContext = relayCanvas.getContext('2d')
@@ -741,7 +761,7 @@ $('approve-join').onclick = () => {
   if (!running && !simulationEnabled) startAR()
   send({type: 'approve'})
 }
-$('reject-join').onclick = () => { $('join-request').classList.add('hidden'); send({type: 'reject'}); status('已拒绝加入') }
+$('reject-join').onclick = () => { $('join-request').classList.add('hidden'); send({type: 'reject'}); status('已拒绝，对方看不到你的画面') }
 $('retry-mic-phone').onclick = acquireMicrophone
 $('mute-phone').onclick = () => {
   const track = micStream?.getAudioTracks()[0]
@@ -754,8 +774,8 @@ $('copy-link').onclick = async () => {
   let link
   try { link = await invitationLink(`/expert.html?room=${code}`) }
   catch (error) { return status(error.message) }
-  try { await navigator.clipboard.writeText(link); status('链接已复制，发给要查看画面的人') }
-  catch { status(`发给要查看画面的人的链接：${link}`) }
+  try { await navigator.clipboard.writeText(link); status('链接已复制，发给要帮你看画面的人') }
+  catch { status(`没能自动复制，请把这个链接发给对方：${link}`) }
 }
 $('clear-phone').onclick = () => { clearMarkers(); send({type: 'clear'}); status('标注已清除') }
 $('end-phone').onclick = () => {
@@ -766,5 +786,5 @@ $('end-phone').onclick = () => {
   if (code) sessionStorage.removeItem(`pointhere-room-${code}`)
   setTimeout(() => { location.href = '/' }, 100)
 }
-if (!isSecureContext) $('secure-warning').textContent = '真实 AR 需要 HTTPS；localhost 可用于桌面开发。'
+if (!isSecureContext) $('secure-warning').textContent = '这个地址不能打开相机，请用 https 开头的链接。'
 prepareAR()

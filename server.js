@@ -1,9 +1,7 @@
 import {createServer} from 'node:http'
-import {readFile, stat} from 'node:fs/promises'
-import {join, extname, resolve, sep} from 'node:path'
 import {randomBytes} from 'node:crypto'
 import {WebSocketServer, WebSocket} from 'ws'
-import {createServer as createViteServer} from 'vite'
+import next from 'next'
 
 const port = Number(process.env.PORT || 5173)
 const host = process.env.HOST || '127.0.0.1'
@@ -21,8 +19,9 @@ if ((turnUrls.length || turnUsername || turnCredential) && (!turnUrls.length || 
 }
 if (turnUrls.some(url => !/^turns?:/i.test(url))) throw new Error('TURN_URLS 只能包含 turn: 或 turns: 地址')
 const production = process.env.NODE_ENV === 'production'
-const vite = production ? null : await createViteServer({server: {middlewareMode: true}, appType: 'mpa'})
-const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.wasm': 'application/wasm'}
+const web = next({dev: !production, dir: import.meta.dirname, hostname: host, port})
+await web.prepare()
+const handlePage = web.getRequestHandler()
 const rooms = new Map()
 const wss = new WebSocketServer({noServer: true, maxPayload: 2_000_000})
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -73,20 +72,7 @@ const server = createServer(async (req, res) => {
     res.end(JSON.stringify({origin: publicOrigin}))
     return
   }
-  if (!production) return vite.middlewares(req, res)
-  try {
-    const url = new URL(req.url, 'http://localhost')
-    const name = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)
-    const file = resolve(join(import.meta.dirname, 'dist'), '.' + name)
-    const root = resolve(join(import.meta.dirname, 'dist'))
-    if (!(file === root || file.startsWith(root + sep))) throw new Error('Invalid path')
-    const info = await stat(file)
-    if (!info.isFile()) throw new Error('Not a file')
-    res.setHeader('Content-Type', mime[extname(file)] || 'application/octet-stream')
-    res.end(await readFile(file))
-  } catch {
-    res.writeHead(404).end('Not found')
-  }
+  return handlePage(req, res)
 })
 
 server.on('upgrade', (req, socket, head) => {
@@ -94,7 +80,8 @@ server.on('upgrade', (req, socket, head) => {
   const room = url.searchParams.get('room')?.toUpperCase()
   const role = url.searchParams.get('role')
   const create = role === 'expert' && url.searchParams.get('create') === '1'
-  if (url.pathname !== '/ws' || !['phone', 'expert'].includes(role) || (role === 'expert' && !create && !/^[A-Z2-9]{6}$/.test(room || ''))) {
+  if (url.pathname !== '/ws') return // Next.js handles its own development WebSocket.
+  if (!['phone', 'expert'].includes(role) || (role === 'expert' && !create && !/^[A-Z2-9]{6}$/.test(room || ''))) {
     socket.destroy()
     return
   }

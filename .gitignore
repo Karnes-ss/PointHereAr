@@ -1,6 +1,9 @@
 # 依赖与构建产物
 node_modules/
 dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
 
 # 本地环境配置；保留可提交的模板
 .env

@@ -38,7 +38,7 @@ async function fakePage(compatible) {
 
 try {
   const desktop = await fakePage(false)
-  await desktop.getByText(/当前设备或浏览器不支持空间 AR 相机/).waitFor()
+  await desktop.getByText(/这台设备或浏览器打不开空间相机/).waitFor()
   assert.equal(await desktop.locator('#start-ar').isDisabled(), true)
   assert.match(await desktop.locator('#room-code').textContent(), /^[A-Z2-9]{6}$/)
 
@@ -47,7 +47,7 @@ try {
   await stalled.getByRole('button', {name: '打开相机'}).click()
   await stalled.getByText('麦克风已开启').waitFor()
   await stalled.clock.fastForward(26_000)
-  await stalled.getByText(/AR 相机启动超时/).waitFor()
+  await stalled.getByText(/相机打开太久没反应/).waitFor()
   assert.equal(await stalled.getByRole('button', {name: '刷新后重试'}).isEnabled(), true)
   console.log('PASS: 不兼容设备明确提示，AR 引擎无响应时超时并提供重试')
 } finally {

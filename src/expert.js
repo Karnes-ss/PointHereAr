@@ -1,20 +1,32 @@
 import {connectRoom, createPeer} from './room.js'
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {invitationLink} from './share-link.js'
+import qrcode from 'qrcode-generator'
+import {watchGlassTone, coverRect, containRect} from './glass-tone.js'
 
 const $ = id => document.getElementById(id)
+// Same cobalt as the phone's 3D arrows and strokes
+const markColor = '#2f5cff'
 const params = new URLSearchParams(location.search)
 let room, peer, peerOnline = false, approved = false, iceServers, micStream, frozenId = null, frozen = false, freezeWanted = false, requestedFreezeId = null, rtcConnected = false
 let terminalMessage = null
 let micPromise = null
 let tool = 'arrow', frozenArrows = [], gesture = null, queuedGesture = null
 let previewFrame = null
+let roomCode = ''
 const overlay = $('annotation-overlay')
 const overlayContext = overlay.getContext('2d')
 
 function status(message) { $('expert-status').textContent = message }
+// Server messages are short protocol notes; say them the way a person would
+const serverText = {'求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
+const friendlyServerText = message => serverText[message] || message
+function lobby(title, sub) { $('lobby-title').textContent = title; $('lobby-sub').textContent = sub }
+// Before the other side allows sharing this is an ordinary page; once they do, the viewer takes the whole window
 function peerStatus(online) {
-  $('peer-status').textContent = online ? '对方已连接' : '等待对方连接'
+  document.body.dataset.stage = online ? 'session' : 'lobby'
+  if (!online && document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  $('peer-status').textContent = online ? '对方已加入' : '等待对方加入'
   $('peer-status').classList.toggle('good', online)
   $('freeze-btn').disabled = !online
   $('clear-expert').disabled = !online
@@ -24,7 +36,7 @@ function send(message) { room?.send(message) }
 async function acquireMicrophone() {
   if (micStream) return
   if (micPromise) return micPromise
-  $('audio-status').textContent = '正在请求麦克风权限…'
+  $('audio-status').textContent = '正在打开麦克风…'
   micPromise = (async () => {
     try {
       micStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
@@ -33,11 +45,11 @@ async function acquireMicrophone() {
       $('audio-status').textContent = '麦克风已开启'
       if (peer) {
         peer.addStream(micStream)
-        peer.offer().catch(error => status(`语音补连失败：${error.message}`))
+        peer.offer().catch(error => { console.warn(error); status('语音没接上，请稍后再点“开启语音”') })
       }
     } catch {
       $('enable-mic-expert').classList.remove('hidden')
-      $('audio-status').textContent = '麦克风未开启，请检查权限后点“开启语音”'
+      $('audio-status').textContent = '没能打开麦克风。请在浏览器里允许使用麦克风，再点“开启语音”'
     } finally { micPromise = null }
   })()
   return micPromise
@@ -53,38 +65,59 @@ function newPeer() {
     if (track.kind === 'audio') {
       const audio = $('remote-audio')
       audio.srcObject = stream || new MediaStream([track])
-      audio.play().catch(() => { $('audio-status').classList.remove('hidden'); $('audio-status').textContent = '对方语音已连接；请点击页面以播放声音' })
+      audio.play().catch(() => { $('audio-status').classList.remove('hidden'); $('audio-status').textContent = '对方的声音已接通，点一下页面就能听到' })
     } else if (track.kind === 'video') {
       $('live-video').srcObject = stream || new MediaStream([track])
       $('live-video').play().catch(() => {})
       $('empty-state').classList.add('hidden')
-      if (!frozen && !freezeWanted) status('实时视频已接通，可以冻结画面')
+      if (!frozen && !freezeWanted) status('已看到对方的画面。需要指位置时，点“暂停画面”')
     }
   }, connection => {
     if (connection === 'connected') {
       rtcConnected = true
       $('relay-frame').classList.add('hidden')
       if (!frozen) $('live-video').classList.remove('hidden')
-      if (!frozen) $('video-status').textContent = 'WebRTC 实时视频'
+      if (!frozen) $('video-status').textContent = '实时画面'
     }
-    if (connection === 'failed') status('音视频连接失败；画面已改用低帧率预览，请检查 TURN 配置')
+    if (connection === 'failed') status('网络不太好，画面会卡一些，但仍可以标注')
   }, iceServers)
   if (micStream) peer.addStream(micStream)
 }
 
+async function showInvite(code) {
+  $('invite-steps').dataset.step = '2'
+  $('invite-link').textContent = '正在生成链接…'
+  $('invite-qr').textContent = ''
+  try {
+    const link = await invitationLink(`/phone.html?room=${code}`)
+    if (roomCode !== code) return
+    const qr = qrcode(0, 'M')
+    qr.addData(link); qr.make()
+    $('invite-link').textContent = link
+    $('invite-qr').innerHTML = qr.createSvgTag({margin: 0, scalable: true})
+  } catch (error) {
+    if (roomCode !== code) return
+    $('invite-link').textContent = error.message
+    $('invite-qr').textContent = '链接准备好后，这里显示二维码'
+  }
+}
+
 function join(raw, create = false) {
   const code = create ? null : raw.trim().toUpperCase()
-  if (!create && !/^[A-Z2-9]{6}$/.test(code)) return status('请输入有效的 6 位房间码')
+  if (!create && !/^[A-Z2-9]{6}$/.test(code)) return status('房间码是 6 位字母或数字，请检查一下')
   const locationParams = new URLSearchParams(location.search)
   const ownerToken = !create && locationParams.get('own') === '1' && locationParams.get('room') === code
     ? sessionStorage.getItem(`pointhere-expert-${code}`) : null
   if (!create && locationParams.get('own') === '1' && locationParams.get('room') === code && !ownerToken) {
-    return status('此浏览器没有该邀请的创建凭据，请重新创建房间')
+    return status('这个房间是在别的浏览器里创建的，请重新创建房间')
   }
   room?.close(); peer?.close(); peer = null
   peerOnline = false; approved = false; rtcConnected = false; peerStatus(false)
   terminalMessage = null
   $('invite-info').classList.add('hidden')
+  roomCode = code || ''
+  $('session-code').textContent = roomCode
+  lobby(create ? '创建房间' : `加入房间 ${code}`, create ? '正在创建房间…' : '正在进入房间…')
   $('create-room').textContent = '创建房间'
   $('create-room').classList.remove('created')
   micStream?.getTracks().forEach(track => track.stop()); micStream = null
@@ -92,7 +125,7 @@ function join(raw, create = false) {
   $('mute-expert').disabled = true
   $('mute-expert').textContent = '静音'
   $('enable-mic-expert').classList.remove('hidden')
-  $('audio-status').textContent = '点击“开启语音”以允许麦克风'
+  $('audio-status').textContent = '点“开启语音”，就能和对方通话'
   if (!create) {
     $('room-input').value = code
     history.replaceState(null, '', `/expert.html?room=${code}${ownerToken ? '&own=1' : ''}`)
@@ -105,35 +138,43 @@ function join(raw, create = false) {
         if (msg.token) {
           sessionStorage.setItem(`pointhere-expert-${msg.room}`, msg.token)
           history.replaceState(null, '', `/expert.html?room=${msg.room}&own=1`)
+          roomCode = msg.room
           $('invite-code').textContent = msg.room
+          $('session-code').textContent = msg.room
+          lobby('邀请对方加入', '让对方用手机扫码，或把链接发过去。对方核对房间码相同后，点“允许共享”。')
+          showInvite(msg.room)
           $('room-input').value = ''
           $('create-room').classList.add('created')
           document.querySelector('.join-existing').open = false
           $('invite-info').classList.remove('hidden')
           $('create-room').textContent = '重新创建房间'
           status('房间已创建，等待对方加入')
-        } else status('已进入房间，等待对方允许共享')
+        } else {
+          lobby(`加入房间 ${msg.room || roomCode}`, '已进入房间，等待对方在手机上点“允许共享”。')
+          status('已进入房间，等待对方允许共享')
+        }
       } else if (msg.type === 'peer-arrived') {
-        $('peer-status').textContent = '等待对方确认共享'
-        status('对方已打开邀请链接，请在手机上点“允许共享”')
+        $('peer-status').textContent = '对方已打开链接'
+        $('invite-steps').dataset.step = '3'
+        status('对方已打开链接，等对方在手机上点“允许共享”')
       } else if (msg.type === 'approved') {
         approved = true; peerOnline = true; iceServers = msg.iceServers
         peerStatus(true)
-        status('对方已允许共享，正在连接音视频')
+        status('对方已同意，正在接通画面和声音…')
         await acquireMicrophone()
         if (!approved) return
         newPeer()
         send({type: 'media-ready'})
       } else if (msg.type === 'rejected') {
-        terminalMessage = '对方拒绝共享画面和语音'
+        terminalMessage = '对方没有同意共享画面'
         status(terminalMessage)
         approved = false; peerStatus(false)
       } else if (msg.type === 'peer-left') {
         peerOnline = false; approved = false; rtcConnected = false; peerStatus(false); peer?.close(); peer = null
-        $('live-video').srcObject = null; $('video-status').textContent = '视频未连接'
+        $('live-video').srcObject = null; $('video-status').textContent = '还没有画面'
         $('remote-audio').srcObject = null
         $('relay-frame').classList.add('hidden')
-        status('对方已离开房间')
+        status('对方已离开。对方重新打开链接后会自动接上')
       } else if (msg.type === 'signal') {
         if (!approved) return
         if (!peer) newPeer()
@@ -142,7 +183,7 @@ function join(raw, create = false) {
         approved = false; peerOnline = false; peerStatus(false)
         peer?.close(); peer = null
         micStream?.getTracks().forEach(track => track.stop()); micStream = null
-        terminalMessage = msg.reason
+        terminalMessage = friendlyServerText(msg.reason)
         status(terminalMessage)
       } else if (msg.type === 'frozen-frame') {
         if (!freezeWanted || msg.id !== requestedFreezeId) return
@@ -156,10 +197,10 @@ function join(raw, create = false) {
         $('relay-frame').classList.add('hidden')
         $('live-btn').disabled = false
         $('freeze-sync').classList.add('hidden')
-        $('video-status').textContent = '冻结画面 · 点击目标位置'
+        $('video-status').textContent = '画面已暂停 · 点一下要指的位置'
         status(msg.trackingReady === false
-          ? '画面已冻结；空间跟踪尚未稳定，请保持手机对准目标，待跟踪正常后标注'
-          : tool === 'arrow' ? '拖动新箭头，或拖动已有箭头调整位置；请对方暂时保持手机不动' : '在冻结画面上拖动绘画；请对方暂时保持手机不动')
+          ? '画面已暂停，但对方手机还没认准周围环境。请对方对准目标慢慢移动一下，再来标注'
+          : tool === 'arrow' ? '点一下放箭头，拖动已有箭头可以调整；请对方先别动手机' : '按住拖动就能画线；请对方先别动手机')
         requestAnimationFrame(syncOverlay)
         if (queuedGesture) {
           const image = $('freeze-image')
@@ -172,7 +213,7 @@ function join(raw, create = false) {
           if (!alignment) {
             queuedGesture = null
             drawOverlay()
-            status('手机画面已同步；刚才的快速批注未能准确对齐，请在当前画面重画')
+            status('画面已更新，刚才那一下没能对准，请在现在的画面上重新点')
           } else {
             if (queuedGesture.type === 'arrow') {
               [queuedGesture.x, queuedGesture.y] = shiftPoint([queuedGesture.x, queuedGesture.y], alignment)
@@ -182,7 +223,7 @@ function join(raw, create = false) {
               : queuedGesture.points.some(([x, y]) => x < 0 || x > 1 || y < 0 || y > 1)) {
               queuedGesture = null
               drawOverlay()
-              status('目标已移出同步后的画面，请在当前画面重画')
+              status('刚才点的位置已经不在画面里了，请重新点')
             } else {
               drawOverlay()
               submitGesture(queuedGesture, frozenId)
@@ -198,7 +239,7 @@ function join(raw, create = false) {
         if (rtcConnected) return
         $('relay-frame').src = msg.image
         $('empty-state').classList.add('hidden')
-        if (!frozen) $('video-status').textContent = '低帧率预览 · WebSocket 中继'
+        if (!frozen) $('video-status').textContent = '网络较慢，画面会卡一些'
         if (!frozen) {
           $('live-video').classList.add('hidden')
           $('relay-frame').classList.remove('hidden')
@@ -206,26 +247,27 @@ function join(raw, create = false) {
       } else if (msg.type === 'annotation-result') {
         queuedGesture = null
         drawOverlay()
-        if (msg.ok && msg.kind === 'undo') status(`已撤销，当前有 ${msg.count} 个标注`)
-        else if (msg.ok && msg.kind === 'stroke') status(`空间笔迹已放置，${msg.kept}/${msg.total} 个采样点提供定位深度，线条按局部平面保持形状。${msg.anchored === false ? '附近特征点不足，移动后可能漂移。' : '可继续绘画。'}`)
-        else if (msg.ok && msg.action === 'moved') status(msg.anchored === false ? '箭头已移动，但附近特征点不足，移动后可能漂移。' : '箭头位置已更新。请移动手机检查。')
-        else status(msg.ok ? `定位成功，已放置 ${msg.count} 个标注。${msg.anchored === false ? '附近特征点不足，移动后可能漂移。' : '请让对方移动手机检查。'}` : msg.reason)
+        if (msg.ok && msg.kind === 'undo') status(`已撤销，画面上还有 ${msg.count} 个标注`)
+        else if (msg.ok && msg.kind === 'stroke') status(`线条已画好。${msg.anchored === false ? '这里能参照的细节较少，手机移动后可能会偏。' : '可以继续画。'}`)
+        else if (msg.ok && msg.action === 'moved') status(msg.anchored === false ? '箭头已挪好，但这里能参照的细节较少，手机移动后可能会偏。' : '箭头已挪好。请对方移动手机，看看它是否还在原处。')
+        else status(msg.ok ? `已放好，画面上共有 ${msg.count} 个标注。${msg.anchored === false ? '这里能参照的细节较少，手机移动后可能会偏。' : '请对方移动手机，看看箭头是否还在原处。'}` : msg.reason)
         if (msg.ok && msg.kind === 'stroke' && frozen) requestFrozenFrame()
         else if (msg.ok) showLive()
       } else if (msg.type === 'status') status(msg.message)
       else if (msg.type === 'clear') { showLive(); status('对方已清除所有标注') }
       else if (msg.type === 'error') {
-        terminalMessage = msg.message
+        terminalMessage = friendlyServerText(msg.message)
         if (msg.message === '房间不存在或邀请已过期') {
           $('peer-status').textContent = '房间已失效'
           $('invite-info').classList.add('hidden')
+          lobby('房间已失效', '邀请超过 15 分钟没人加入，或房间已经关闭。请创建新房间。')
           $('create-room').textContent = '创建新房间'
           history.replaceState(null, '', '/expert.html')
-          terminalMessage = '原房间已失效，请创建新房间并复制新的相机邀请链接'
+          terminalMessage = '这个房间已经失效了。请创建新房间，再把新链接发给对方'
         }
         status(terminalMessage)
       }
-    } catch (error) { status(`连接处理失败：${error.message}`) }
+    } catch (error) { { console.error(error); status('出了点问题，请刷新页面再试') } }
   }, state => {
     if (room !== connection) return
     if (state !== 'connected') {
@@ -234,9 +276,9 @@ function join(raw, create = false) {
       micStream?.getTracks().forEach(track => track.stop()); micStream = null
       $('mute-expert').disabled = true
       $('enable-mic-expert').classList.remove('hidden')
-      $('audio-status').textContent = '语音已断开，重新进入房间后可开启'
+      $('audio-status').textContent = '通话已断开，重新进入房间后可以再开'
       $('remote-audio').srcObject = null
-      if (!terminalMessage) status('信令服务未连接，请刷新页面')
+      if (!terminalMessage) status('和服务器的连接断了，请刷新页面')
     }
   }, ownerToken, create)
   room = connection
@@ -253,7 +295,7 @@ function showLive() {
   $('live-video').classList.toggle('hidden', !rtcConnected)
   $('relay-frame').classList.toggle('hidden', rtcConnected)
   $('live-btn').disabled = true
-  $('video-status').textContent = rtcConnected ? 'WebRTC 实时视频' : '低帧率预览 · WebSocket 中继'
+  $('video-status').textContent = rtcConnected ? '实时画面' : '网络较慢，画面会卡一些'
 }
 
 function showInstantPreview() {
@@ -278,7 +320,7 @@ function showInstantPreview() {
   relay.classList.add('hidden')
   $('live-btn').disabled = false
   $('freeze-sync').classList.remove('hidden')
-  $('video-status').textContent = '画面已暂停 · 正在同步现场画面'
+  $('video-status').textContent = '画面已暂停 · 正在获取清晰画面…'
   requestAnimationFrame(syncOverlay)
   return true
 }
@@ -311,14 +353,14 @@ function drawOverlay() {
     const x = arrow.x * width, y = arrow.y * height
     overlayContext.beginPath()
     overlayContext.arc(x, y, 26, 0, Math.PI * 2)
-    overlayContext.strokeStyle = '#83ead6'
+    overlayContext.strokeStyle = markColor
     overlayContext.lineWidth = 3
     overlayContext.stroke()
   }
   const visibleGesture = gesture || queuedGesture
   if (visibleGesture?.type === 'arrow') {
     const x = visibleGesture.x * width, y = visibleGesture.y * height
-    overlayContext.fillStyle = '#ff4056'
+    overlayContext.fillStyle = markColor
     overlayContext.beginPath()
     overlayContext.arc(x, y, 8, 0, Math.PI * 2)
     overlayContext.fill()
@@ -329,7 +371,7 @@ function drawOverlay() {
     overlayContext.closePath()
     overlayContext.fill()
   } else if (visibleGesture?.type === 'draw') {
-    overlayContext.strokeStyle = '#ff4056'
+    overlayContext.strokeStyle = markColor
     overlayContext.lineWidth = 5
     overlayContext.lineCap = 'round'
     overlayContext.lineJoin = 'round'
@@ -353,13 +395,13 @@ function setTool(next) {
   $('draw-tool').classList.toggle('selected', next === 'draw')
   $('arrow-tool').setAttribute('aria-pressed', String(next === 'arrow'))
   $('draw-tool').setAttribute('aria-pressed', String(next === 'draw'))
-  if (frozen) status(next === 'arrow' ? '拖动新箭头，或拖动已有箭头调整位置' : '在冻结画面上拖动绘画')
+  if (frozen) status(next === 'arrow' ? '点一下放箭头，拖动已有箭头可以调整' : '按住拖动就能画线')
 }
 
 overlay.onpointerdown = event => {
   if (!frozen) return
-  if (queuedGesture) return status('上一条标注正在定位，请稍等')
-  if (!frozenId && !freezeWanted) return status('冻结画面尚未就绪，请重新冻结')
+  if (queuedGesture) return status('上一个标注还在处理，请稍等')
+  if (!frozenId && !freezeWanted) return status('暂停的画面还没准备好，请再点一次“暂停画面”')
   event.preventDefault()
   overlay.setPointerCapture(event.pointerId)
   const point = pointOnOverlay(event)
@@ -384,13 +426,13 @@ function submitGesture(completed, id) {
   if (!id) return
   if (completed.type === 'arrow') {
     send({type: 'annotate', id, markerId: completed.markerId, x: completed.x, y: completed.y})
-    status(completed.markerId ? '正在移动箭头…' : '正在定位箭头…')
+    status(completed.markerId ? '正在挪动箭头…' : '正在放箭头…')
   } else {
     const step = Math.ceil(completed.points.length / 120)
     const points = completed.points.filter((_, index) => index % step === 0)
     if (points.at(-1) !== completed.points.at(-1)) points.push(completed.points.at(-1))
     send({type: 'draw-stroke', id, points})
-    status('正在把笔迹贴到真实表面…')
+    status('正在把线贴到实物上…')
   }
 }
 
@@ -404,11 +446,11 @@ overlay.onpointerup = event => {
   } else {
     const last = completed.points.at(-1)
     if (Math.hypot((point.x - last[0]) * overlay.width, (point.y - last[1]) * overlay.height) >= 2) completed.points.push([point.x, point.y])
-    if (completed.points.length < 2) { status('请拖动画笔绘制一段线条'); drawOverlay(); return }
+    if (completed.points.length < 2) { status('按住拖动才能画线'); drawOverlay(); return }
   }
   if (!frozenId) {
     queuedGesture = completed
-    status('标注已记录，正在同步手机画面；完成后会自动定位')
+    status('已记下位置，清晰画面一到就会自动放上去')
   } else submitGesture(completed, frozenId)
   drawOverlay()
 }
@@ -429,13 +471,16 @@ $('undo-expert').onclick = () => { send({type: 'undo'}); showLive(); status('正
 $('join-btn').onclick = () => { if (join($('room-input').value)) acquireMicrophone() }
 $('create-room').onclick = () => { join('', true); acquireMicrophone() }
 $('enable-mic-expert').onclick = acquireMicrophone
+$('create-room').disabled = false
+$('join-btn').disabled = false
+$('enable-mic-expert').disabled = false
 $('copy-phone-link').onclick = async () => {
   const code = $('invite-code').textContent
   let link
   try { link = await invitationLink(`/phone.html?room=${code}`) }
   catch (error) { return status(error.message) }
-  try { await navigator.clipboard.writeText(link); status('相机邀请链接已复制，请在手机打开并确认房间码相同') }
-  catch { status(`请在手机打开这个相机邀请链接：${link}`) }
+  try { await navigator.clipboard.writeText(link); status('链接已复制，发给对方，让对方用手机打开') }
+  catch { status(`没能自动复制，请把这个链接发给对方：${link}`) }
 }
 $('room-input').onkeydown = event => { if (event.key === 'Enter') join($('room-input').value) }
 $('freeze-btn').onclick = () => {
@@ -443,10 +488,57 @@ $('freeze-btn').onclick = () => {
   showLive()
   const previewReady = showInstantPreview()
   requestFrozenFrame()
-  status(previewReady ? '画面已暂停，正在同步手机端空间位置…' : '正在获取现场画面…')
+  status(previewReady ? '画面已暂停，正在获取清晰画面…' : '正在获取现场画面…')
 }
 $('live-btn').onclick = () => { showLive(); status('已返回实时画面') }
-$('clear-expert').onclick = () => { send({type: 'clear'}); showLive(); status('已请求清除所有标注') }
+$('clear-expert').onclick = () => { send({type: 'clear'}); showLive(); status('正在清除所有标注…') }
+
+// The picture on screen right now: the frozen frame, the WebRTC video or the low-rate relay frame
+function visibleSource() {
+  const image = $('freeze-image'), video = $('live-video'), relay = $('relay-frame')
+  if (!$('freeze-stage').classList.contains('hidden') && image.naturalWidth) return image
+  if (!video.classList.contains('hidden') && video.videoWidth) return video
+  if (!relay.classList.contains('hidden') && relay.naturalWidth) return relay
+  return null
+}
+const sourceSize = source => [source.videoWidth || source.naturalWidth, source.videoHeight || source.naturalHeight]
+
+// Side fill: a tiny copy of the picture, scaled to cover the window; CSS enlarges, blurs and dims it
+const ambient = $('ambient'), ambientContext = ambient.getContext('2d')
+setInterval(() => {
+  if (document.body.dataset.stage !== 'session') return
+  const source = visibleSource()
+  ambient.classList.toggle('on', !!source)
+  if (!source) return
+  const width = 64, height = Math.max(1, Math.round(64 * innerHeight / innerWidth))
+  if (ambient.width !== width || ambient.height !== height) { ambient.width = width; ambient.height = height }
+  const [sourceWidth, sourceHeight] = sourceSize(source)
+  const rect = coverRect(sourceWidth, sourceHeight, width, height)
+  try { ambientContext.drawImage(source, rect.x, rect.y, rect.w, rect.h) } catch {}
+}, 120)
+
+// Glass tone from what sits under each panel: the dimmed side fill, with the sharp picture on top
+watchGlassTone((context, width, height) => {
+  if (document.body.dataset.stage !== 'session') return false
+  const source = visibleSource()
+  if (!source) return
+  context.drawImage(ambient, 0, 0, width, height)
+  context.fillStyle = 'rgba(0, 0, 0, 0.28)'
+  context.fillRect(0, 0, width, height)
+  const box = source.getBoundingClientRect()
+  const [sourceWidth, sourceHeight] = sourceSize(source)
+  const shown = source === $('freeze-image') ? {x: 0, y: 0, w: box.width, h: box.height} : containRect(sourceWidth, sourceHeight, box.width, box.height)
+  const kx = width / innerWidth, ky = height / innerHeight
+  context.drawImage(source, (box.left + shown.x) * kx, (box.top + shown.y) * ky, shown.w * kx, shown.h * ky)
+}, () => document.querySelectorAll('.viewer .glass, .status-bar'))
+
+const fullscreenButton = $('fullscreen-btn')
+if (!document.fullscreenEnabled) fullscreenButton.classList.add('hidden')
+fullscreenButton.onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  else document.documentElement.requestFullscreen().catch(() => status('浏览器没有允许全屏，可以按 F11'))
+}
+document.addEventListener('fullscreenchange', () => { fullscreenButton.textContent = document.fullscreenElement ? '退出全屏' : '全屏' })
 
 if (params.has('room')) join(params.get('room') || '')
 else if (params.get('create') === '1') join('', true)

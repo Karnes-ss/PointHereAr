@@ -1,0 +1,27 @@
+import {useEffect} from 'react'
+import Head from 'next/head'
+
+export default function PhonePage() {
+  useEffect(() => {
+    document.body.classList.add('phone-page')
+    void import('../src/phone.js')
+    return () => document.body.classList.remove('phone-page')
+  }, [])
+
+  return <>
+    <Head><title>打开相机 · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /></Head>
+    <canvas id="camera" />
+    <div className="phone-shell">
+      <header className="topbar"><div className="strip glass"><span className="eyebrow">PointHereAr <span id="mode-badge" /></span><strong id="phone-mode-label">共享现场</strong></div><span className="strip glass"><span id="tracking-pill" className="pill">相机未开启</span></span></header>
+      <div id="startup" className="startup"><h1>打开相机，共享现场</h1><p>拍摄需要操作的物品，对方可以看画面、语音沟通并标注位置。</p><button id="start-ar" className="primary" disabled>正在准备相机…</button><button id="start-sim" className="secondary hidden">桌面模拟</button><small id="secure-warning" /></div>
+      <div className="phone-bottom glass thick">
+        <div className="room-line"><span>房间码<strong id="room-code">生成中</strong></span><button id="copy-link" className="text-button" disabled>复制邀请链接</button></div>
+        <div id="join-request" className="join-request hidden"><span id="join-request-text">对方想看你的画面，允许吗？</span><ul className="perms" aria-label="允许后对方可以"><li>看到你的相机实时画面</li><li>和你语音通话</li><li>在画面上放箭头、画线指出位置</li></ul><div className="button-line"><button id="approve-join" className="primary">允许共享并打开相机</button><button id="reject-join" className="secondary">拒绝</button></div></div>
+        <div id="phone-status">正在创建房间…</div><div id="audio-status" className="audio-status">麦克风还没打开</div>
+        <div className="button-line"><button id="retry-mic-phone" className="secondary hidden">开启麦克风</button><button id="mute-phone" className="secondary" disabled>静音</button><button id="clear-phone" className="secondary" disabled>清除标注</button><button id="end-phone" className="end" disabled>结束</button></div>
+      </div>
+      <audio id="remote-audio" autoPlay playsInline />
+      <div id="freeze-banner" className="freeze-banner glass hidden">对方正在标注，请先别动手机</div>
+    </div>
+  </>
+}

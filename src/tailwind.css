@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: #ffffff;
+  --color-foreground: #1d1d1f;
+  --color-primary: #1d1d1f;
+  --color-primary-foreground: #ffffff;
+  --color-muted: #f5f5f7;
+  --color-muted-foreground: #6e6e73;
+  --color-border: #d2d2d7;
+  --color-mark: #2f5cff;
+  --color-end: #b0001a;
+  --radius-md: 0;
+}

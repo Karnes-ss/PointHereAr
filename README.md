@@ -63,6 +63,6 @@ WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN �
 
 ## 验证与文档
 
-服务器运行时可执行 `npm run test:accounts`、`npm run test:invite`、`npm run test:camera`、`npm run test:ar-startup`、`npm run test:smoke` 、`npm run test:rooms`、`npm run test:reconnect`、`npm run test:touch-zoom`、`npm run test:admin`、`npm run test:admin-ui`、`npm run test:media-retry` 和 `npm run test:freeze`；再执行 `npm run build` 检查打包。浏览器测试当前使用本机 Microsoft Edge。
+服务器运行时可执行 `npm run test:accounts`、`npm run test:invite`、`npm run test:camera`、`npm run test:ar-startup`、`npm run test:smoke` 、`npm run test:rooms`、`npm run test:reconnect`、`npm run test:touch-zoom`、`npm run test:admin`、`npm run test:admin-ui`、`npm run test:media-retry`、`npm run test:details` 和 `npm run test:freeze`；再执行 `npm run build` 检查打包。浏览器测试当前使用本机 Microsoft Edge。
 
 第一版目标与尚未实现的功能见[需求文档](./docs/需求文档.md)、[功能文档](./docs/功能文档.md)和[技术架构](./docs/技术框架.md)（含架构图和数据流）；前后端接口见[接口文档](./docs/接口文档.md)；市场观察见[需求调研](./docs/需求调研.md)。8th Wall 的 SLAM 仍是[单独授权的闭源二进制](https://8thwall.org/docs/open-source)。

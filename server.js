@@ -38,7 +38,7 @@ const server = createServer(async (req, res) => {
   return handlePage(req, res)
 })
 
-const roomServer = createRoomServer({accounts, iceServers})
+const roomServer = createRoomServer({accounts, iceServers, inviteLifetimeMs: Number(process.env.INVITE_LIFETIME_MS) || undefined})
 const handleApi = createApiHandler({accounts, roomServer, publicOrigin})
 server.on('upgrade', roomServer.upgrade)
 

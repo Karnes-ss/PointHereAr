@@ -176,6 +176,7 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .steps[data-step="2"] li:nth-child(2),.steps[data-step="3"] li:nth-child(3){color:var(--ink);font-weight:500}
 .steps[data-step="2"] li:nth-child(2)::before,.steps[data-step="3"] li:nth-child(3)::before{border-color:var(--ink)}
 .fine{grid-column:1/-1;margin:-12px 0 0;font-size:13px;line-height:1.6;color:var(--gray)}
+.fine .soon{color:#b25000;font-weight:500}
 .create-room{width:100%;min-height:50px}
 .create-room.created{justify-self:start;width:auto;min-height:0;margin-top:16px;padding:0;border:0;background:none;color:#0066cc;font-size:14px;font-weight:400}
 .create-room.created:hover:not(:disabled){background:none;text-decoration:underline}
@@ -276,6 +277,11 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .perms li:first-child{border-top:0}
 .phone-bottom .join-request .button-line{margin-top:10px}
 .phone-bottom .join-request .button-line button{flex:1;min-height:46px;font-size:15px}
+.camera-off{position:absolute;left:24px;right:24px;top:calc(96px + env(safe-area-inset-top));display:grid;justify-items:center;gap:14px;color:#c7c7cc;font-size:15px;text-align:center}
+.camera-off-box{width:min(300px,100%);aspect-ratio:4/3;max-height:30vh;border:1px dashed rgba(255,255,255,.35);display:grid;place-content:center;justify-items:center;gap:10px}
+.camera-off svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.camera-off p{margin:0}
+@media(orientation:landscape) and (max-height:540px){.camera-off{right:calc(min(340px,44vw) + 24px);top:calc(64px + env(safe-area-inset-top))}}
 .freeze-banner{position:absolute;left:12px;right:12px;top:calc(72px + env(safe-area-inset-top));padding:12px 14px;text-align:center;font-size:15px;font-weight:500}
 /* Phone held sideways: supported, never required. The sheet moves to the right edge so the picture keeps its height */
 @media(orientation:landscape) and (max-height:540px){

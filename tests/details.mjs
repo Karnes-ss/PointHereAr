@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import {dropHeight, DROP_MS} from '../src/drop.js'
+import {signInContext} from './helpers/account.mjs'
+
+const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
+
+// Arrow drop: starts a full fall above, lands at 40%, bounces twice, rests after one second
+assert.equal(dropHeight(0), 1)
+assert.ok(Math.abs(dropHeight(DROP_MS * 0.4)) < 1e-9)
+assert.ok(Math.abs(dropHeight(DROP_MS * 0.58) - 10 / 70) < 1e-9)
+assert.ok(Math.abs(dropHeight(DROP_MS * 0.86) - 3 / 70) < 1e-9)
+assert.equal(dropHeight(DROP_MS), 0)
+assert.equal(dropHeight(DROP_MS * 5), 0)
+for (let ms = 0; ms < DROP_MS * 0.4; ms += 20) assert.ok(dropHeight(ms + 20) <= dropHeight(ms), 'the fall only goes down')
+
+const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
+try {
+  // Invite countdown, the last two minutes, and the expired card (fake clock)
+  const clockContext = await browser.newContext()
+  await signInContext(clockContext, baseUrl)
+  const clockPage = await clockContext.newPage()
+  await clockPage.clock.install()
+  await clockPage.goto(`${baseUrl}/expert.html?create=1`)
+  await clockPage.locator('#invite-info:not(.hidden)').waitFor({timeout: 10000})
+  assert.match(await clockPage.locator('#invite-expiry').textContent(), /^还有 1[45]:\d\d 失效。$/)
+  await clockPage.clock.fastForward('13:30')
+  assert.equal(await clockPage.locator('#invite-expiry').evaluate(element => element.classList.contains('soon')), true)
+  assert.match(await clockPage.locator('#invite-expiry').textContent(), /^还有 [01]:\d\d 失效。$/)
+  await clockPage.clock.fastForward('02:00')
+  // Checked in one step: jumping the fake clock also trips the connection heartbeat, which later rejoins the still-valid room
+  // (read at once: the page's own polling timers are faked too)
+  const expired = await clockPage.evaluate(() => ({title: document.querySelector('#lobby-title').textContent, hidden: document.querySelector('#invite-info').classList.contains('hidden'), button: document.querySelector('#create-room').textContent}))
+  assert.deepEqual(expired, {title: '邀请已过期', hidden: true, button: '重新创建房间'})
+  await clockContext.close()
+
+  // Consent page: a camera-off frame until the camera starts; a hidden phone page answers a pause at once
+  const helperContext = await browser.newContext({permissions: ['camera', 'microphone']})
+  await signInContext(helperContext, baseUrl)
+  const expert = await helperContext.newPage()
+  await expert.goto(`${baseUrl}/expert.html?create=1`)
+  await expert.locator('#invite-info:not(.hidden)').waitFor({timeout: 10000})
+  const code = (await expert.locator('#invite-code').textContent()).trim()
+
+  const phoneContext = await browser.newContext({permissions: ['camera', 'microphone']})
+  const phone = await phoneContext.newPage()
+  await phone.goto(`${baseUrl}/phone.html?room=${code}&simulate=1`)
+  await phone.locator('#join-request:not(.hidden)').waitFor({timeout: 10000})
+  await phone.locator('#camera-off:not(.hidden)').getByText('相机未开启').waitFor()
+  await phone.getByText('同意之前，对方看不到你的任何画面').waitFor()
+  await phone.getByRole('button', {name: '桌面模拟'}).click()
+  await phone.locator('#camera-off.hidden').waitFor({state: 'attached'})
+  await phone.getByRole('button', {name: '允许共享'}).click()
+  await expert.getByText('已看到对方的画面。需要指位置时，点“暂停画面”').waitFor({timeout: 20000})
+
+  await phone.evaluate(() => Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}))
+  await expert.getByRole('button', {name: '暂停画面'}).click()
+  await expert.getByText('对方手机切到了别的应用或锁屏了，请对方回到页面').waitFor({timeout: 3000})
+  await phone.getByText('刚才对方想暂停画面，但这个页面不在前台。请保持这个页面打开').waitFor()
+} finally {
+  await browser.close()
+}
+
+console.log('PASS: 箭头落下回弹曲线、邀请倒计时与过期、同意页相机未开启占位、手机在后台时暂停画面立即说明原因')

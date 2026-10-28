@@ -22,7 +22,8 @@
     "admin:create": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/create-admin.mjs",
     "test:admin": "node tests/admin.mjs",
     "test:admin-ui": "node --env-file-if-exists=.env tests/admin-ui.mjs",
-    "test:media-retry": "node tests/media-retry.mjs"
+    "test:media-retry": "node tests/media-retry.mjs",
+    "test:details": "node tests/details.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

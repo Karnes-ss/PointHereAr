@@ -3,6 +3,7 @@ import {connectRoom, createPeer, connectionNotice, mediaRetry} from './room.js'
 import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from './feature-anchor.js'
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {projectStrokeOnPlane} from './spatial-stroke.js'
+import {dropHeight, reducedMotion} from './drop.js'
 import {invitationLink} from './share-link.js'
 import {watchGlassTone, coverRect} from './glass-tone.js'
 
@@ -180,6 +181,8 @@ room = connectRoom('phone', resumeCode, async msg => {
       peerOnline = true
       $('join-request-text').textContent = `${roomCreator === 'expert' ? msg.name || '对方' : '对方'}想看你的画面，允许吗？`
       $('join-request').classList.remove('hidden')
+      // Invited and asked before the camera is on: say plainly that nothing is being shared yet
+      $('camera-off').classList.toggle('hidden', running)
       updateApprovalButton()
       status('同意后，对方能看到你的相机画面，并和你通话')
     } else if (msg.type === 'approved') {
@@ -189,6 +192,7 @@ room = connectRoom('phone', resumeCode, async msg => {
       peerOnline = true
       iceServers = msg.iceServers
       $('join-request').classList.add('hidden')
+      $('camera-off').classList.add('hidden')
       status('已同意，正在接通画面和声音…')
     } else if (msg.type === 'media-ready') {
       mediaId = msg.mediaId
@@ -206,6 +210,11 @@ room = connectRoom('phone', resumeCode, async msg => {
       await peer?.receive(msg.signal)
     } else if (msg.type === 'freeze-request') {
       if (!running) return send({type: 'freeze-result', id: msg.id, ok: false, reason: '相机还没打开'})
+      // A hidden page stops drawing frames, so waiting would only time out; tell both sides why right away
+      if (document.hidden) {
+        status('刚才对方想暂停画面，但这个页面不在前台。请保持这个页面打开')
+        return send({type: 'freeze-result', id: msg.id, ok: false, reason: '对方手机切到了别的应用或锁屏了，请对方回到页面'})
+      }
       if (pendingFreeze) clearTimeout(pendingFreeze.timeout)
       const request = {id: msg.id}
       request.timeout = setTimeout(() => {
@@ -468,7 +477,7 @@ function annotate(msg) {
       actions.push({type: 'move', markerId, previous: {x: existing.x, y: existing.y}})
       Object.assign(existing, next)
     } else {
-      markers.push({id: markerId, type: 'arrow', ...next})
+      markers.push({id: markerId, type: 'arrow', ...next, droppedAt: reducedMotion() ? null : performance.now()})
       actions.push({type: 'add', markerId})
     }
   } else {
@@ -487,6 +496,7 @@ function annotate(msg) {
     } else {
       const arrow = makeArrow(markers.length + 1)
       arrow.position.copy(next)
+      if (!reducedMotion()) arrow.userData.droppedAt = performance.now()
       scene.add(arrow)
       markers.push({id: markerId, type: 'arrow', object: arrow, basePosition: next, anchor, anchorLastSeen: performance.now()})
       actions.push({type: 'add', markerId})
@@ -586,9 +596,25 @@ function makeArrow(number) {
   ctx.fillStyle = 'white'; ctx.font = 'bold 72px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(number), 64, 69)
   const badge = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(badgeCanvas), depthTest: false}))
   badge.position.y = 0.25; badge.scale.set(0.12, 0.12, 1)
-  group.add(shaft, tip, dot, badge)
+  // The body sits in its own group so the drop moves it while the group keeps the contact point
+  const body = new THREE.Group()
+  body.add(shaft, tip, dot, badge)
+  group.add(body)
+  group.userData.body = body
   group.traverse(object => { object.renderOrder = 10 })
   return group
+}
+
+const DROP_FALL = 0.07
+function animateDrops() {
+  const now = performance.now()
+  for (const marker of markers) {
+    const data = marker.object?.userData
+    if (!data?.droppedAt) continue
+    const height = dropHeight(now - data.droppedAt)
+    data.body.position.y = height * DROP_FALL
+    if (!height && now - data.droppedAt >= 1000) data.droppedAt = null
+  }
 }
 
 function clearMarkers() {
@@ -672,7 +698,7 @@ async function startAR() {
           scene = xrScene.scene; camera = xrScene.camera
           camera.position.set(0, 0, 0)
           window.XR8.XrController.updateCameraProjectionMatrix({origin: camera.position, facing: camera.quaternion})
-          running = true
+          running = true; $('camera-off').classList.add('hidden')
           clearTimeout(arStartupTimer)
           arStartupTimer = null
           startPeer()
@@ -702,6 +728,7 @@ async function startAR() {
           updateSpatialMarkers()
         },
         onRender: () => {
+          animateDrops()
           updateSharedFrame()
           captureFreeze()
           if (tracking === 'NORMAL' && pendingAnnotations.length) flushPendingAnnotations(true)
@@ -732,6 +759,8 @@ function drawSim() {
       return
     }
     // Flat version of makeArrow(): shaft, downward cone, white contact dot at the tip, number plate above
+    ctx.save()
+    if (mark.droppedAt) ctx.translate(0, -dropHeight(performance.now() - mark.droppedAt) * 70)
     ctx.fillStyle = markCss
     ctx.fillRect(mark.x - 5.8, mark.y - 90, 11.6, 62)
     ctx.beginPath(); ctx.moveTo(mark.x - 21.6, mark.y - 31); ctx.lineTo(mark.x + 21.6, mark.y - 31); ctx.lineTo(mark.x, mark.y + 5); ctx.fill()
@@ -740,6 +769,7 @@ function drawSim() {
     ctx.beginPath(); ctx.arc(mark.x, mark.y, 8, 0, 2 * Math.PI); ctx.fill()
     ctx.font = 'bold 32px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(index + 1), mark.x, mark.y - 118)
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'
+    ctx.restore()
   })
   ctx.restore()
   ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'; ctx.fillRect(12, 14, 444, 44)
@@ -752,7 +782,7 @@ function drawSim() {
 async function startSim() {
   await acquireMicrophone()
   if (terminalMessage) return
-  mode = 'simulate'; running = true; tracking = 'NORMAL'
+  mode = 'simulate'; running = true; $('camera-off').classList.add('hidden'); tracking = 'NORMAL'
   $('mode-badge').textContent = '· 桌面模拟'
   $('startup').classList.add('hidden')
   $('clear-phone').disabled = false; $('end-phone').disabled = false

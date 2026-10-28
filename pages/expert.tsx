@@ -45,7 +45,7 @@ export default function ExpertPage() {
             <span className="invite-hint">对方用手机打开链接，核对房间码一样后点“允许共享”</span>
           </div>
           <ol id="invite-steps" className="steps" data-step="2"><li>房间已创建</li><li>对方打开链接</li><li>允许后进入全屏</li></ol>
-          <p className="fine">对方点“允许共享”之前，你看不到对方的任何画面。邀请创建后 15 分钟内有效。</p>
+          <p className="fine">对方点“允许共享”之前，你看不到对方的任何画面。<span id="invite-expiry">邀请创建后 15 分钟内有效。</span></p>
         </div>
         <button id="create-room" className="primary create-room" disabled>创建房间</button>
         <details className="join-existing"><summary>已有房间码？</summary><div className="join-line"><input id="room-input" aria-label="房间码" maxLength={6} placeholder="输入 6 位房间码" autoComplete="off" /><button id="join-btn" className="secondary" disabled>加入房间</button></div></details>

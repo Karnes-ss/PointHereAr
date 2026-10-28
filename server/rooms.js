@@ -121,7 +121,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     const tokenKey = `${ws.role}Token`
     if (!room[tokenKey]) room[tokenKey] = randomBytes(24).toString('base64url')
     room.approved = false
-    send(ws, {type: 'joined', room: room.code, token: room[tokenKey], createdBy: room.createdBy, pending: true, peerOnline: !!peerOf(ws), reconnectWindowMs: reconnectLifetimeMs})
+    send(ws, {type: 'joined', room: room.code, token: room[tokenKey], createdBy: room.createdBy, pending: true, peerOnline: !!peerOf(ws), reconnectWindowMs: reconnectLifetimeMs, expiresIn: room.activated ? null : Math.max(0, room.expiresAt - Date.now())})
     if (room.createdBy === 'phone' && ws.role === 'expert') send(ws, {type: 'invitation', name: room.ownerName})
     if (room.phone?.readyState === WebSocket.OPEN && room.expert?.readyState === WebSocket.OPEN) {
       if (room.approvedOnce) approveRoom(room, true)

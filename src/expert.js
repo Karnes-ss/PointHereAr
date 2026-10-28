@@ -178,6 +178,31 @@ async function restartMedia() {
   send({type: 'media-ready', mediaId})
 }
 
+// Countdown on the invite card, from the time left the server reported (not its clock, which may differ)
+let expiryTimer = null
+function stopExpiry() { clearInterval(expiryTimer); expiryTimer = null }
+function startExpiry(ms) {
+  stopExpiry()
+  const deadline = Date.now() + ms
+  const tick = () => {
+    const left = deadline - Date.now()
+    if (left <= 0) { stopExpiry(); return inviteExpired() }
+    const element = $('invite-expiry')
+    element.textContent = `还有 ${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')} 失效。`
+    element.classList.toggle('soon', left <= 120_000)
+  }
+  tick()
+  expiryTimer = setInterval(tick, 1000)
+}
+function inviteExpired() {
+  $('invite-info').classList.add('hidden')
+  $('peer-status').textContent = '邀请已过期'
+  lobby('邀请已过期', '这个邀请 15 分钟内没人加入，已经失效。请重新创建房间，再把新链接发给对方。')
+  $('create-room').classList.remove('created')
+  $('create-room').textContent = '重新创建房间'
+  status('邀请已过期，请重新创建房间')
+}
+
 async function showInvite(code) {
   $('invite-steps').dataset.step = '2'
   $('invite-link').textContent = '正在生成链接…'
@@ -198,6 +223,7 @@ async function showInvite(code) {
 
 function join(raw, create = false) {
   const code = create ? null : raw.trim().toUpperCase()
+  stopExpiry()
   if (!create && !/^[A-Z2-9]{6}$/.test(code)) return status('房间码是 6 位字母或数字，请检查一下')
   const locationParams = new URLSearchParams(location.search)
   const ownerToken = !create
@@ -237,6 +263,7 @@ function join(raw, create = false) {
           $('session-code').textContent = msg.room
           lobby('邀请对方加入', '让对方用手机扫码，或把链接发过去。对方核对房间码相同后，点“允许共享”。')
           showInvite(msg.room)
+          if (typeof msg.expiresIn === 'number') startExpiry(msg.expiresIn)
           $('room-input').value = ''
           $('create-room').classList.add('created')
           document.querySelector('.join-existing').open = false
@@ -254,6 +281,7 @@ function join(raw, create = false) {
         $('invite-steps').dataset.step = '3'
         status('对方已打开链接，等对方在手机上点“允许共享”')
       } else if (msg.type === 'approved') {
+        stopExpiry()
         notice.recovered()
         const approval = ++approvalEpoch
         approved = true; peerOnline = true; iceServers = msg.iceServers

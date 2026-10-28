@@ -1,10 +1,10 @@
 # PointHereAr
 
-浏览器远程指导原型：一端用手机展示实物，另一端通过语音、实时视频和空间标注指出操作位置。面向亲友互助和实体商品安装、售后；真实 AR 定位效果仍需手机实测。
+浏览器远程指导：一方用手机拍现场，另一方看实时画面、语音指导，并在画面上放箭头、画线，箭头会尽量钉在实物上。双方都只需要浏览器，不用装 App。面向亲友互助和商品安装、售后；空间定位效果仍需真机实测。
 
-前端页面已迁至 React、Next.js 和 TypeScript，并配置 Tailwind CSS 与 shadcn/ui 按钮基础组件。Node.js 自定义服务器承载页面与 WebSocket 房间；部署时须运行本项目的 `server.js`。现有 AR、WebRTC 和标注逻辑仍是 JavaScript。页面入口为 `/`、`/phone`、`/expert`，旧邀请链接中的 `.html` 路径继续可用。
+**技术栈**：Next.js + React + TypeScript 页面；一个 Node.js 服务（`server.js`）同时提供页面、账号接口（SQLite）和 WebSocket 房间；音视频走浏览器之间的 WebRTC；手机端空间定位用 8th Wall + Three.js。
 
-界面采用“日光”风格：白底和浅灰底、只有按钮是圆的、标注统一为钴蓝 `#2f5cff`。电脑端创建房间后显示二维码和邀请链接，对方允许共享后切到全屏；竖拍画面两侧用模糊画面铺满。浮在相机画面上的提示条按背后亮度自动切换浅色或深色玻璃（`src/glass-tone.js`）。样式写在 `src/style.css`，shadcn/ui 颜色令牌在 `src/tailwind.css`。
+**页面**：首页 `/`，登录注册 `/login`、`/register`，手机拍现场 `/phone`，电脑查看与标注 `/expert`，管理员后台 `/admin`。
 
 ## 当前 demo
 

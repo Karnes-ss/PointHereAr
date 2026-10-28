@@ -37,7 +37,7 @@ export default function PhonePage() {
         <div className="room-line"><span>房间码<strong id="room-code">生成中</strong></span><button id="copy-link" className="text-button" disabled>复制邀请链接</button></div>
         <div id="join-request" className="join-request hidden"><span id="join-request-text">对方想看你的画面，允许吗？</span><ul className="perms" aria-label="允许后对方可以"><li>看到你的相机实时画面</li><li>和你语音通话</li><li>在画面上放箭头、画线指出位置</li></ul><div className="button-line"><button id="approve-join" className="primary">允许共享并打开相机</button><button id="reject-join" className="secondary">拒绝</button></div></div>
         <div id="phone-status">正在创建房间…</div><div id="audio-status" className="audio-status">麦克风还没打开</div>
-        <div className="button-line"><button id="retry-mic-phone" className="secondary hidden">开启麦克风</button><button id="mute-phone" className="secondary" disabled>静音</button><button id="clear-phone" className="secondary" disabled>清除标注</button><button id="end-phone" className="end" disabled>结束</button></div>
+        <div className="button-line"><button id="retry-media-phone" className="secondary hidden">重新连接</button><button id="retry-mic-phone" className="secondary hidden">开启麦克风</button><button id="mute-phone" className="secondary" disabled>静音</button><button id="clear-phone" className="secondary" disabled>清除标注</button><button id="end-phone" className="end" disabled>结束</button></div>
       </div>
       <audio id="remote-audio" autoPlay playsInline />
       <div id="freeze-banner" className="freeze-banner glass hidden">对方正在标注，请先别动手机</div>

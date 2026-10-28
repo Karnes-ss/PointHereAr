@@ -119,9 +119,35 @@ export function connectionNotice(element) {
   }
 }
 
+export function mediaRetry(button, retry, waiting) {
+  let timer
+  function clear() {
+    clearTimeout(timer)
+    button.classList.add('hidden')
+    button.disabled = false
+  }
+  function failed() {
+    clearTimeout(timer)
+    button.disabled = false
+    button.classList.remove('hidden')
+    waiting()
+  }
+  function begin() { clear(); timer = setTimeout(failed, 15_000) }
+  button.onclick = () => { begin(); Promise.resolve().then(retry).catch(failed) }
+  return {
+    begin, clear,
+    connection(state) {
+      if (state === 'connected') clear()
+      else if (state === 'failed') failed()
+      else if (state === 'disconnected') begin()
+    },
+  }
+}
+
 export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{urls: 'stun:stun.l.google.com:19302'}]) {
   const pc = new RTCPeerConnection({iceServers})
   const pendingIce = []
+  let closed = false
   pc.onicecandidate = event => {
     if (event.candidate) sendSignal({candidate: event.candidate})
   }
@@ -129,24 +155,42 @@ export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{url
   pc.onconnectionstatechange = () => onConnection(pc.connectionState)
   return {
     pc,
-    addStream(stream) { stream.getTracks().forEach(track => pc.addTrack(track, stream)) },
+    addStream(stream) { if (!closed) stream.getTracks().forEach(track => pc.addTrack(track, stream)) },
     async offer() {
-      await pc.setLocalDescription(await pc.createOffer())
-      sendSignal({description: pc.localDescription})
+      if (closed) return
+      try {
+        const offer = await pc.createOffer()
+        if (closed) return
+        await pc.setLocalDescription(offer)
+        if (!closed) sendSignal({description: pc.localDescription})
+      } catch (error) { if (!closed) throw error }
     },
     async receive(signal) {
-      if (signal.description) {
-        await pc.setRemoteDescription(signal.description)
-        for (const candidate of pendingIce.splice(0)) await pc.addIceCandidate(candidate)
-        if (signal.description.type === 'offer') {
-          await pc.setLocalDescription(await pc.createAnswer())
-          sendSignal({description: pc.localDescription})
+      if (closed) return
+      try {
+        if (signal.description) {
+          await pc.setRemoteDescription(signal.description)
+          if (closed) return
+          for (const candidate of pendingIce.splice(0)) {
+            await pc.addIceCandidate(candidate)
+            if (closed) return
+          }
+          if (signal.description.type === 'offer') {
+            const answer = await pc.createAnswer()
+            if (closed) return
+            await pc.setLocalDescription(answer)
+            if (!closed) sendSignal({description: pc.localDescription})
+          }
+        } else if (signal.candidate) {
+          if (pc.remoteDescription) await pc.addIceCandidate(signal.candidate)
+          else pendingIce.push(signal.candidate)
         }
-      } else if (signal.candidate) {
-        if (pc.remoteDescription) await pc.addIceCandidate(signal.candidate)
-        else pendingIce.push(signal.candidate)
-      }
+      } catch (error) { if (!closed) throw error }
     },
-    close() { pc.close() },
+    close() {
+      closed = true
+      pc.onconnectionstatechange = null; pc.ontrack = null; pc.onicecandidate = null
+      pc.close()
+    },
   }
 }

@@ -52,7 +52,7 @@ export default function ExpertPage() {
       </section>
     </main>
     <div className="status-bar thick" role="status" aria-live="polite">
-      <p id="expert-status">创建房间或输入房间码</p>
+      <p id="expert-status">创建房间或输入房间码</p><button id="retry-media-expert" className="secondary hidden">重新连接</button>
       <div className="audio-line"><button id="enable-mic-expert" className="secondary" disabled>开启语音</button><button id="mute-expert" className="secondary" disabled>静音</button><span id="audio-status" className="audio-status">点击“开启语音”以允许麦克风</span></div>
     </div>
     <p className="lobby-note">箭头靠周围的细节记住位置。对着白墙、纯色桌面时容易偏，可以让对方多拍进一些周围的东西。</p>

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {connectRoom, createPeer, connectionNotice} from './room.js'
+import {connectRoom, createPeer, connectionNotice, mediaRetry} from './room.js'
 import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from './feature-anchor.js'
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {projectStrokeOnPlane} from './spatial-stroke.js'
@@ -25,7 +25,7 @@ const friendlyServerText = message => serverText[message] || message
 let roomCreator = 'phone'
 
 let room, peer, peerOnline = false, approved = false, helperReady = false, iceServers, stream, micStream, mode, running = false
-let terminalMessage = null
+let terminalMessage = null, mediaId = null
 let voiceOnlyTimer
 let scene, camera, tracking = '相机未开启', frozen, pendingFreeze
 const FREEZE_WAIT_MS = 4000
@@ -53,7 +53,13 @@ const sharedContext = sharedCanvas.getContext('2d', {alpha: false})
 let lastSharedFrame = 0
 
 const notice = connectionNotice($('connection-notice'))
+const retryMedia = mediaRetry($('retry-media-phone'), () => {
+  if (!approved) return retryMedia.clear()
+  status('正在重新连接画面和声音…')
+  send({type: 'media-retry'})
+}, () => status('画面和声音没接上，请点“重新连接”再试'))
 function stopMedia() {
+  retryMedia.clear()
   $('audio-status').textContent = '麦克风已关闭'
   mediaEpoch++
   pill('相机已关闭')
@@ -65,6 +71,7 @@ function stopMedia() {
   $('remote-audio').srcObject = null
 }
 function resetConnection() {
+  retryMedia.clear()
   approved = false; helperReady = false
   peer?.close(); peer = null
   clearTimeout(pendingFreeze?.timeout); pendingFreeze = null; frozen = null
@@ -150,7 +157,7 @@ function playRemoteAudio(incoming, track) {
   if (track.kind !== 'audio') return
   const audio = $('remote-audio')
   audio.srcObject = incoming || new MediaStream([track])
-  audio.play().catch(() => { $('audio-status').textContent = '对方的声音已接通，点一下屏幕就能听到' })
+  audio.play().catch(() => { $('audio-status').textContent = '声音还没播放，请点一下屏幕再试' })
 }
 document.addEventListener('pointerdown', () => {
   const audio = $('remote-audio')
@@ -184,6 +191,9 @@ room = connectRoom('phone', resumeCode, async msg => {
       $('join-request').classList.add('hidden')
       status('已同意，正在接通画面和声音…')
     } else if (msg.type === 'media-ready') {
+      mediaId = msg.mediaId
+      peer?.close(); peer = null
+      retryMedia.begin()
       helperReady = true
       startPeer()
     } else if (msg.type === 'peer-left') {
@@ -192,6 +202,7 @@ room = connectRoom('phone', resumeCode, async msg => {
       notice.wait(msg.reconnectUntil)
       status('对方暂时断开了，正在等待重新连接')
     } else if (msg.type === 'signal') {
+      if (msg.mediaId !== mediaId) return
       await peer?.receive(msg.signal)
     } else if (msg.type === 'freeze-request') {
       if (!running) return send({type: 'freeze-result', id: msg.id, ok: false, reason: '相机还没打开'})
@@ -253,13 +264,16 @@ function startPeer(allowVoiceOnly = false) {
   }
   clearTimeout(voiceOnlyTimer); voiceOnlyTimer = null
   if (!stream && !micStream) return status('网络不太好，画面会卡一些，但对方仍可以标注')
-  peer = createPeer(signal => send({type: 'signal', signal}), playRemoteAudio, state => {
-    if (state === 'connected' && !pendingFreeze && !frozen) status('对方已看到你的画面，可以开始标注了')
-    if (state === 'failed') status('网络不太好，画面会卡一些，但对方仍可以标注')
+  const id = mediaId
+  peer = createPeer(signal => send({type: 'signal', signal, mediaId: id}), playRemoteAudio, state => {
+    retryMedia.connection(state)
+    if (state === 'connected') status(pendingFreeze ? '画面和声音已接通，对方正在标注，请先别动手机' : '对方已看到你的画面，可以开始标注了')
+
   }, iceServers)
   if (stream) peer.addStream(stream)
   if (micStream) peer.addStream(micStream)
-  peer.offer().catch(error => { console.warn(error); status('画面没接上，请检查网络后重试') })
+  const current = peer
+  peer.offer().catch(error => { if (peer !== current) return; console.warn(error); retryMedia.connection('failed') })
 }
 
 function updateSharedFrame() {
@@ -811,6 +825,7 @@ $('copy-link').onclick = async () => {
 }
 $('clear-phone').onclick = () => { clearMarkers(); send({type: 'clear'}); status('标注已清除') }
 $('end-phone').onclick = () => {
+  retryMedia.clear()
   send({type: 'end-room'})
   room.close()
   micStream?.getTracks().forEach(track => track.stop())

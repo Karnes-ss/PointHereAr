@@ -155,7 +155,8 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       }
       if (!room.approved) return
       const allowed = ['signal', 'freeze-request', 'freeze-result', 'frozen-frame', 'fallback-frame', 'annotate', 'draw-stroke', 'undo', 'annotation-result', 'clear', 'status']
-      if (msg.type === 'media-ready' && ws.role === 'expert') return send(room.phone, {type: 'media-ready'})
+      if (msg.type === 'media-retry' && ws.role === 'phone') return send(room.expert, {type: 'media-retry'})
+      if (msg.type === 'media-ready' && ws.role === 'expert') return send(room.phone, {type: 'media-ready', mediaId: msg.mediaId})
       if (!allowed.includes(msg.type)) return
       if (msg.type === 'frozen-frame' && (ws.role !== 'phone' || typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
       if (msg.type === 'fallback-frame' && (ws.role !== 'phone' || typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return

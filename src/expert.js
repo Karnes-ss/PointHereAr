@@ -1,4 +1,4 @@
-import {connectRoom, createPeer, connectionNotice} from './room.js'
+import {connectRoom, createPeer, connectionNotice, mediaRetry} from './room.js'
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {invitationLink} from './share-link.js'
 import qrcode from 'qrcode-generator'
@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id)
 const markColor = '#2f5cff'
 const params = new URLSearchParams(location.search)
 let room, peer, peerOnline = false, approved = false, iceServers, micStream, frozenId = null, frozen = false, freezeWanted = false, requestedFreezeId = null, rtcConnected = false
-let terminalMessage = null
+let terminalMessage = null, mediaId = null
 let micPromise = null, mediaEpoch = 0, approvalEpoch = 0
 let tool = 'arrow', frozenArrows = [], gesture = null, queuedGesture = null
 let previewFrame = null
@@ -58,6 +58,7 @@ function movePinch() {
 }
 
 const notice = connectionNotice($('connection-notice'))
+const retryMedia = mediaRetry($('retry-media-expert'), restartMedia, () => status('画面和声音没接上，请点“重新连接”再试'))
 function status(message) { $('expert-status').textContent = message }
 // Server messages are short protocol notes; say them the way a person would
 const serverText = {'尝试次数太多，请稍后再试': '房间码试错太多次了，请等 10 分钟再加入', '请先登录': '请先登录，再创建房间', '求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
@@ -75,6 +76,7 @@ function peerStatus(online) {
 }
 function send(message) { room?.send(message) }
 function stopMedia() {
+  retryMedia.clear()
   $('audio-status').textContent = '麦克风已关闭'
   mediaEpoch++; approvalEpoch++
   peer?.close(); peer = null; rtcConnected = false
@@ -113,29 +115,67 @@ document.addEventListener('pointerdown', () => {
   if (audio.srcObject && audio.paused) audio.play().catch(() => {})
 }, {passive: true})
 
+function showConnectedVideo() {
+  const video = $('live-video')
+  if (!approved || peer?.pc.connectionState !== 'connected' || video.readyState < 2 || !video.videoWidth || !video.srcObject?.getVideoTracks().some(track => track.readyState === 'live')) return false
+  rtcConnected = true
+  $('relay-frame').classList.add('hidden')
+  $('empty-state').classList.add('hidden')
+  if (!frozen && !freezeWanted) {
+    video.classList.remove('hidden')
+    $('video-status').textContent = '实时画面'
+    status('已看到对方的画面。需要指位置时，点“暂停画面”')
+  }
+  return true
+}
+$('live-video').addEventListener('loadeddata', showConnectedVideo)
+$('live-video').addEventListener('playing', showConnectedVideo)
+
 function newPeer() {
   peer?.close()
-  peer = createPeer(signal => send({type: 'signal', signal}), (stream, track) => {
+  retryMedia.begin()
+  rtcConnected = false
+  const id = mediaId = crypto.randomUUID()
+  peer = createPeer(signal => send({type: 'signal', signal, mediaId: id}), (stream, track) => {
     if (track.kind === 'audio') {
       const audio = $('remote-audio')
       audio.srcObject = stream || new MediaStream([track])
-      audio.play().catch(() => { $('audio-status').classList.remove('hidden'); $('audio-status').textContent = '对方的声音已接通，点一下页面就能听到' })
+      audio.play().catch(() => { $('audio-status').classList.remove('hidden'); $('audio-status').textContent = '声音还没播放，请点一下页面再试' })
     } else if (track.kind === 'video') {
       $('live-video').srcObject = stream || new MediaStream([track])
       $('live-video').play().catch(() => {})
       $('empty-state').classList.add('hidden')
-      if (!frozen && !freezeWanted) status('已看到对方的画面。需要指位置时，点“暂停画面”')
+      if (!frozen && !freezeWanted) status('正在接通对方的画面和声音…')
+      showConnectedVideo()
     }
   }, connection => {
+    retryMedia.connection(connection)
     if (connection === 'connected') {
-      rtcConnected = true
-      $('relay-frame').classList.add('hidden')
-      if (!frozen) $('live-video').classList.remove('hidden')
-      if (!frozen) $('video-status').textContent = '实时画面'
+      if (!showConnectedVideo() && !frozen && !freezeWanted) {
+        $('video-status').textContent = '正在等对方的画面'
+        status('对方已经连上，正在等画面')
+      }
     }
-    if (connection === 'failed') status('网络不太好，画面会卡一些，但仍可以标注')
+    if (connection === 'failed' || connection === 'disconnected') {
+      rtcConnected = false
+      if (!frozen) { $('live-video').classList.add('hidden'); $('video-status').textContent = '画面暂时没接上' }
+    }
   }, iceServers)
   if (micStream) peer.addStream(micStream)
+}
+
+async function restartMedia() {
+  if (!approved) return retryMedia.clear()
+  const approval = ++approvalEpoch
+  status('正在重新连接画面和声音…')
+  await acquireMicrophone()
+  if (!approved || approval !== approvalEpoch) return
+  rtcConnected = false
+  $('live-video').srcObject = null
+  $('remote-audio').srcObject = null
+  showLive()
+  newPeer()
+  send({type: 'media-ready', mediaId})
 }
 
 async function showInvite(code) {
@@ -223,13 +263,16 @@ function join(raw, create = false) {
         await acquireMicrophone()
         if (!approved || approval !== approvalEpoch) return
         newPeer()
-        send({type: 'media-ready'})
+        send({type: 'media-ready', mediaId})
+      } else if (msg.type === 'media-retry') {
+        await restartMedia()
       } else if (msg.type === 'rejected') {
         terminalMessage = '对方没有同意共享画面'
         stopMedia()
         status(terminalMessage)
         approved = false; peerStatus(false)
       } else if (msg.type === 'peer-left') {
+        retryMedia.clear()
         approvalEpoch++
         peerOnline = false; approved = false; rtcConnected = false; peerStatus(false); peer?.close(); peer = null
         $('live-video').srcObject = null; $('video-status').textContent = '还没有画面'
@@ -239,8 +282,8 @@ function join(raw, create = false) {
         notice.wait(msg.reconnectUntil)
         status('对方暂时断开了，正在等待重新连接')
       } else if (msg.type === 'signal') {
-        if (!approved) return
-        if (!peer) newPeer()
+        if (!approved || msg.mediaId !== mediaId) return
+        if (!peer) return
         await peer.receive(msg.signal)
       } else if (msg.type === 'ended') {
         approved = false; peerOnline = false; peerStatus(false)
@@ -343,6 +386,7 @@ function join(raw, create = false) {
       status(terminalMessage)
     }
     if (state === 'reconnecting') {
+      retryMedia.clear()
       approvalEpoch++
       approved = false; peerOnline = false; peerStatus(false)
       peer?.close(); peer = null

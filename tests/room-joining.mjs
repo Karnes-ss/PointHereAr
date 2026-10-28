@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
 import {registerCookie} from './helpers/account.mjs'
+import {createRoomAttempts} from '../server/room-attempts.js'
 
 const origin = process.env.TEST_WS_URL || 'ws://127.0.0.1:5173'
 const {cookie} = await registerCookie(origin)
 
-function connect(query) {
-  const ws = new WebSocket(`${origin}/ws?${query}`, query.includes('role=expert') ? {headers: {Cookie: cookie}} : {})
+function connect(query, localAddress) {
+  const ws = new WebSocket(`${origin}/ws?${query}`, {localAddress, ...(query.includes('create=1') ? {headers: {Cookie: cookie}} : {})})
   const queue = []
   const waiters = []
   ws.on('message', data => {
@@ -42,7 +43,36 @@ try {
   const error = await invalid.next()
   assert.equal(error.type, 'error')
   assert.match(error.message, /房间不存在|过期/)
+  // Use a separate loopback source so the real server's lock cannot affect other suites.
+  const address = '127.0.0.2'
+  async function attempt(query) {
+    const client = connect(query, address)
+    clients.push(client)
+    return client.next()
+  }
+  for (let i = 0; i < 9; i++) assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, '房间不存在或邀请已过期')
+  const resetRoom = connect('role=expert&create=1'); clients.push(resetRoom)
+  const resetCode = (await resetRoom.next()).room
+  assert.equal((await attempt(`role=phone&room=${resetCode}`)).type, 'joined', 'Successful joining resets previous guesses')
+  for (let i = 0; i < 9; i++) assert.equal((await attempt('role=expert&room=ZZZZZZ')).message, '房间不存在或邀请已过期')
+  assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, '尝试次数太多，请稍后再试')
+  assert.equal((await attempt(`role=expert&room=${created.room}`)).message, '尝试次数太多，请稍后再试', 'Lock blocks valid codes too')
+  const unaffected = connect('role=expert&create=1', '127.0.0.3'); clients.push(unaffected)
+  assert.equal((await unaffected.next()).type, 'joined', 'Other addresses remain unaffected')
+
+  let now = 0
+  const guesses = createRoomAttempts(() => now)
+  for (let i = 0; i < 10; i++) guesses.fail('expiry')
+  now = 599_999
+  assert.equal(guesses.blocked('expiry'), true)
+  now++
+  guesses.prune()
+  assert.equal(guesses.blocked('expiry'), false, 'Lock expires after exactly ten minutes')
+  assert.equal(guesses.fail('expiry'), false)
+  guesses.reset('expiry')
+  for (let i = 0; i < 9; i++) assert.equal(guesses.fail('expiry'), false)
   console.log('PASS: invited phone joins the correct room; invalid room is rejected')
+  console.log('PASS: 连续十次错误锁定、加入清零、按 IP 隔离、十分钟过期与定期清理')
 } finally {
   clients.forEach(client => client.ws.close())
 }

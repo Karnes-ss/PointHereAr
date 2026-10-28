@@ -20,7 +20,7 @@ const resumeCode = requestedCode === null ? null
 const resumeToken = resumeCode && sessionStorage.getItem(`pointhere-room-${resumeCode}`)
 let code = ''
 // Server messages are short protocol notes; say them the way a person would
-const serverText = {'请先登录': '登录后才能创建房间，请先去登录', '房间已过期': '房间已过期，请让对方重新发一个链接', '此房间的该角色已经在线': '这个房间已经有一部手机在共享画面了'}
+const serverText = {'尝试次数太多，请稍后再试': '房间码试错太多次了，请等 10 分钟再加入', '请先登录': '登录后才能创建房间，请先去登录', '房间已过期': '房间已过期，请让对方重新发一个链接', '此房间的该角色已经在线': '这个房间已经有一部手机在共享画面了'}
 const friendlyServerText = message => serverText[message] || message
 let roomCreator = 'phone'
 

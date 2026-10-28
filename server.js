@@ -3,6 +3,7 @@ import {randomBytes} from 'node:crypto'
 import {WebSocketServer, WebSocket} from 'ws'
 import next from 'next'
 import {AccountError, createAccounts, sessionCookie, sessionToken} from './server/accounts.js'
+import {createRoomAttempts} from './server/room-attempts.js'
 
 const port = Number(process.env.PORT || 5173)
 const host = process.env.HOST || '127.0.0.1'
@@ -25,6 +26,7 @@ const accounts = createAccounts(process.env.DATABASE_FILE || `${import.meta.dirn
 await web.prepare()
 const handlePage = web.getRequestHandler()
 const rooms = new Map()
+const roomAttempts = createRoomAttempts()
 const wss = new WebSocketServer({noServer: true, maxPayload: 2_000_000})
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const inviteLifetimeMs = 15 * 60_000
@@ -49,6 +51,7 @@ function iceServers() {
 
 setInterval(() => {
   const now = Date.now()
+  roomAttempts.prune()
   for (const [code, room] of rooms) {
     if ((!room.activated && now > room.expiresAt) || (room.activated && !room.approved && room.lastDisconnectAt && now - room.lastDisconnectAt > reconnectLifetimeMs)) {
       send(room.phone, {type: 'ended', reason: '房间已过期'})
@@ -133,11 +136,17 @@ server.on('upgrade', (req, socket, head) => {
     ws.requestedRoom = room
     ws.ownerToken = url.searchParams.get('token')
     ws.user = accounts.userFor(sessionToken(req.headers.cookie))
+    ws.address = clientAddress(req)
     wss.emit('connection', ws)
   })
 })
 
 wss.on('connection', ws => {
+  if (roomAttempts.blocked(ws.address)) {
+    send(ws, {type: 'error', message: '尝试次数太多，请稍后再试'})
+    ws.close()
+    return
+  }
   // Only room initiators need an account; invited participants join without one.
   if ((ws.create || (ws.role === 'phone' && !ws.requestedRoom)) && !ws.user) {
     send(ws, {type: 'error', message: '请先登录'})
@@ -157,7 +166,9 @@ wss.on('connection', ws => {
     return
   }
   if (!room || (!room.activated && Date.now() > room.expiresAt) || (room.activated && !room.approved && room.lastDisconnectAt && Date.now() - room.lastDisconnectAt > reconnectLifetimeMs)) {
-    send(ws, {type: 'error', message: '房间不存在或邀请已过期'})
+    const invalidCode = !resumedRoom || (!resumedRoom.activated && Date.now() > resumedRoom.expiresAt) || (resumedRoom.activated && !resumedRoom.approved && resumedRoom.lastDisconnectAt && Date.now() - resumedRoom.lastDisconnectAt > reconnectLifetimeMs)
+    const locked = invalidCode && roomAttempts.fail(ws.address)
+    send(ws, {type: 'error', message: locked ? '尝试次数太多，请稍后再试' : '房间不存在或邀请已过期'})
     ws.close()
     return
   }
@@ -167,6 +178,7 @@ wss.on('connection', ws => {
     return
   }
   ws.room = room.code
+  if (ws.requestedRoom) roomAttempts.reset(ws.address)
   room[ws.role] = ws
   if (ws.role === 'phone') {
     if (!room.phoneToken) room.phoneToken = randomBytes(24).toString('base64url')

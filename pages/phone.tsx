@@ -22,6 +22,7 @@ export default function PhonePage() {
   }, [])
 
   return <>
+    <div id="connection-notice" className="connection-notice glass thick hidden" role="status" aria-live="polite" />
     <Head><title>打开相机 · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /></Head>
     <canvas id="camera" />
     {needsLogin && <div className="startup"><h1>登录后才能创建房间</h1><a className="primary" href="/login?next=/phone.html">去登录</a><form onSubmit={joinRoom}><label htmlFor="phone-join-code">我有房间码</label><div className="join-line"><input id="phone-join-code" className="input" aria-label="房间码" maxLength={6} value={roomCode} onChange={event => setRoomCode(event.target.value)} placeholder="输入 6 位房间码" /><button className="secondary" type="submit">加入房间</button></div>{roomError && <p role="alert">{roomError}</p>}</form></div>}

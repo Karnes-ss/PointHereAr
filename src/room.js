@@ -1,19 +1,121 @@
 export function connectRoom(role, room, onMessage, onState, token, create = false) {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
-  const query = new URLSearchParams({role})
-  if (room) query.set('room', room)
-  if (token) query.set('token', token)
-  if (create) query.set('create', '1')
-  const ws = new WebSocket(`${protocol}//${location.host}/ws?${query}`)
-  ws.onopen = () => onState('connected')
-  ws.onclose = () => onState('disconnected')
-  ws.onerror = () => onState('error')
-  ws.onmessage = event => {
-    try { onMessage(JSON.parse(event.data)) } catch (error) { console.warn('Invalid room message', error) }
+  let ws, stopped = false, deadline = null, attempt = 0, windowMs = 5 * 60_000
+  let retryTimer, countdownTimer, heartbeatTimer, lastSeen = 0
+  function clearTimers() {
+    clearTimeout(retryTimer); clearInterval(countdownTimer); clearInterval(heartbeatTimer)
   }
+  function close() {
+    stopped = true
+    clearTimers()
+    window.removeEventListener('offline', offline)
+    window.removeEventListener('online', online)
+    window.removeEventListener('pagehide', close)
+    ws?.close()
+  }
+  function expired() { close(); onState('expired') }
+  function tick() {
+    if (Date.now() >= deadline) return expired()
+    onState('reconnecting', {deadline, remainingMs: deadline - Date.now()})
+  }
+  function retry() {
+    if (stopped) return
+    deadline ||= Date.now() + windowMs
+    if (!countdownTimer) countdownTimer = setInterval(tick, 1000)
+    tick()
+    if (stopped) return
+    retryTimer = setTimeout(open, Math.min(1000 * 2 ** attempt++, 15_000, deadline - Date.now()))
+  }
+  function open() {
+    if (stopped) return
+    if (deadline && Date.now() >= deadline) return expired()
+    const query = new URLSearchParams({role})
+    if (room) query.set('room', room)
+    if (token) query.set('token', token)
+    if (create) query.set('create', '1')
+    const socket = ws = new WebSocket(`${protocol}//${location.host}/ws?${query}`)
+    socket.onopen = () => {
+      if (socket !== ws || stopped) return socket.close()
+      lastSeen = Date.now()
+      heartbeatTimer = setInterval(() => {
+        if (Date.now() - lastSeen > 25_000) socket.close()
+        else if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type: 'ping'}))
+      }, 10_000)
+    }
+    socket.onclose = () => {
+      if (socket !== ws || stopped) return
+      clearInterval(heartbeatTimer)
+      retry()
+    }
+    socket.onerror = () => socket.close()
+    socket.onmessage = event => {
+      if (socket !== ws || stopped) return
+      let message
+      try { message = JSON.parse(event.data) } catch { return }
+      lastSeen = Date.now()
+      if (message.type === 'pong') return
+      const recovering = deadline !== null
+      if (message.type === 'joined') {
+        if (deadline && Date.now() >= deadline) return expired()
+        room = message.room; token = message.token; create = false
+        windowMs = message.reconnectWindowMs || windowMs
+        deadline = null; attempt = 0
+        clearTimeout(retryTimer); clearInterval(countdownTimer); countdownTimer = null
+        onState(recovering ? 'reconnected' : 'connected')
+      }
+      if (['ended', 'rejected', 'error'].includes(message.type)) close()
+      Promise.resolve(onMessage(message)).catch(error => console.warn('Room message failed', error))
+      if (recovering && message.type === 'error') onState('expired')
+    }
+  }
+  function offline() { ws?.close() }
+  function online() {
+    if (stopped || !deadline) return
+    clearTimeout(retryTimer)
+    if (ws?.readyState === WebSocket.CLOSED) open()
+  }
+  window.addEventListener('offline', offline)
+  window.addEventListener('online', online)
+  window.addEventListener('pagehide', close)
+  open()
   return {
     send(message) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message)) },
-    close() { ws.close() },
+    close,
+  }
+}
+
+export function connectionNotice(element) {
+  let timer, hideTimer, waiting = false
+  function clear() { clearInterval(timer); clearTimeout(hideTimer); element.classList.add('hidden'); waiting = false }
+  function failed() {
+    clear()
+    element.textContent = '没能连回来，请重新创建房间'
+    element.classList.remove('hidden')
+  }
+  function wait(deadline) {
+    clear(); waiting = true
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+      if (!seconds) return failed()
+      element.textContent = `网络断了，正在重新连接…（剩余 ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}）`
+      element.classList.remove('hidden')
+    }
+    timer = setInterval(tick, 1000); tick()
+  }
+  function recovered() {
+    if (!waiting) return
+    clear()
+    element.textContent = '已重新连上'
+    element.classList.remove('hidden')
+    hideTimer = setTimeout(clear, 4000)
+  }
+  return {
+    wait, recovered, clear, failed,
+    state(state, details) {
+      if (state === 'reconnecting') wait(details.deadline)
+      if (state === 'reconnected') recovered()
+      if (state === 'expired') failed()
+    },
   }
 }
 

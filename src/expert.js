@@ -1,4 +1,4 @@
-import {connectRoom, createPeer} from './room.js'
+import {connectRoom, createPeer, connectionNotice} from './room.js'
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {invitationLink} from './share-link.js'
 import qrcode from 'qrcode-generator'
@@ -10,13 +10,14 @@ const markColor = '#2f5cff'
 const params = new URLSearchParams(location.search)
 let room, peer, peerOnline = false, approved = false, iceServers, micStream, frozenId = null, frozen = false, freezeWanted = false, requestedFreezeId = null, rtcConnected = false
 let terminalMessage = null
-let micPromise = null
+let micPromise = null, mediaEpoch = 0, approvalEpoch = 0
 let tool = 'arrow', frozenArrows = [], gesture = null, queuedGesture = null
 let previewFrame = null
 let roomCode = ''
 const overlay = $('annotation-overlay')
 const overlayContext = overlay.getContext('2d')
 
+const notice = connectionNotice($('connection-notice'))
 function status(message) { $('expert-status').textContent = message }
 // Server messages are short protocol notes; say them the way a person would
 const serverText = {'尝试次数太多，请稍后再试': '房间码试错太多次了，请等 10 分钟再加入', '请先登录': '请先登录，再创建房间', '求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
@@ -33,13 +34,25 @@ function peerStatus(online) {
   $('undo-expert').disabled = !online
 }
 function send(message) { room?.send(message) }
+function stopMedia() {
+  $('audio-status').textContent = '麦克风已关闭'
+  mediaEpoch++; approvalEpoch++
+  peer?.close(); peer = null; rtcConnected = false
+  micStream?.getTracks().forEach(track => track.stop()); micStream = null; micPromise = null
+  $('remote-audio').srcObject = null
+  $('live-video').srcObject = null
+  $('mute-expert').disabled = true
+}
 async function acquireMicrophone() {
   if (micStream) return
   if (micPromise) return micPromise
+  const epoch = mediaEpoch
   $('audio-status').textContent = '正在打开麦克风…'
   micPromise = (async () => {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
+      const acquired = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
+      if (epoch !== mediaEpoch || terminalMessage) { acquired.getTracks().forEach(track => track.stop()); return }
+      micStream = acquired
       $('mute-expert').disabled = false
       $('enable-mic-expert').classList.add('hidden')
       $('audio-status').textContent = '麦克风已开启'
@@ -48,9 +61,10 @@ async function acquireMicrophone() {
         peer.offer().catch(error => { console.warn(error); status('语音没接上，请稍后再点“开启语音”') })
       }
     } catch {
+      if (epoch !== mediaEpoch) return
       $('enable-mic-expert').classList.remove('hidden')
       $('audio-status').textContent = '没能打开麦克风。请在浏览器里允许使用麦克风，再点“开启语音”'
-    } finally { micPromise = null }
+    } finally { if (epoch === mediaEpoch) micPromise = null }
   })()
   return micPromise
 }
@@ -106,7 +120,7 @@ function join(raw, create = false) {
   const code = create ? null : raw.trim().toUpperCase()
   if (!create && !/^[A-Z2-9]{6}$/.test(code)) return status('房间码是 6 位字母或数字，请检查一下')
   const locationParams = new URLSearchParams(location.search)
-  const ownerToken = !create && locationParams.get('own') === '1' && locationParams.get('room') === code
+  const ownerToken = !create
     ? sessionStorage.getItem(`pointhere-expert-${code}`) : null
   if (!create && locationParams.get('own') === '1' && locationParams.get('room') === code && !ownerToken) {
     return status('这个房间是在别的浏览器里创建的，请重新创建房间')
@@ -114,14 +128,14 @@ function join(raw, create = false) {
   room?.close(); peer?.close(); peer = null
   peerOnline = false; approved = false; rtcConnected = false; peerStatus(false)
   terminalMessage = null
+  notice.clear()
   $('invite-info').classList.add('hidden')
   roomCode = code || ''
   $('session-code').textContent = roomCode
   lobby(create ? '创建房间' : `加入房间 ${code}`, create ? '正在创建房间…' : '正在进入房间…')
   $('create-room').textContent = '创建房间'
   $('create-room').classList.remove('created')
-  micStream?.getTracks().forEach(track => track.stop()); micStream = null
-  micPromise = null
+  stopMedia()
   $('mute-expert').disabled = true
   $('mute-expert').textContent = '静音'
   $('enable-mic-expert').classList.remove('hidden')
@@ -135,8 +149,8 @@ function join(raw, create = false) {
     if (room !== connection) return
     try {
       if (msg.type === 'joined') {
-        if (msg.token) {
-          sessionStorage.setItem(`pointhere-expert-${msg.room}`, msg.token)
+        if (msg.token) sessionStorage.setItem(`pointhere-expert-${msg.room}`, msg.token)
+        if (msg.createdBy === 'expert') {
           history.replaceState(null, '', `/expert.html?room=${msg.room}&own=1`)
           roomCode = msg.room
           $('invite-code').textContent = msg.room
@@ -160,31 +174,38 @@ function join(raw, create = false) {
         $('invite-steps').dataset.step = '3'
         status('对方已打开链接，等对方在手机上点“允许共享”')
       } else if (msg.type === 'approved') {
+        notice.recovered()
+        const approval = ++approvalEpoch
         approved = true; peerOnline = true; iceServers = msg.iceServers
+        showLive()
         peerStatus(true)
         status('对方已同意，正在接通画面和声音…')
         await acquireMicrophone()
-        if (!approved) return
+        if (!approved || approval !== approvalEpoch) return
         newPeer()
         send({type: 'media-ready'})
       } else if (msg.type === 'rejected') {
         terminalMessage = '对方没有同意共享画面'
+        stopMedia()
         status(terminalMessage)
         approved = false; peerStatus(false)
       } else if (msg.type === 'peer-left') {
+        approvalEpoch++
         peerOnline = false; approved = false; rtcConnected = false; peerStatus(false); peer?.close(); peer = null
         $('live-video').srcObject = null; $('video-status').textContent = '还没有画面'
         $('remote-audio').srcObject = null
         $('relay-frame').classList.add('hidden')
-        status('对方已离开。对方重新打开链接后会自动接上')
+        showLive()
+        notice.wait(msg.reconnectUntil)
+        status('对方暂时断开了，正在等待重新连接')
       } else if (msg.type === 'signal') {
         if (!approved) return
         if (!peer) newPeer()
         await peer.receive(msg.signal)
       } else if (msg.type === 'ended') {
         approved = false; peerOnline = false; peerStatus(false)
-        peer?.close(); peer = null
-        micStream?.getTracks().forEach(track => track.stop()); micStream = null
+        stopMedia()
+        notice.clear()
         terminalMessage = friendlyServerText(msg.reason)
         status(terminalMessage)
       } else if (msg.type === 'frozen-frame') {
@@ -259,6 +280,7 @@ function join(raw, create = false) {
       else if (msg.type === 'clear') { showLive(); status('对方已清除所有标注') }
       else if (msg.type === 'error') {
         if (msg.message === '请先登录') return location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
+        stopMedia()
         terminalMessage = friendlyServerText(msg.message)
         if (msg.message === '房间不存在或邀请已过期') {
           $('peer-status').textContent = '房间已失效'
@@ -271,17 +293,24 @@ function join(raw, create = false) {
         status(terminalMessage)
       }
     } catch (error) { { console.error(error); status('出了点问题，请刷新页面再试') } }
-  }, state => {
+  }, (state, details) => {
     if (room !== connection) return
-    if (state !== 'connected') {
+    notice.state(state, details)
+    if (state === 'expired') {
+      terminalMessage = '没能连回来，请重新创建房间'
+      stopMedia()
+      status(terminalMessage)
+    }
+    if (state === 'reconnecting') {
+      approvalEpoch++
       approved = false; peerOnline = false; peerStatus(false)
       peer?.close(); peer = null
-      micStream?.getTracks().forEach(track => track.stop()); micStream = null
-      $('mute-expert').disabled = true
+      $('mute-expert').disabled = !micStream
       $('enable-mic-expert').classList.remove('hidden')
-      $('audio-status').textContent = '通话已断开，重新进入房间后可以再开'
+      $('audio-status').textContent = '网络断了，接通后会恢复通话'
       $('remote-audio').srcObject = null
-      if (!terminalMessage) status('和服务器的连接断了，请刷新页面')
+      showLive()
+      if (!terminalMessage) status('网络断了，正在重新连接…')
     }
   }, ownerToken, create)
   room = connection
@@ -533,7 +562,7 @@ watchGlassTone((context, width, height) => {
   const shown = source === $('freeze-image') ? {x: 0, y: 0, w: box.width, h: box.height} : containRect(sourceWidth, sourceHeight, box.width, box.height)
   const kx = width / innerWidth, ky = height / innerHeight
   context.drawImage(source, (box.left + shown.x) * kx, (box.top + shown.y) * ky, shown.w * kx, shown.h * ky)
-}, () => document.querySelectorAll('.viewer .glass, .status-bar'))
+}, () => document.querySelectorAll('.viewer .glass, .status-bar, .connection-notice'))
 
 const fullscreenButton = $('fullscreen-btn')
 if (!document.fullscreenEnabled) fullscreenButton.classList.add('hidden')

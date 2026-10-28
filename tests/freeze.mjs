@@ -154,7 +154,9 @@ try {
   await expert.mouse.down()
   await expert.mouse.move(overlayBox.x + 190, overlayBox.y + 220, {steps: 10})
   await expert.mouse.up()
-  await expert.getByText(/线条已画好/).waitFor({timeout: 5000})
+  // The helper immediately refreshes its frozen frame after a stroke, so its success text is transient.
+  // Wait for the actual fourth annotation and its geometry instead.
+  await phone.waitForFunction(() => window.__arScene.children.length === 4 && window.__arScene.children.at(-1)?.children[0]?.geometry?.type === 'TubeGeometry', {timeout: 5000})
   assert.ok(await phone.evaluate(() => {
     const stroke = window.__arScene.children.at(-1)
     const positions = stroke?.children[0]?.geometry?.attributes?.position?.array

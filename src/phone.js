@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import {connectRoom, createPeer} from './room.js'
+import {connectRoom, createPeer, connectionNotice} from './room.js'
 import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from './feature-anchor.js'
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {projectStrokeOnPlane} from './spatial-stroke.js'
@@ -38,7 +38,7 @@ const UNTEXTURED_TURN_DEGREES = 2.5
 const MAX_ANCHOR_JUMP_METERS = 0.12
 let arReady = false
 let arCompatible = true, arStartupTimer = null, arAttemptFailed = false
-let micPromise = null
+let micPromise = null, mediaEpoch = 0
 const markers = []
 const actions = []
 let worldPoints = new Map(), lastWorldPointsAt = 0
@@ -52,6 +52,27 @@ const sharedCanvas = document.createElement('canvas')
 const sharedContext = sharedCanvas.getContext('2d', {alpha: false})
 let lastSharedFrame = 0
 
+const notice = connectionNotice($('connection-notice'))
+function stopMedia() {
+  $('audio-status').textContent = '麦克风已关闭'
+  mediaEpoch++
+  pill('相机已关闭')
+  approved = false; helperReady = false; running = false; mode = null
+  peer?.close(); peer = null
+  micStream?.getTracks().forEach(track => track.stop())
+  stream?.getTracks().forEach(track => track.stop())
+  try { window.XR8?.stop?.() } catch {}
+  $('remote-audio').srcObject = null
+}
+function resetConnection() {
+  approved = false; helperReady = false
+  peer?.close(); peer = null
+  clearTimeout(pendingFreeze?.timeout); pendingFreeze = null; frozen = null
+  clearTimeout(annotationRecoveryTimer); annotationRecoveryTimer = null; pendingAnnotations = []
+  $('freeze-banner').classList.add('hidden')
+  $('join-request').classList.add('hidden')
+  $('remote-audio').srcObject = null
+}
 function status(message) { $('phone-status').textContent = message }
 function pill(message, active = false) {
   $('tracking-pill').textContent = message
@@ -62,10 +83,13 @@ function send(message) { room?.send(message) }
 async function acquireMicrophone() {
   if (micStream) return
   if (micPromise) return micPromise
+  const epoch = mediaEpoch
   $('audio-status').textContent = '正在打开麦克风…'
   micPromise = (async () => {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
+      const acquired = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
+      if (epoch !== mediaEpoch || terminalMessage) { acquired.getTracks().forEach(track => track.stop()); return }
+      micStream = acquired
       $('mute-phone').disabled = false
       $('retry-mic-phone').classList.add('hidden')
       $('audio-status').textContent = '麦克风已开启'
@@ -74,9 +98,10 @@ async function acquireMicrophone() {
         peer.offer().catch(error => { console.warn(error); status('语音没接上，请稍后再点“开启麦克风”') })
       }
     } catch {
+      if (epoch !== mediaEpoch) return
       $('retry-mic-phone').classList.remove('hidden')
       $('audio-status').textContent = '没能打开麦克风。请在浏览器里允许使用麦克风，再点“开启麦克风”'
-    } finally { micPromise = null }
+    } finally { if (epoch === mediaEpoch) micPromise = null }
   })()
   return micPromise
 }
@@ -151,7 +176,10 @@ room = connectRoom('phone', resumeCode, async msg => {
       updateApprovalButton()
       status('同意后，对方能看到你的相机画面，并和你通话')
     } else if (msg.type === 'approved') {
+      notice.recovered()
+      resetConnection()
       approved = true
+      peerOnline = true
       iceServers = msg.iceServers
       $('join-request').classList.add('hidden')
       status('已同意，正在接通画面和声音…')
@@ -159,11 +187,10 @@ room = connectRoom('phone', resumeCode, async msg => {
       helperReady = true
       startPeer()
     } else if (msg.type === 'peer-left') {
-      peerOnline = false; approved = false; helperReady = false
-      peer?.close(); peer = null
-      $('remote-audio').srcObject = null
-      $('join-request').classList.add('hidden')
-      status('对方已离开，对方重新打开链接后会自动接上')
+      peerOnline = false
+      resetConnection()
+      notice.wait(msg.reconnectUntil)
+      status('对方暂时断开了，正在等待重新连接')
     } else if (msg.type === 'signal') {
       await peer?.receive(msg.signal)
     } else if (msg.type === 'freeze-request') {
@@ -190,9 +217,12 @@ room = connectRoom('phone', resumeCode, async msg => {
       clearMarkers()
       status('标注已清除')
     } else if (msg.type === 'ended') {
-      status(friendlyServerText(msg.reason))
-      peer?.close(); peer = null
+      terminalMessage = friendlyServerText(msg.reason)
+      notice.clear()
+      stopMedia()
+      status(terminalMessage)
     } else if (msg.type === 'error') {
+      stopMedia()
       terminalMessage = msg.message === '房间不存在或邀请已过期'
         ? '这个链接已经失效了，请让对方重新发一个'
         : friendlyServerText(msg.message)
@@ -206,12 +236,12 @@ room = connectRoom('phone', resumeCode, async msg => {
       status(terminalMessage)
     }
   } catch (error) { { console.error(error); status('出了点问题，请刷新页面再试') } }
-}, state => {
-  if (state !== 'connected') {
-    approved = false; helperReady = false
-    peer?.close(); peer = null
-    $('remote-audio').srcObject = null
-    status(terminalMessage || '和服务器的连接断了，请刷新页面')
+}, (state, details) => {
+  notice.state(state, details)
+  if (state === 'reconnecting') { resetConnection(); status('网络断了，正在重新连接…') }
+  if (state === 'expired') {
+    terminalMessage = '没能连回来，请重新创建房间'
+    stopMedia(); status(terminalMessage)
   }
 }, resumeToken)
 
@@ -606,6 +636,7 @@ async function startAR() {
   $('start-ar').disabled = true
   status('正在打开相机…')
   await acquireMicrophone()
+  if (terminalMessage) return
   try {
     arAttemptFailed = false
     arStartupTimer = setTimeout(() => failARStart('相机打开太久没反应。请允许浏览器使用相机，关掉其他正在用相机的应用，再刷新重试'), 25000)
@@ -622,7 +653,7 @@ async function startAR() {
       {
         name: 'remote-guidance',
         onStart: () => {
-          if (arAttemptFailed) return
+          if (arAttemptFailed || terminalMessage) return
           const xrScene = window.XR8.Threejs.xrScene()
           scene = xrScene.scene; camera = xrScene.camera
           camera.position.set(0, 0, 0)
@@ -706,6 +737,7 @@ function drawSim() {
 
 async function startSim() {
   await acquireMicrophone()
+  if (terminalMessage) return
   mode = 'simulate'; running = true; tracking = 'NORMAL'
   $('mode-badge').textContent = '· 桌面模拟'
   $('startup').classList.add('hidden')
@@ -733,7 +765,7 @@ watchGlassTone((context, width, height) => {
   const shown = coverRect(sharedCanvas.width, sharedCanvas.height, box.width, box.height)
   const kx = width / innerWidth, ky = height / innerHeight
   context.drawImage(sharedCanvas, (box.left + shown.x) * kx, (box.top + shown.y) * ky, shown.w * kx, shown.h * ky)
-}, () => document.querySelectorAll('.phone-shell .glass'))
+}, () => document.querySelectorAll('.phone-shell .glass, .connection-notice'))
 
 const relayCanvas = document.createElement('canvas')
 const relayContext = relayCanvas.getContext('2d')
@@ -780,6 +812,7 @@ $('copy-link').onclick = async () => {
 $('clear-phone').onclick = () => { clearMarkers(); send({type: 'clear'}); status('标注已清除') }
 $('end-phone').onclick = () => {
   send({type: 'end-room'})
+  room.close()
   micStream?.getTracks().forEach(track => track.stop())
   stream?.getTracks().forEach(track => track.stop())
   peer?.close()

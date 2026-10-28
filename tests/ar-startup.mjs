@@ -48,7 +48,8 @@ try {
   await stalled.clock.install()
   await stalled.getByRole('button', {name: '打开相机'}).click()
   await stalled.getByText('麦克风已开启').waitFor()
-  await stalled.clock.fastForward(26_000)
+  // Run every timer tick so the live room heartbeat is not mistaken for a 26-second silence.
+  await stalled.clock.runFor(26_000)
   await stalled.getByText(/相机打开太久没反应/).waitFor()
   assert.equal(await stalled.getByRole('button', {name: '刷新后重试'}).isEnabled(), true)
   console.log('PASS: 不兼容设备明确提示，AR 引擎无响应时超时并提供重试')

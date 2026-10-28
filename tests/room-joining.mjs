@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
+import {createServer} from 'node:http'
 import {registerCookie} from './helpers/account.mjs'
 import {createRoomAttempts} from '../server/room-attempts.js'
+import {createRoomServer} from '../server/rooms.js'
 
 const origin = process.env.TEST_WS_URL || 'ws://127.0.0.1:5173'
 const {cookie} = await registerCookie(origin)
+let targetOrigin = origin
+let fixture, fixtureServer
 
 function connect(query, localAddress) {
-  const ws = new WebSocket(`${origin}/ws?${query}`, {localAddress, ...(query.includes('create=1') ? {headers: {Cookie: cookie}} : {})})
+  const ws = new WebSocket(`${targetOrigin}/ws?${query}`, {localAddress, ...(query.includes('create=1') ? {headers: {Cookie: cookie}} : {})})
   const queue = []
   const waiters = []
   ws.on('message', data => {
@@ -43,20 +47,29 @@ try {
   const error = await invalid.next()
   assert.equal(error.type, 'error')
   assert.match(error.message, /房间不存在|过期/)
-  // Use a separate loopback source so the real server's lock cannot affect other suites.
+  // A fresh instance of the production protocol prevents previous suite runs' locks leaking in.
+  fixture = createRoomServer({accounts: {userFor: token => token === cookie.split('=')[1] ? {username: 'test'} : null}, iceServers: () => []})
+  fixtureServer = createServer((req, res) => res.end())
+  fixtureServer.on('upgrade', fixture.upgrade)
+  await new Promise(resolve => fixtureServer.listen(0, '127.0.0.1', resolve))
+  targetOrigin = `ws://127.0.0.1:${fixtureServer.address().port}`
   const address = '127.0.0.2'
   async function attempt(query) {
     const client = connect(query, address)
     clients.push(client)
     return client.next()
   }
-  for (let i = 0; i < 9; i++) assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, '房间不存在或邀请已过期')
+  const expiredOwner = connect('role=expert&create=1'); clients.push(expiredOwner)
+  const expiredCode = (await expiredOwner.next()).room
+  fixture.rooms.get(expiredCode).expiresAt = Date.now() - 1
+  assert.equal((await attempt(`role=phone&room=${expiredCode}`)).message, '房间不存在或邀请已过期')
+  for (let i = 0; i < 8; i++) assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, '房间不存在或邀请已过期')
   const resetRoom = connect('role=expert&create=1'); clients.push(resetRoom)
   const resetCode = (await resetRoom.next()).room
   assert.equal((await attempt(`role=phone&room=${resetCode}`)).type, 'joined', 'Successful joining resets previous guesses')
   for (let i = 0; i < 9; i++) assert.equal((await attempt('role=expert&room=ZZZZZZ')).message, '房间不存在或邀请已过期')
   assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, '尝试次数太多，请稍后再试')
-  assert.equal((await attempt(`role=expert&room=${created.room}`)).message, '尝试次数太多，请稍后再试', 'Lock blocks valid codes too')
+  assert.equal((await attempt(`role=expert&room=${resetCode}`)).message, '尝试次数太多，请稍后再试', 'Lock blocks valid codes too')
   const unaffected = connect('role=expert&create=1', '127.0.0.3'); clients.push(unaffected)
   assert.equal((await unaffected.next()).type, 'joined', 'Other addresses remain unaffected')
 
@@ -75,4 +88,6 @@ try {
   console.log('PASS: 连续十次错误锁定、加入清零、按 IP 隔离、十分钟过期与定期清理')
 } finally {
   clients.forEach(client => client.ws.close())
+  fixture?.close()
+  if (fixtureServer) await new Promise(resolve => fixtureServer.close(resolve))
 }

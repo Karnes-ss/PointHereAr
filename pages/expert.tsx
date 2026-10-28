@@ -27,6 +27,7 @@ export default function ExpertPage() {
   const signOut = async () => { await logout(); location.href = '/' }
 
   return <>
+    <div id="connection-notice" className="connection-notice glass thick hidden" role="status" aria-live="polite" />
     <Head><title>查看与标注 · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
     <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a><span className="who"><span>{user?.username || '以访客身份加入'}</span>{user && <button type="button" className="nav-button" onClick={signOut}>退出登录</button>}</span></header>
     <main className="lobby">

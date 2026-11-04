@@ -62,9 +62,9 @@ const locked = await api('/api/login', {body: bob})
 assert.equal(locked.status, 429)
 
 // Both initiators require a session; both invited participants join without one.
-assert.deepEqual(await firstMessage('role=expert&create=1'), {type: 'error', message: '请先登录'})
+assert.deepEqual(await firstMessage('role=expert&create=1'), {type: 'error', code: 'LOGIN_REQUIRED', message: '请先登录'})
 assert.equal((await firstMessage('role=expert&create=1', registered.cookie)).type, 'joined')
-assert.deepEqual(await firstMessage('role=phone'), {type: 'error', message: '请先登录'})
+assert.deepEqual(await firstMessage('role=phone'), {type: 'error', code: 'LOGIN_REQUIRED', message: '请先登录'})
 const cameraRoom = await firstMessage('role=phone', registered.cookie)
 assert.equal(cameraRoom.type, 'joined')
 assert.equal((await firstMessage(`role=expert&room=${cameraRoom.room}`)).type, 'joined')

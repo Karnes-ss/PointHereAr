@@ -1,3 +1,4 @@
+import {MSG} from './protocol.js'
 export function connectRoom(role, room, onMessage, onState, token, create = false) {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   let ws, stopped = false, deadline = null, attempt = 0, windowMs = 5 * 60_000
@@ -39,7 +40,7 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
       lastSeen = Date.now()
       heartbeatTimer = setInterval(() => {
         if (Date.now() - lastSeen > 25_000) socket.close()
-        else if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type: 'ping'}))
+        else if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type: MSG.PING}))
       }, 10_000)
     }
     socket.onclose = () => {
@@ -53,9 +54,9 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
       let message
       try { message = JSON.parse(event.data) } catch { return }
       lastSeen = Date.now()
-      if (message.type === 'pong') return
+      if (message.type === MSG.PONG) return
       const recovering = deadline !== null
-      if (message.type === 'joined') {
+      if (message.type === MSG.JOINED) {
         if (deadline && Date.now() >= deadline) return expired()
         room = message.room; token = message.token; create = false
         windowMs = message.reconnectWindowMs || windowMs
@@ -63,9 +64,9 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
         clearTimeout(retryTimer); clearInterval(countdownTimer); countdownTimer = null
         onState(recovering ? 'reconnected' : 'connected')
       }
-      if (['ended', 'rejected', 'error'].includes(message.type)) close()
+      if ([MSG.ENDED, MSG.REJECTED, MSG.ERROR].includes(message.type)) close()
       Promise.resolve(onMessage(message)).catch(error => console.warn('Room message failed', error))
-      if (recovering && message.type === 'error') onState('expired')
+      if (recovering && message.type === MSG.ERROR) onState('expired')
     }
   }
   function offline() { ws?.close() }

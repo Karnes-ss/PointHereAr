@@ -1,3 +1,4 @@
+import {MSG, ERR, END} from './protocol.js'
 import * as THREE from 'three'
 import {connectRoom, createPeer, connectionNotice, mediaRetry} from './room.js'
 import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from './feature-anchor.js'
@@ -21,8 +22,13 @@ const resumeCode = requestedCode === null ? null
 const resumeToken = resumeCode && sessionStorage.getItem(`pointhere-room-${resumeCode}`)
 let code = ''
 // Server messages are short protocol notes; say them the way a person would
-const serverText = {'尝试次数太多，请稍后再试': '房间码试错太多次了，请等 10 分钟再加入', '请先登录': '登录后才能创建房间，请先去登录', '房间已过期': '房间已过期，请让对方重新发一个链接', '此房间的该角色已经在线': '这个房间已经有一部手机在共享画面了'}
-const friendlyServerText = message => serverText[message] || message
+const serverText = {
+  [ERR.TOO_MANY_ATTEMPTS]: '房间码试错太多次了，请等 10 分钟再加入',
+  [ERR.LOGIN_REQUIRED]: '登录后才能创建房间，请先去登录',
+  [END.ROOM_EXPIRED]: '房间已过期，请让对方重新发一个链接',
+  [ERR.ROLE_TAKEN]: '这个房间已经有一部手机在共享画面了',
+}
+const friendlyServerText = (code, message) => serverText[code] || message
 let roomCreator = 'phone'
 
 let room, peer, peerOnline = false, approved = false, helperReady = false, iceServers, stream, micStream, mode, running = false
@@ -57,7 +63,7 @@ const notice = connectionNotice($('connection-notice'))
 const retryMedia = mediaRetry($('retry-media-phone'), () => {
   if (!approved) return retryMedia.clear()
   status('正在重新连接画面和声音…')
-  send({type: 'media-retry'})
+  send({type: MSG.MEDIA_RETRY})
 }, () => status('画面和声音没接上，请点“重新连接”再试'))
 function stopMedia() {
   retryMedia.clear()
@@ -167,7 +173,7 @@ document.addEventListener('pointerdown', () => {
 
 room = connectRoom('phone', resumeCode, async msg => {
   try {
-    if (msg.type === 'joined') {
+    if (msg.type === MSG.JOINED) {
       code = msg.room
       roomCreator = msg.createdBy === 'expert' ? 'expert' : 'phone'
       sessionStorage.setItem(`pointhere-room-${code}`, msg.token)
@@ -177,7 +183,7 @@ room = connectRoom('phone', resumeCode, async msg => {
       $('copy-link').disabled = roomCreator === 'expert'
       if (roomCreator === 'expert' && !simulationEnabled) $('startup').classList.add('hidden')
       status(roomCreator === 'expert' ? '已加入房间，请确认是否共享画面' : '房间已创建，把链接发给要帮你看画面的人')
-    } else if (msg.type === 'join-request') {
+    } else if (msg.type === MSG.JOIN_REQUEST) {
       peerOnline = true
       $('join-request-text').textContent = `${roomCreator === 'expert' ? msg.name || '对方' : '对方'}想看你的画面，允许吗？`
       $('join-request').classList.remove('hidden')
@@ -185,7 +191,7 @@ room = connectRoom('phone', resumeCode, async msg => {
       $('camera-off').classList.toggle('hidden', running)
       updateApprovalButton()
       status('同意后，对方能看到你的相机画面，并和你通话')
-    } else if (msg.type === 'approved') {
+    } else if (msg.type === MSG.APPROVED) {
       notice.recovered()
       resetConnection()
       approved = true
@@ -194,26 +200,26 @@ room = connectRoom('phone', resumeCode, async msg => {
       $('join-request').classList.add('hidden')
       $('camera-off').classList.add('hidden')
       status('已同意，正在接通画面和声音…')
-    } else if (msg.type === 'media-ready') {
+    } else if (msg.type === MSG.MEDIA_READY) {
       mediaId = msg.mediaId
       peer?.close(); peer = null
       retryMedia.begin()
       helperReady = true
       startPeer()
-    } else if (msg.type === 'peer-left') {
+    } else if (msg.type === MSG.PEER_LEFT) {
       peerOnline = false
       resetConnection()
       notice.wait(msg.reconnectUntil)
       status('对方暂时断开了，正在等待重新连接')
-    } else if (msg.type === 'signal') {
+    } else if (msg.type === MSG.SIGNAL) {
       if (msg.mediaId !== mediaId) return
       await peer?.receive(msg.signal)
-    } else if (msg.type === 'freeze-request') {
-      if (!running) return send({type: 'freeze-result', id: msg.id, ok: false, reason: '相机还没打开'})
+    } else if (msg.type === MSG.FREEZE_REQUEST) {
+      if (!running) return send({type: MSG.FREEZE_RESULT, id: msg.id, ok: false, reason: '相机还没打开'})
       // A hidden page stops drawing frames, so waiting would only time out; tell both sides why right away
       if (document.hidden) {
         status('刚才对方想暂停画面，但这个页面不在前台。请保持这个页面打开')
-        return send({type: 'freeze-result', id: msg.id, ok: false, reason: '对方手机切到了别的应用或锁屏了，请对方回到页面'})
+        return send({type: MSG.FREEZE_RESULT, id: msg.id, ok: false, reason: '对方手机切到了别的应用或锁屏了，请对方回到页面'})
       }
       if (pendingFreeze) clearTimeout(pendingFreeze.timeout)
       const request = {id: msg.id}
@@ -223,30 +229,30 @@ room = connectRoom('phone', resumeCode, async msg => {
         $('freeze-banner').classList.add('hidden')
         const reason = '没拿到相机画面，请重新打开相机再试'
         status(reason)
-        send({type: 'freeze-result', id: request.id, ok: false, reason})
+        send({type: MSG.FREEZE_RESULT, id: request.id, ok: false, reason})
       }, FREEZE_WAIT_MS)
       pendingFreeze = request
       $('freeze-banner').classList.remove('hidden')
       $('freeze-banner').textContent = '对方正在标注，请先别动手机'
       status('正在截取画面，请先别动手机')
-    } else if (msg.type === 'annotate' || msg.type === 'draw-stroke') {
+    } else if (msg.type === MSG.ANNOTATE || msg.type === MSG.DRAW_STROKE) {
       handleAnnotation(msg)
-    } else if (msg.type === 'undo') {
+    } else if (msg.type === MSG.UNDO) {
       undo()
-    } else if (msg.type === 'clear') {
+    } else if (msg.type === MSG.CLEAR) {
       clearMarkers()
       status('标注已清除')
-    } else if (msg.type === 'ended') {
-      terminalMessage = friendlyServerText(msg.reason)
+    } else if (msg.type === MSG.ENDED) {
+      terminalMessage = friendlyServerText(msg.code, msg.reason)
       notice.clear()
       stopMedia()
       status(terminalMessage)
-    } else if (msg.type === 'error') {
+    } else if (msg.type === MSG.ERROR) {
       stopMedia()
-      terminalMessage = msg.message === '房间不存在或邀请已过期'
+      terminalMessage = msg.code === ERR.ROOM_NOT_FOUND
         ? '这个链接已经失效了，请让对方重新发一个'
-        : friendlyServerText(msg.message)
-      if (msg.message === '房间不存在或邀请已过期') {
+        : friendlyServerText(msg.code, msg.message)
+      if (msg.code === ERR.ROOM_NOT_FOUND) {
         $('room-code').textContent = '已失效'
         $('start-ar').disabled = true
         $('start-ar').textContent = '邀请已失效'
@@ -255,7 +261,7 @@ room = connectRoom('phone', resumeCode, async msg => {
       }
       status(terminalMessage)
     }
-  } catch (error) { { console.error(error); status('出了点问题，请刷新页面再试') } }
+  } catch (error) { console.error(error); status('出了点问题，请刷新页面再试') }
 }, (state, details) => {
   notice.state(state, details)
   if (state === 'reconnecting') { resetConnection(); status('网络断了，正在重新连接…') }
@@ -274,7 +280,7 @@ function startPeer(allowVoiceOnly = false) {
   clearTimeout(voiceOnlyTimer); voiceOnlyTimer = null
   if (!stream && !micStream) return status('网络不太好，画面会卡一些，但对方仍可以标注')
   const id = mediaId
-  peer = createPeer(signal => send({type: 'signal', signal, mediaId: id}), playRemoteAudio, state => {
+  peer = createPeer(signal => send({type: MSG.SIGNAL, signal, mediaId: id}), playRemoteAudio, state => {
     retryMedia.connection(state)
     if (state === 'connected') status(pendingFreeze ? '画面和声音已接通，对方正在标注，请先别动手机' : '对方已看到你的画面，可以开始标注了')
 
@@ -337,7 +343,7 @@ function captureFreeze() {
     const projected = marker.object.position.clone().project(camera)
     return {id: marker.id, x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, z: projected.z}
   }).filter(arrow => arrow.x >= 0 && arrow.x <= 1 && arrow.y >= 0 && arrow.y <= 1 && (arrow.z === undefined || (arrow.z >= -1 && arrow.z <= 1)))
-  send({type: 'frozen-frame', id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: mode !== 'ar' || tracking === 'NORMAL'})
+  send({type: MSG.FROZEN_FRAME, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: mode !== 'ar' || tracking === 'NORMAL'})
   $('freeze-banner').textContent = '对方正在标注，请先别动手机'
   status('已把画面发给对方，请先别动手机')
 }
@@ -350,7 +356,7 @@ function movedSinceFreeze() {
 }
 
 function failAnnotation(msg, reason) {
-  send({type: 'annotation-result', ok: false, reason, id: msg.id})
+  send({type: MSG.ANNOTATION_RESULT, ok: false, reason, id: msg.id})
   status(reason)
 }
 
@@ -371,11 +377,11 @@ function handleAnnotation(msg) {
     if (!annotationRecoveryTimer) {
       annotationRecoveryTimer = setTimeout(() => flushPendingAnnotations(false), ANNOTATION_RECOVERY_MS)
       status('画面晃了一下，稳定后会自动放上标注')
-      send({type: 'status', message: '对方手机晃了一下，稳定后会自动放上标注'})
+      send({type: MSG.STATUS, message: '对方手机晃了一下，稳定后会自动放上标注'})
     }
     return
   }
-  if (msg.type === 'annotate') annotate(msg)
+  if (msg.type === MSG.ANNOTATE) annotate(msg)
   else drawStroke(msg)
 }
 
@@ -505,7 +511,7 @@ function annotate(msg) {
   $('freeze-banner').classList.add('hidden')
   const anchored = mode === 'ar' ? !!markers.find(marker => marker.id === markerId)?.anchor : null
   status(anchored === false ? '箭头已放好，但这里能参照的细节较少，手机移动后可能会偏' : '箭头已放好，慢慢移动手机看看它是否还在原处')
-  send({type: 'annotation-result', ok: true, count: markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
+  send({type: MSG.ANNOTATION_RESULT, ok: true, count: markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
 }
 
 function drawStroke(msg) {
@@ -542,12 +548,12 @@ function drawStroke(msg) {
   $('freeze-banner').classList.add('hidden')
   const anchored = mode === 'ar' ? !!markers.find(marker => marker.id === markerId)?.anchor : null
   status(`线条已画好${anchored === false ? '，但这里能参照的细节较少，手机移动后可能会偏' : ''}`)
-  send({type: 'annotation-result', ok: true, count: markers.length, id: msg.id, kind: 'stroke', kept, total: points.length, anchored})
+  send({type: MSG.ANNOTATION_RESULT, ok: true, count: markers.length, id: msg.id, kind: 'stroke', kept, total: points.length, anchored})
 }
 
 function undo() {
   const action = actions.pop()
-  if (!action) return send({type: 'annotation-result', ok: false, reason: '没有可以撤销的了', kind: 'undo'})
+  if (!action) return send({type: MSG.ANNOTATION_RESULT, ok: false, reason: '没有可以撤销的了', kind: 'undo'})
   const index = markers.findIndex(marker => marker.id === action.markerId)
   const marker = markers[index]
   if (action.type === 'add' && marker) {
@@ -563,7 +569,7 @@ function undo() {
     }
   }
   status('已撤销上一步')
-  send({type: 'annotation-result', ok: true, kind: 'undo', count: markers.length})
+  send({type: MSG.ANNOTATION_RESULT, ok: true, kind: 'undo', count: markers.length})
 }
 
 function disposeMarker(marker) {
@@ -824,7 +830,7 @@ setInterval(() => {
   relayCanvas.height = Math.round(height * scale)
   try {
     relayContext.drawImage(source, 0, 0, relayCanvas.width, relayCanvas.height)
-    send({type: 'fallback-frame', image: relayCanvas.toDataURL('image/jpeg', 0.48)})
+    send({type: MSG.FALLBACK_FRAME, image: relayCanvas.toDataURL('image/jpeg', 0.48)})
   } catch (error) { console.warn('Relay preview unavailable', error) }
 }, 900)
 
@@ -835,9 +841,9 @@ $('approve-join').onclick = () => {
   if (!running && !simulationEnabled && !arReady) return
   $('join-request').classList.add('hidden')
   if (!running && !simulationEnabled) startAR()
-  send({type: 'approve'})
+  send({type: MSG.APPROVE})
 }
-$('reject-join').onclick = () => { $('join-request').classList.add('hidden'); send({type: 'reject'}); status('已拒绝，对方看不到你的画面') }
+$('reject-join').onclick = () => { $('join-request').classList.add('hidden'); send({type: MSG.REJECT}); status('已拒绝，对方看不到你的画面') }
 $('retry-mic-phone').onclick = acquireMicrophone
 $('mute-phone').onclick = () => {
   const track = micStream?.getAudioTracks()[0]
@@ -853,10 +859,10 @@ $('copy-link').onclick = async () => {
   try { await navigator.clipboard.writeText(link); status('链接已复制，发给要帮你看画面的人') }
   catch { status(`没能自动复制，请把这个链接发给对方：${link}`) }
 }
-$('clear-phone').onclick = () => { clearMarkers(); send({type: 'clear'}); status('标注已清除') }
+$('clear-phone').onclick = () => { clearMarkers(); send({type: MSG.CLEAR}); status('标注已清除') }
 $('end-phone').onclick = () => {
   retryMedia.clear()
-  send({type: 'end-room'})
+  send({type: MSG.END_ROOM})
   room.close()
   micStream?.getTracks().forEach(track => track.stop())
   stream?.getTracks().forEach(track => track.stop())

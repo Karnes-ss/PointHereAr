@@ -1,3 +1,4 @@
+import {MSG, ERR, END} from './protocol.js'
 import {connectRoom, createPeer, connectionNotice, mediaRetry} from './room.js'
 import {sampleFrame, alignFrames, shiftPoint} from './frame-alignment.js'
 import {invitationLink} from './share-link.js'
@@ -61,8 +62,15 @@ const notice = connectionNotice($('connection-notice'))
 const retryMedia = mediaRetry($('retry-media-expert'), restartMedia, () => status('画面和声音没接上，请点“重新连接”再试'))
 function status(message) { $('expert-status').textContent = message }
 // Server messages are short protocol notes; say them the way a person would
-const serverText = {'尝试次数太多，请稍后再试': '房间码试错太多次了，请等 10 分钟再加入', '请先登录': '请先登录，再创建房间', '求助者已结束会话': '对方已结束共享', '房间已过期': '房间已过期，请创建新房间', '该邀请只能由创建者继续使用': '这个房间是在别的设备上创建的，请重新创建房间', '此房间的该角色已经在线': '这个房间已经有人在看画面了'}
-const friendlyServerText = message => serverText[message] || message
+const serverText = {
+  [ERR.TOO_MANY_ATTEMPTS]: '房间码试错太多次了，请等 10 分钟再加入',
+  [ERR.LOGIN_REQUIRED]: '请先登录，再创建房间',
+  [END.PHONE_ENDED]: '对方已结束共享',
+  [END.ROOM_EXPIRED]: '房间已过期，请创建新房间',
+  [ERR.OWNER_ONLY]: '这个房间是在别的设备上创建的，请重新创建房间',
+  [ERR.ROLE_TAKEN]: '这个房间已经有人在看画面了',
+}
+const friendlyServerText = (code, message) => serverText[code] || message
 function lobby(title, sub) { $('lobby-title').textContent = title; $('lobby-sub').textContent = sub }
 // Before the other side allows sharing this is an ordinary page; once they do, the viewer takes the whole window
 function peerStatus(online) {
@@ -136,7 +144,7 @@ function newPeer() {
   retryMedia.begin()
   rtcConnected = false
   const id = mediaId = crypto.randomUUID()
-  peer = createPeer(signal => send({type: 'signal', signal, mediaId: id}), (stream, track) => {
+  peer = createPeer(signal => send({type: MSG.SIGNAL, signal, mediaId: id}), (stream, track) => {
     if (track.kind === 'audio') {
       const audio = $('remote-audio')
       audio.srcObject = stream || new MediaStream([track])
@@ -175,7 +183,7 @@ async function restartMedia() {
   $('remote-audio').srcObject = null
   showLive()
   newPeer()
-  send({type: 'media-ready', mediaId})
+  send({type: MSG.MEDIA_READY, mediaId})
 }
 
 // Countdown on the invite card, from the time left the server reported (not its clock, which may differ)
@@ -254,7 +262,7 @@ function join(raw, create = false) {
   const connection = connectRoom('expert', code, async msg => {
     if (room !== connection) return
     try {
-      if (msg.type === 'joined') {
+      if (msg.type === MSG.JOINED) {
         if (msg.token) sessionStorage.setItem(`pointhere-expert-${msg.room}`, msg.token)
         if (msg.createdBy === 'expert') {
           history.replaceState(null, '', `/expert.html?room=${msg.room}&own=1`)
@@ -274,13 +282,13 @@ function join(raw, create = false) {
           lobby(`加入房间 ${msg.room || roomCode}`, '已进入房间，等待对方在手机上点“允许共享”。')
           status('已进入房间，等待对方允许共享')
         }
-      } else if (msg.type === 'invitation') {
+      } else if (msg.type === MSG.INVITATION) {
         lobby(`${msg.name || '对方'}邀请你帮忙看看`, '已进入房间，等待对方允许共享画面。')
-      } else if (msg.type === 'peer-arrived') {
+      } else if (msg.type === MSG.PEER_ARRIVED) {
         $('peer-status').textContent = '对方已打开链接'
         $('invite-steps').dataset.step = '3'
         status('对方已打开链接，等对方在手机上点“允许共享”')
-      } else if (msg.type === 'approved') {
+      } else if (msg.type === MSG.APPROVED) {
         stopExpiry()
         notice.recovered()
         const approval = ++approvalEpoch
@@ -291,15 +299,15 @@ function join(raw, create = false) {
         await acquireMicrophone()
         if (!approved || approval !== approvalEpoch) return
         newPeer()
-        send({type: 'media-ready', mediaId})
-      } else if (msg.type === 'media-retry') {
+        send({type: MSG.MEDIA_READY, mediaId})
+      } else if (msg.type === MSG.MEDIA_RETRY) {
         await restartMedia()
-      } else if (msg.type === 'rejected') {
+      } else if (msg.type === MSG.REJECTED) {
         terminalMessage = '对方没有同意共享画面'
         stopMedia()
         status(terminalMessage)
         approved = false; peerStatus(false)
-      } else if (msg.type === 'peer-left') {
+      } else if (msg.type === MSG.PEER_LEFT) {
         retryMedia.clear()
         approvalEpoch++
         peerOnline = false; approved = false; rtcConnected = false; peerStatus(false); peer?.close(); peer = null
@@ -309,17 +317,17 @@ function join(raw, create = false) {
         showLive()
         notice.wait(msg.reconnectUntil)
         status('对方暂时断开了，正在等待重新连接')
-      } else if (msg.type === 'signal') {
+      } else if (msg.type === MSG.SIGNAL) {
         if (!approved || msg.mediaId !== mediaId) return
         if (!peer) return
         await peer.receive(msg.signal)
-      } else if (msg.type === 'ended') {
+      } else if (msg.type === MSG.ENDED) {
         approved = false; peerOnline = false; peerStatus(false)
         stopMedia()
         notice.clear()
-        terminalMessage = friendlyServerText(msg.reason)
+        terminalMessage = friendlyServerText(msg.code, msg.reason)
         status(terminalMessage)
-      } else if (msg.type === 'frozen-frame') {
+      } else if (msg.type === MSG.FROZEN_FRAME) {
         if (!freezeWanted || msg.id !== requestedFreezeId) return
         freezeWanted = false; requestedFreezeId = null
         $('freeze-btn').disabled = false
@@ -366,11 +374,11 @@ function join(raw, create = false) {
           }
         }
         previewFrame = null
-      } else if (msg.type === 'freeze-result') {
+      } else if (msg.type === MSG.FREEZE_RESULT) {
         if (msg.id !== requestedFreezeId) return
         showLive()
         status(msg.reason)
-      } else if (msg.type === 'fallback-frame') {
+      } else if (msg.type === MSG.FALLBACK_FRAME) {
         if (rtcConnected) return
         $('relay-frame').src = msg.image
         $('empty-state').classList.add('hidden')
@@ -379,7 +387,7 @@ function join(raw, create = false) {
           $('live-video').classList.add('hidden')
           $('relay-frame').classList.remove('hidden')
         }
-      } else if (msg.type === 'annotation-result') {
+      } else if (msg.type === MSG.ANNOTATION_RESULT) {
         queuedGesture = null
         drawOverlay()
         if (msg.ok && msg.kind === 'undo') status(`已撤销，画面上还有 ${msg.count} 个标注`)
@@ -388,13 +396,13 @@ function join(raw, create = false) {
         else status(msg.ok ? `已放好，画面上共有 ${msg.count} 个标注。${msg.anchored === false ? '这里能参照的细节较少，手机移动后可能会偏。' : '请对方移动手机，看看箭头是否还在原处。'}` : msg.reason)
         if (msg.ok && msg.kind === 'stroke' && frozen) requestFrozenFrame()
         else if (msg.ok) showLive()
-      } else if (msg.type === 'status') status(msg.message)
-      else if (msg.type === 'clear') { showLive(); status('对方已清除所有标注') }
-      else if (msg.type === 'error') {
-        if (msg.message === '请先登录') return location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
+      } else if (msg.type === MSG.STATUS) status(msg.message)
+      else if (msg.type === MSG.CLEAR) { showLive(); status('对方已清除所有标注') }
+      else if (msg.type === MSG.ERROR) {
+        if (msg.code === ERR.LOGIN_REQUIRED) return location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
         stopMedia()
-        terminalMessage = friendlyServerText(msg.message)
-        if (msg.message === '房间不存在或邀请已过期') {
+        terminalMessage = friendlyServerText(msg.code, msg.message)
+        if (msg.code === ERR.ROOM_NOT_FOUND) {
           $('peer-status').textContent = '房间已失效'
           $('invite-info').classList.add('hidden')
           lobby('房间已失效', '邀请超过 15 分钟没人加入，或房间已经关闭。请创建新房间。')
@@ -404,7 +412,7 @@ function join(raw, create = false) {
         }
         status(terminalMessage)
       }
-    } catch (error) { { console.error(error); status('出了点问题，请刷新页面再试') } }
+    } catch (error) { console.error(error); status('出了点问题，请刷新页面再试') }
   }, (state, details) => {
     if (room !== connection) return
     notice.state(state, details)
@@ -480,7 +488,7 @@ function requestFrozenFrame() {
   requestedFreezeId = id
   $('freeze-btn').disabled = true
   if (frozen) $('freeze-sync').classList.remove('hidden')
-  send({type: 'freeze-request', id, kind: 'spatial'})
+  send({type: MSG.FREEZE_REQUEST, id, kind: 'spatial'})
 }
 
 function syncOverlay() {
@@ -579,13 +587,13 @@ overlay.onpointermove = event => {
 function submitGesture(completed, id) {
   if (!id) return
   if (completed.type === 'arrow') {
-    send({type: 'annotate', id, markerId: completed.markerId, x: completed.x, y: completed.y})
+    send({type: MSG.ANNOTATE, id, markerId: completed.markerId, x: completed.x, y: completed.y})
     status(completed.markerId ? '正在挪动箭头…' : '正在放箭头…')
   } else {
     const step = Math.ceil(completed.points.length / 120)
     const points = completed.points.filter((_, index) => index % step === 0)
     if (points.at(-1) !== completed.points.at(-1)) points.push(completed.points.at(-1))
-    send({type: 'draw-stroke', id, points})
+    send({type: MSG.DRAW_STROKE, id, points})
     status('正在把线贴到实物上…')
   }
 }
@@ -689,7 +697,7 @@ $('mute-expert').onclick = () => {
   $('mute-expert').textContent = track.enabled ? '静音' : '取消静音'
   $('audio-status').textContent = track.enabled ? '麦克风已开启' : '你已静音'
 }
-$('undo-expert').onclick = () => { send({type: 'undo'}); showLive(); status('正在撤销…') }
+$('undo-expert').onclick = () => { send({type: MSG.UNDO}); showLive(); status('正在撤销…') }
 
 $('join-btn').onclick = () => { if (join($('room-input').value)) acquireMicrophone() }
 $('create-room').onclick = () => { join('', true); acquireMicrophone() }
@@ -714,7 +722,7 @@ $('freeze-btn').onclick = () => {
   status(previewReady ? '画面已暂停，正在获取清晰画面…' : '正在获取现场画面…')
 }
 $('live-btn').onclick = () => { showLive(); status('已返回实时画面') }
-$('clear-expert').onclick = () => { send({type: 'clear'}); showLive(); status('正在清除所有标注…') }
+$('clear-expert').onclick = () => { send({type: MSG.CLEAR}); showLive(); status('正在清除所有标注…') }
 
 // The picture on screen right now: the frozen frame, the WebRTC video or the low-rate relay frame
 function visibleSource() {

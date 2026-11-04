@@ -60,6 +60,8 @@ WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN �
 
 ## 验证与文档
 
-先启动 `npm run dev`，再执行 [package.json](./package.json) 中全部 `test:*` 脚本，并运行 `npx tsc --noEmit -p .`。各任务与测试文件的对应关系见[开发任务](./docs/开发任务.md)。浏览器测试使用本机 Microsoft Edge；生产构建另用 `npm run build` 检查。
+运行 `npm test` 即可启动独立测试服务、依次执行全部 `test:*` 脚本，并在退出时清理服务和临时数据库；无需手动启动服务。类型检查使用 `npx tsc --noEmit -p .`。各任务与测试文件的对应关系见[开发任务](./docs/开发任务.md)。
+
+浏览器测试默认使用 Playwright Chromium（首次运行 `npx playwright install chromium`）；可用环境变量 `PW_EXECUTABLE` 指定本机浏览器，例如 PowerShell 中设置 `$env:PW_EXECUTABLE='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'`。运行 `npm run build` 后，`npm test -- --prod` 用生产模式验证；`npm test -- --only=anchors,rooms` 只运行指定测试（名称不带 `test:`）。CI 在 Linux / Node 24 上执行类型检查、构建及全部生产模式测试。
 
 需求基线、交互规则和技术设计分别见[需求文档](./docs/需求文档.md)、[功能文档](./docs/功能文档.md)和[技术架构](./docs/技术框架.md)（含架构图和数据流）；前后端接口见[接口文档](./docs/接口文档.md)；市场观察见[需求调研](./docs/需求调研.md)。8th Wall 的 SLAM 仍是[单独授权的闭源二进制](https://8thwall.org/docs/open-source)。

@@ -5,7 +5,7 @@ import {registerCookie} from './helpers/account.mjs'
 import {createRoomAttempts} from '../server/room-attempts.js'
 import {createRoomServer} from '../server/rooms.js'
 
-const origin = process.env.TEST_WS_URL || 'ws://127.0.0.1:5173'
+const origin = (process.env.BASE_URL || 'http://127.0.0.1:5173').replace(/^http/, 'ws')
 const {cookie} = await registerCookie(origin)
 let targetOrigin = origin
 let fixture, fixtureServer

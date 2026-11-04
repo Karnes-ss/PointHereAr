@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
-import {chromium} from 'playwright'
+import {launchBrowser} from './helpers/browser.mjs'
 import {createAccounts} from '../server/accounts.js'
 import {testUser} from './helpers/account.mjs'
 
@@ -13,9 +13,8 @@ const database = createAccounts(process.env.DATABASE_FILE || fileURLToPath(new U
 try { await database.createAdmin(administrator.username, administrator.password) }
 finally { database.close() }
 
-const browser = await chromium.launch({
+const browser = await launchBrowser({
   headless: true,
-  executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 })
 const adminContext = await browser.newContext({viewport: {width: 1280, height: 900}})

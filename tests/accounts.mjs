@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {WebSocket} from 'ws'
-import {chromium} from 'playwright'
+import {launchBrowser} from './helpers/browser.mjs'
 import {testUser} from './helpers/account.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
@@ -72,7 +72,7 @@ const viewerRoom = await firstMessage('role=expert&create=1', registered.cookie)
 assert.equal((await firstMessage(`role=phone&room=${viewerRoom.room}`)).type, 'joined')
 
 // Pages: an unsigned helper is sent to sign in and comes back to the room it asked for
-const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
+const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
 try {
   const context = await browser.newContext({permissions: ['camera', 'microphone']})
   const page = await context.newPage()

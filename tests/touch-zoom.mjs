@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
-import {chromium} from 'playwright'
+import {launchBrowser} from './helpers/browser.mjs'
 import {registerCookie} from './helpers/account.mjs'
 import {roomSocket} from './helpers/socket.mjs'
 
@@ -9,9 +9,8 @@ const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const {cookie} = await registerCookie(baseUrl)
 const phone = roomSocket(baseUrl.replace(/^http/, 'ws'), 'role=phone', cookie)
 const joined = await phone.take('joined')
-const browser = await chromium.launch({
+const browser = await launchBrowser({
   headless: true,
-  executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 })
 const context = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true, permissions: ['microphone']})

@@ -1,8 +1,8 @@
-import {chromium} from 'playwright'
+import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
-const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
+const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
 const context = await browser.newContext({permissions: ['camera', 'microphone']})
 const helper = await signInContext(context, baseUrl)
 const phone = await context.newPage()

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright'
+import {launchBrowser} from './helpers/browser.mjs'
 import {dropHeight, DROP_MS} from '../src/drop.js'
 import {signInContext} from './helpers/account.mjs'
 
@@ -14,7 +14,7 @@ assert.equal(dropHeight(DROP_MS), 0)
 assert.equal(dropHeight(DROP_MS * 5), 0)
 for (let ms = 0; ms < DROP_MS * 0.4; ms += 20) assert.ok(dropHeight(ms + 20) <= dropHeight(ms), 'the fall only goes down')
 
-const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
+const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
 try {
   // Invite countdown, the last two minutes, and the expired card (fake clock)
   const clockContext = await browser.newContext()
@@ -43,6 +43,10 @@ try {
   const code = (await expert.locator('#invite-code').textContent()).trim()
 
   const phoneContext = await browser.newContext({permissions: ['camera', 'microphone']})
+  // Desktop simulation must not depend on a real AR CDN download completing.
+  await phoneContext.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({
+    status: 200, contentType: 'text/javascript', body: 'window.XR8 = {}',
+  }))
   const phone = await phoneContext.newPage()
   await phone.goto(`${baseUrl}/phone.html?room=${code}&simulate=1`)
   await phone.locator('#join-request:not(.hidden)').waitFor({timeout: 10000})

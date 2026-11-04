@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright'
+import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
-const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'})
+const browser = await launchBrowser({headless: true})
 const context = await browser.newContext()
 await signInContext(context, baseUrl)
 const phone = await context.newPage()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
-import {chromium} from 'playwright'
+import {launchBrowser} from './helpers/browser.mjs'
 import {createRoomServer} from '../server/rooms.js'
 import {roomSocket} from './helpers/socket.mjs'
 import {signInContext} from './helpers/account.mjs'
@@ -71,7 +71,7 @@ try {
   await new Promise(resolve => server.close(resolve))
 }
 
-const browser = await chromium.launch({headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
+const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
 try {
   const phoneContext = await browser.newContext({permissions: ['camera', 'microphone']})
   const expertContext = await browser.newContext({permissions: ['camera', 'microphone']})

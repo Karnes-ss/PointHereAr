@@ -19,6 +19,16 @@ try {
   // Invite countdown, the last two minutes, and the expired card (fake clock)
   const clockContext = await browser.newContext()
   await signInContext(clockContext, baseUrl)
+  // Fast-forward also skips the heartbeat deadline. Keep this countdown-only
+  // socket open so recovery cannot overwrite the expired card between checks.
+  // Real socket closure and recovery are covered separately in reconnect.mjs.
+  await clockContext.addInitScript(() => {
+    const close = WebSocket.prototype.close
+    WebSocket.prototype.close = function (...args) {
+      if (new URL(this.url).pathname === '/ws') return
+      return close.apply(this, args)
+    }
+  })
   const clockPage = await clockContext.newPage()
   await clockPage.clock.install()
   await clockPage.goto(`${baseUrl}/expert.html?create=1`)
@@ -28,8 +38,7 @@ try {
   assert.equal(await clockPage.locator('#invite-expiry').evaluate(element => element.classList.contains('soon')), true)
   assert.match(await clockPage.locator('#invite-expiry').textContent(), /^还有 [01]:\d\d 失效。$/)
   await clockPage.clock.fastForward('02:00')
-  // Checked in one step: jumping the fake clock also trips the connection heartbeat, which later rejoins the still-valid room
-  // (read at once: the page's own polling timers are faked too)
+  // Read together because the page's own polling timers use the fake clock too.
   const expired = await clockPage.evaluate(() => ({title: document.querySelector('#lobby-title').textContent, hidden: document.querySelector('#invite-info').classList.contains('hidden'), button: document.querySelector('#create-room').textContent}))
   assert.deepEqual(expired, {title: '邀请已过期', hidden: true, button: '重新创建房间'})
   await clockContext.close()

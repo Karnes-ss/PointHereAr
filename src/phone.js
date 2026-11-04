@@ -65,35 +65,34 @@ shared.room = connectRoom('phone', shared.resumeCode, async msg => {
       shared.showJoinRequest(msg)
     } else if (msg.type === MSG.APPROVED) {
       shared.notice.recovered()
-      shared.resetConnection()
-      shared.approved = true
-      shared.peerOnline = true
-      shared.iceServers = msg.iceServers
-      shared.$('join-request').classList.add('hidden')
+      shared.approveViewer(msg)
+      shared.finishJoinRequest(msg.participantId)
       shared.$('camera-off').classList.add('hidden')
       shared.status('已同意，正在接通画面和声音…')
     } else if (msg.type === MSG.MEDIA_READY) {
-      shared.connection.mediaId = msg.mediaId
-      shared.connection.peer?.close(); shared.connection.peer = null
-      shared.retryMedia.begin()
-      shared.connection.helperReady = true
-      shared.startPeer()
+      shared.readyViewer(msg)
     } else if (msg.type === MSG.PEER_LEFT) {
-      shared.peerOnline = false
-      shared.resetConnection()
-      shared.notice.wait(msg.reconnectUntil)
-      shared.status('对方暂时断开了，正在等待重新连接')
+      shared.resetConnection(msg.from)
+      shared.finishJoinRequest(msg.from)
+      if (!shared.approved) shared.notice.wait(msg.reconnectUntil)
+      shared.status('有人暂时断开了，正在等待重新连接')
     } else if (msg.type === MSG.SIGNAL) {
-      if (msg.mediaId !== shared.connection.mediaId) return
-      await shared.connection.peer?.receive(msg.signal)
+      await shared.receiveSignal(msg)
+    } else if (msg.type === MSG.PARTICIPANTS) {
+      shared.updateParticipants(msg.participants)
+    } else if (msg.type === MSG.ANNOTATION_LOCK) {
+      shared.updateLock(msg)
+    } else if (msg.type === MSG.RELEASE_ANNOTATION) {
+      shared.discardFreeze(msg.from)
     } else if (msg.type === MSG.FREEZE_REQUEST) {
       shared.requestFreeze(msg)
     } else if (msg.type === MSG.ANNOTATE || msg.type === MSG.DRAW_STROKE) {
       shared.handleAnnotation(msg)
     } else if (msg.type === MSG.UNDO) {
-      shared.undo()
+      shared.undo(msg.from)
     } else if (msg.type === MSG.CLEAR) {
       shared.clearMarkers()
+      shared.send({type: MSG.CLEAR})
       shared.status('标注已清除')
     } else if (msg.type === MSG.ENDED) {
       shared.terminalMessage = shared.friendlyServerText(msg.code, msg.reason)
@@ -122,7 +121,7 @@ shared.room = connectRoom('phone', shared.resumeCode, async msg => {
     shared.terminalMessage = '没能连回来，请重新创建房间'
     shared.stopMedia(); shared.status(shared.terminalMessage)
   }
-}, shared.resumeToken)
+}, shared.resumeToken, false, 2)
 shared.bindPhoneCamera()
 shared.bindPhoneUi()
 shared.prepareAR()

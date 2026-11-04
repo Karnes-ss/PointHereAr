@@ -85,17 +85,27 @@ async function pair({relay = false, denyMicrophone = false} = {}) {
   const code = (await phone.locator('#room-code').textContent()).trim()
   await expert.goto(`${baseUrl}/expert.html?room=${code}`)
   if (relay) {
+    // Install the timer clock after both clients have joined and approval UI is ready.
+    // Media timers still start only after the approval below.
+    await phone.locator('#join-request:not(.hidden)').waitFor()
     await phone.clock.install()
     await expert.clock.install()
   }
-  await phone.getByRole('button', {name: '允许共享', exact: true}).click()
+  try { await phone.getByRole('button', {name: '允许共享', exact: true}).click() }
+  catch (error) {
+    console.error('Approval diagnostics:', JSON.stringify({received: received.phone,
+      page: await phone.evaluate(() => ({status: document.querySelector('#phone-status')?.textContent,
+        request: document.querySelector('#join-request')?.outerHTML, socket: window.__roomSockets.at(-1)?.readyState}))}))
+    await phone.screenshot({path: 'test-results/media-approval-failure.png'})
+    throw error
+  }
   await until(() => received.phone.some(msg => msg.type === 'media-ready'), 'Phone did not receive the initial media-ready')
   return {phone, expert, phoneContext, expertContext, sent, received}
 }
 
 async function connected({phone, expert}, changed = false) {
   for (const page of [phone, expert]) await page.waitForFunction(requireChanged => {
-    const audio = document.querySelector('#remote-audio').srcObject?.getAudioTracks()[0]
+    const audio = document.querySelector('#remote-audio')?.srcObject?.getAudioTracks()[0]
     return window.__pcs.at(-1)?.connectionState === 'connected' && audio?.readyState === 'live' && (!requireChanged || audio !== window.__oldAudioTrack)
   }, changed, {timeout: 15_000})
   await expert.waitForFunction(requireChanged => {

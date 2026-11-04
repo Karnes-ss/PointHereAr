@@ -89,7 +89,7 @@ try {
   await expert.goto(`${baseUrl}/expert.html?room=${code}`)
   await phone.getByRole('button', {name: '允许共享', exact: true}).click()
   async function connected() {
-    for (const page of [phone, expert]) await page.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().some(track => track.readyState === 'live'), {timeout: 15000})
+    for (const page of [phone, expert]) await page.waitForFunction(() => document.querySelector('#remote-audio')?.srcObject?.getAudioTracks().some(track => track.readyState === 'live'), {timeout: 15000})
     await expert.waitForFunction(() => {
       const v = document.querySelector('#live-video')
       return v.videoWidth > 0 && v.srcObject?.getVideoTracks().some(track => track.readyState === 'live') && !v.classList.contains('hidden')

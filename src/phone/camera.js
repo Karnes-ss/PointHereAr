@@ -65,10 +65,7 @@ export function createPhoneCamera(shared) {
     if (!shared.stream && typeof shared.sharedCanvas.captureStream === 'function') {
       try {
         shared.stream = shared.sharedCanvas.captureStream(12)
-        if (shared.connection.peer) {
-          shared.connection.peer.addStream(shared.stream)
-          shared.connection.peer.offer().catch(error => { console.warn(error); shared.status('画面没接上，请检查网络后重试') })
-        } else shared.startPeer()
+        shared.shareStream()
       } catch (error) { console.warn('Composited WebRTC capture unavailable; using relay', error) }
     }
   }
@@ -198,7 +195,7 @@ export function createPhoneCamera(shared) {
     ctx.save(); ctx.translate(-shared.sim.x, -shared.sim.y)
     // The photo is 1200 x 900; crop a portrait slice around the bracket so nothing is stretched
     if (shared.simScene.complete && shared.simScene.naturalWidth) ctx.drawImage(shared.simScene, 390, 0, 660, 900, -40, 0, 880, 1200)
-    shared.markers.forEach((mark, index) => {
+    shared.markers.forEach(mark => {
       ctx.strokeStyle = shared.markCss; ctx.lineWidth = 7
       if (mark.type === 'stroke') {
         ctx.lineCap = 'round'; ctx.lineJoin = 'round'
@@ -216,7 +213,7 @@ export function createPhoneCamera(shared) {
       ctx.beginPath(); ctx.arc(mark.x, mark.y - 120, 25, 0, 2 * Math.PI); ctx.fill()
       ctx.fillStyle = 'white'
       ctx.beginPath(); ctx.arc(mark.x, mark.y, 8, 0, 2 * Math.PI); ctx.fill()
-      ctx.font = 'bold 32px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(index + 1), mark.x, mark.y - 118)
+      ctx.font = 'bold 32px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(mark.number), mark.x, mark.y - 118)
       ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'
       ctx.restore()
     })
@@ -260,7 +257,7 @@ export function createPhoneCamera(shared) {
       context.drawImage(shared.sharedCanvas, (box.left + shown.x) * kx, (box.top + shown.y) * ky, shown.w * kx, shown.h * ky)
     }, () => document.querySelectorAll('.phone-shell .glass, .connection-notice'))
     setInterval(() => {
-      if (!shared.running || !shared.approved || shared.connection.peer?.pc.connectionState === 'connected') return
+      if (!shared.running || !shared.approved || !shared.needsRelay()) return
       const source = shared.sharedCanvas
       const width = source.width
       const height = source.height

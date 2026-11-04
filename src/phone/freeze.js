@@ -26,14 +26,14 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     const image = copy.toDataURL('image/jpeg', 0.72)
     clearTimeout(request.timeout)
     shared.pendingFreeze = null
-    shared.frozen = {id: request.id, pose: shared.snapshotPose(), frame: getMode() === 'ar' ? sampleFrame(copy) : null}
+    shared.frozen = {id: request.id, owner: request.owner, pose: shared.snapshotPose(), frame: getMode() === 'ar' ? sampleFrame(copy) : null}
     if (getMode() === 'ar') getCamera().updateMatrixWorld(true)
     const arrows = shared.markers.filter(marker => marker.type === 'arrow').map(marker => {
       if (getMode() === 'simulate') return {id: marker.id, x: (marker.x - shared.sim.x) / width, y: (marker.y - shared.sim.y) / height}
       const projected = marker.object.position.clone().project(getCamera())
       return {id: marker.id, x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, z: projected.z}
     }).filter(arrow => arrow.x >= 0 && arrow.x <= 1 && arrow.y >= 0 && arrow.y <= 1 && (arrow.z === undefined || (arrow.z >= -1 && arrow.z <= 1)))
-    sendResult({type: MSG.FROZEN_FRAME, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: getMode() !== 'ar' || getTracking() === 'NORMAL'})
+    sendResult({type: MSG.FROZEN_FRAME, to: request.owner, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: getMode() !== 'ar' || getTracking() === 'NORMAL'})
     shared.$('freeze-banner').textContent = '对方正在标注，请先别动手机'
     shared.status('已把画面发给对方，请先别动手机')
   }
@@ -46,21 +46,21 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
   }
 
   function requestFreeze(msg) {
-    if (!shared.running) return sendResult({type: MSG.FREEZE_RESULT, id: msg.id, ok: false, reason: '相机还没打开'})
+    if (!shared.running) return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: '相机还没打开'})
     // A hidden page stops drawing frames, so waiting would only time out; tell both sides why right away
     if (document.hidden) {
       shared.status('刚才对方想暂停画面，但这个页面不在前台。请保持这个页面打开')
-      return sendResult({type: MSG.FREEZE_RESULT, id: msg.id, ok: false, reason: '对方手机切到了别的应用或锁屏了，请对方回到页面'})
+      return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: '对方手机切到了别的应用或锁屏了，请对方回到页面'})
     }
     if (shared.pendingFreeze) clearTimeout(shared.pendingFreeze.timeout)
-    const request = {id: msg.id}
+    const request = {id: msg.id, owner: msg.from}
     request.timeout = setTimeout(() => {
       if (shared.pendingFreeze !== request) return
       shared.pendingFreeze = null
       shared.$('freeze-banner').classList.add('hidden')
       const reason = '没拿到相机画面，请重新打开相机再试'
       shared.status(reason)
-      sendResult({type: MSG.FREEZE_RESULT, id: request.id, ok: false, reason})
+      sendResult({type: MSG.FREEZE_RESULT, to: request.owner, id: request.id, ok: false, reason})
     }, shared.FREEZE_WAIT_MS)
     shared.pendingFreeze = request
     shared.$('freeze-banner').classList.remove('hidden')
@@ -68,5 +68,17 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     shared.status('正在截取画面，请先别动手机')
   }
 
-  return {requestFreeze, snapshotPose, captureFreeze, movedSinceFreeze}
+  function discardFreeze(owner) {
+    if (!owner || shared.pendingFreeze?.owner === owner) {
+      clearTimeout(shared.pendingFreeze?.timeout); shared.pendingFreeze = null
+    }
+    if (!owner || shared.frozen?.owner === owner) shared.frozen = null
+    shared.pendingAnnotations = shared.pendingAnnotations.filter(msg => owner && msg.from !== owner)
+    if (!shared.pendingAnnotations.length) {
+      clearTimeout(shared.annotationRecoveryTimer); shared.annotationRecoveryTimer = null
+    }
+    if (!shared.pendingFreeze && !shared.frozen) shared.$('freeze-banner').classList.add('hidden')
+  }
+
+  return {requestFreeze, snapshotPose, captureFreeze, movedSinceFreeze, discardFreeze}
 }

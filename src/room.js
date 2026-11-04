@@ -1,5 +1,5 @@
 import {MSG} from './protocol.js'
-export function connectRoom(role, room, onMessage, onState, token, create = false) {
+export function connectRoom(role, room, onMessage, onState, token, create = false, version = 1) {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   let ws, stopped = false, deadline = null, attempt = 0, windowMs = 5 * 60_000
   let retryTimer, countdownTimer, heartbeatTimer, lastSeen = 0
@@ -31,6 +31,7 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
     if (stopped) return
     if (deadline && Date.now() >= deadline) return expired()
     const query = new URLSearchParams({role})
+    if (version === 2) query.set('protocol', '2') // Transitional until both clients migrate in task 16.
     if (room) query.set('room', room)
     if (token) query.set('token', token)
     if (create) query.set('create', '1')

@@ -22,8 +22,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     const ws = person?.ws || person
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
   }
-  // Temporary compatibility authorized for tasks 14–15; remove in task 16.
-  const control = (p, message) => { if (p?.ws?.protocolVersion === 2) send(p, message) }
+  const control = send
   const broadcastMembers = room => all(room).forEach(p => control(p, {type: MSG.PARTICIPANTS, participants: members(room)}))
   const lockMessage = room => ({type: MSG.ANNOTATION_LOCK, holder: room.lock?.holder || null, name: room.viewers.get(room.lock?.holder)?.name || ''})
   const broadcastLock = room => all(room).forEach(p => control(p, lockMessage(room)))
@@ -35,7 +34,6 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
   function approvePair(room, viewer, resumed = false) {
     if (!online(room.phone) || !online(viewer)) return
     viewer.approved = viewer.approvedOnce = room.activated = true
-    room.legacyDisconnectAt = null // Temporary one-to-one recovery introspection.
     viewer.rejected = false
     const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(), resumed}
     send(room.phone, message); send(viewer, message)
@@ -88,21 +86,13 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     if (!['phone', 'expert'].includes(role) || (role === 'expert' && !create && !/^[A-Z2-9]{6}$/.test(room || ''))) { socket.destroy(); return }
     wss.handleUpgrade(req, socket, head, ws => {
       Object.assign(ws, {role, create, requestedRoom: room, ownerToken: url.searchParams.get('token'), user,
-        address: clientAddress(req), protocolVersion: url.searchParams.get('protocol') === '2' ? 2 : 1})
+        address: clientAddress(req)})
       wss.emit('connection', ws)
     })
   }
   function fail(ws, code, message) { send(ws, {type: MSG.ERROR, code, message}); ws.close() }
-  function selectViewer(room, ws, msg) {
-    if (msg.participantId) return room.viewers.get(msg.participantId)
-    const candidates = activeViewers(room).filter(p => online(p) && (msg.type !== MSG.APPROVE || !p.approved))
-    return ws.protocolVersion === 1 && candidates.length === 1 ? candidates[0] : null
-  }
-  function targetViewer(room, ws, msg) {
-    if (msg.to) return room.viewers.get(msg.to)
-    const candidates = activeViewers(room).filter(p => p.approved && online(p))
-    return ws.protocolVersion === 1 && candidates.length === 1 ? candidates[0] : null
-  }
+  const selectViewer = (room, msg) => room.viewers.get(msg.participantId)
+  const targetViewer = (room, msg) => room.viewers.get(msg.to)
   wss.on('connection', ws => {
     sweep()
     if (roomAttempts.blocked(ws.address)) return fail(ws, ERR.TOO_MANY_ATTEMPTS, '尝试次数太多，请稍后再试')
@@ -165,7 +155,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       if (ws.role === 'phone') {
         if (msg.type === MSG.END_ROOM) { endRoom(room.code, '求助者已结束会话', END.PHONE_ENDED); return }
         if ([MSG.APPROVE, MSG.REJECT, MSG.REMOVE].includes(msg.type)) {
-          const viewer = selectViewer(room, ws, msg)
+          const viewer = selectViewer(room, msg)
           if (!viewer || viewer.removed) return
           if (msg.type === MSG.APPROVE) approvePair(room, viewer)
           else {
@@ -185,7 +175,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
         }
         if (![MSG.SIGNAL, MSG.MEDIA_RETRY, MSG.FROZEN_FRAME, MSG.FREEZE_RESULT, MSG.ANNOTATION_RESULT].includes(msg.type)) return
         if (msg.type === MSG.FROZEN_FRAME && (typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
-        const target = targetViewer(room, ws, msg)
+        const target = targetViewer(room, msg)
         if (target?.approved && online(target)) send(target, {...msg, from: person.id})
         return
       }
@@ -197,9 +187,8 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
         return
       }
       const allowed = [MSG.SIGNAL, MSG.MEDIA_READY, MSG.FREEZE_REQUEST, MSG.ANNOTATE, MSG.DRAW_STROKE, MSG.UNDO, MSG.CLEAR]
-      if (ws.protocolVersion === 1) allowed.push(MSG.STATUS)
       if (!online(room.phone) || !allowed.includes(msg.type)) return
-      if (msg.type === MSG.CLEAR && person.id !== room.creatorViewerId && ws.protocolVersion === 2) return
+      if (msg.type === MSG.CLEAR && person.id !== room.creatorViewerId) return
       if (msg.type === MSG.DRAW_STROKE && (!Array.isArray(msg.points) || msg.points.length > 120)) return
       if (room.lock && now() - room.lock.touchedAt > annotationIdleMs) releaseLock(room, room.lock.holder)
       if (msg.type === MSG.FREEZE_REQUEST) {
@@ -217,7 +206,6 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     ws.on('close', () => {
       if (rooms.get(room.code) !== room || person.ws !== ws) return
       person.ws = null; person.lastDisconnectAt = now(); releaseLock(room, person.id)
-      room.legacyDisconnectAt ||= now()
       if (ws.role === 'phone') for (const viewer of activeViewers(room)) send(viewer, {type: MSG.PEER_LEFT, from: person.id, reconnectUntil: now() + reconnectLifetimeMs})
       else { person.approved = false; send(room.phone, {type: MSG.PEER_LEFT, from: person.id, reconnectUntil: now() + reconnectLifetimeMs}) }
       broadcastMembers(room)
@@ -225,8 +213,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
   })
   function listRooms() {
     return [...rooms.values()].map(room => ({code: room.code, ownerName: room.ownerName, status: roomStatus(room), createdAt: room.createdAt,
-      phoneOnline: online(room.phone), viewersOnline: activeViewers(room).filter(online).length, viewerCount: activeViewers(room).length,
-      expertOnline: activeViewers(room).some(online)})) // Remove legacy field in task 16.
+      phoneOnline: online(room.phone), viewersOnline: activeViewers(room).filter(online).length, viewerCount: activeViewers(room).length}))
   }
   function endRoomsCreatedBy(userId, code = END.ACCOUNT_DELETED) {
     let count = 0

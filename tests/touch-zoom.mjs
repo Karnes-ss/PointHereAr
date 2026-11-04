@@ -23,7 +23,7 @@ phone.ws.on('message', data => {
   const msg = JSON.parse(data.toString())
   if (msg.type === 'freeze-request') {
     frozenRequests++
-    phone.send({type: 'frozen-frame', id: msg.id, kind: 'spatial', image, width: 400, height: 600, arrows, trackingReady: true})
+    phone.send({type: 'frozen-frame', to: msg.from, id: msg.id, kind: 'spatial', image, width: 400, height: 600, arrows, trackingReady: true})
   }
   if (msg.type === 'media-ready') phone.send({type: 'fallback-frame', image})
   if (['annotate', 'draw-stroke'].includes(msg.type)) annotations.push(msg)
@@ -114,8 +114,8 @@ try {
     for (let y = 0; y < 600; y += 40) for (let x = 0; x < 400; x += 40) ctx.fillRect(x + 8, y + 8, 20, 20)
     return canvas.toDataURL('image/jpeg')
   })
-  await phone.take('join-request')
-  phone.send({type: 'approve'})
+  const request = await phone.take('join-request')
+  phone.send({type: 'approve', participantId: request.participantId})
   await phone.take('approved')
   await page.waitForFunction(() => document.body.dataset.stage === 'session' && !document.querySelector('#freeze-btn').disabled)
   await page.waitForFunction(() => document.querySelector('#relay-frame').naturalWidth > 0 && document.querySelector('#empty-state').classList.contains('hidden'))

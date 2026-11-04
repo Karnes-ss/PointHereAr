@@ -8,11 +8,11 @@ export function createExpertFreeze(shared) {
   shared.requestedFreezeId = null
   shared.previewFrame = null
 
-  function showLive() {
+  function showLive(release = true) {
+    if (release) shared.releaseAnnotation()
     shared.frozen = false
     shared.resetZoom()
     shared.frozenId = null; shared.freezeWanted = false; shared.requestedFreezeId = null
-    shared.$('freeze-btn').disabled = !shared.peerOnline
     shared.frozenArrows = []; shared.gesture = null; shared.queuedGesture = null
     shared.previewFrame = null
     shared.$('freeze-sync').classList.add('hidden')
@@ -21,6 +21,7 @@ export function createExpertFreeze(shared) {
     shared.$('relay-frame').classList.toggle('hidden', shared.rtcConnected)
     shared.$('live-btn').disabled = true
     shared.$('video-status').textContent = shared.rtcConnected ? '实时画面' : '网络较慢，画面会卡一些'
+    shared.updateLockControls()
   }
 
   function showInstantPreview() {
@@ -64,7 +65,7 @@ export function createExpertFreeze(shared) {
   async function receiveFrozenFrame(msg) {
     if (!shared.freezeWanted || msg.id !== shared.requestedFreezeId) return
     shared.freezeWanted = false; shared.requestedFreezeId = null
-    shared.$('freeze-btn').disabled = false
+    shared.updateLockControls()
     shared.frozenId = msg.id; shared.frozen = true
     shared.resetZoom()
     shared.frozenArrows = Array.isArray(msg.arrows) ? msg.arrows : []

@@ -16,6 +16,7 @@ function connect(query, localAddress) {
   const waiters = []
   ws.on('message', data => {
     const message = JSON.parse(data.toString())
+    if (['participants', 'annotation-lock', 'release-annotation'].includes(message.type)) return
     if (waiters.length) waiters.shift()(message)
     else queue.push(message)
   })
@@ -38,7 +39,7 @@ try {
   assert.equal((await phone.next()).room, created.room)
   assert.equal((await phone.next()).type, 'join-request')
   assert.equal((await expert.next()).type, 'peer-arrived')
-  phone.ws.send(JSON.stringify({type: 'approve'}))
+  phone.ws.send(JSON.stringify({type: 'approve', participantId: created.participantId}))
   assert.equal((await expert.next()).type, 'approved')
   assert.equal((await phone.next()).type, 'approved')
 

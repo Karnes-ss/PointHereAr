@@ -146,8 +146,8 @@ export function createExpertOverlay(shared) {
     shared.$('draw-tool').onclick = () => shared.setTool('draw')
     shared.$('undo-expert').onclick = () => { shared.send({type: MSG.UNDO}); shared.showLive(); shared.status('正在撤销…') }
     shared.$('freeze-btn').onclick = () => {
-      if (!shared.peerOnline) return
-      shared.showLive()
+      if (!shared.peerOnline || (shared.annotationLock?.holder && shared.annotationLock.holder !== shared.participantId)) return
+      shared.showLive(false)
       const previewReady = shared.showInstantPreview()
       shared.requestFrozenFrame()
       shared.status(previewReady ? '画面已暂停，正在获取清晰画面…' : '正在获取现场画面…')

@@ -22,7 +22,7 @@ try {
   const e = await expert.take('joined')
   assert.ok(e.token, 'Both roles receive a private recovery token')
   await phone.take('join-request')
-  phone.send({type: 'approve'})
+  phone.send({type: 'approve', participantId: e.participantId})
   await expert.take('approved'); await phone.take('approved')
   const replacement = connect(`role=expert&room=${p.room}&token=${e.token}`)
   await replacement.take('joined')
@@ -44,7 +44,7 @@ try {
   assert.equal((await phone.take('approved')).resumed, true)
   assert.equal(phone.messages.some(msg => msg.type === 'join-request'), false, 'No repeated consent for original participants')
   await restored.close(); await phone.take('peer-left')
-  const until = service.rooms.get(p.room).lastDisconnectAt
+  const until = service.rooms.get(p.room).viewers.get(e.participantId).lastDisconnectAt
   const alone = connect(`role=expert&room=${p.room}&token=${e.token}`)
   await alone.take('joined'); await alone.take('approved'); await phone.take('approved')
   // Ended rooms cannot be recovered even with the original token.
@@ -58,13 +58,14 @@ try {
   const guest = connect(`role=phone&room=${owned.room}`)
   const guestJoined = await guest.take('joined')
   await guest.take('join-request')
-  guest.send({type: 'approve'}); await owner.take('approved'); await guest.take('approved')
+  guest.send({type: 'approve', participantId: owned.participantId}); await owner.take('approved'); await guest.take('approved')
   await owner.close(); await guest.take('peer-left')
   await guest.close()
-  const originalDeadline = service.rooms.get(owned.room).lastDisconnectAt
+  while (service.rooms.get(owned.room).phone.lastDisconnectAt === null) await new Promise(resolve => setTimeout(resolve, 5))
+  const originalDeadline = service.rooms.get(owned.room).phone.lastDisconnectAt
   const waiting = connect(`role=expert&room=${owned.room}&token=${owned.token}`)
   await waiting.take('joined'); await waiting.close()
-  assert.equal(service.rooms.get(owned.room).lastDisconnectAt, originalDeadline, 'Retries cannot extend the recovery window')
+  assert.equal(service.rooms.get(owned.room).phone.lastDisconnectAt, originalDeadline, 'Retries cannot extend the recovery window')
   await new Promise(resolve => setTimeout(resolve, 270))
   const expired = connect(`role=phone&room=${owned.room}&token=${guestJoined.token}`)
   assert.match((await expired.take('error')).message, /不存在|过期/)

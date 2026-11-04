@@ -13,6 +13,7 @@ export function createExpertMedia(shared) {
 
   function stopMedia() {
     shared.retryMedia.clear()
+    shared.stopVoicePeers()
     shared.$('audio-status').textContent = '麦克风已关闭'
     shared.mediaEpoch++; shared.approvalEpoch++
     shared.peer?.close(); shared.peer = null; shared.rtcConnected = false
@@ -32,6 +33,7 @@ export function createExpertMedia(shared) {
         const acquired = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
         if (epoch !== shared.mediaEpoch || shared.terminalMessage) { acquired.getTracks().forEach(track => track.stop()); return }
         shared.micStream = acquired
+        await shared.updateVoiceMicrophone()
         shared.$('mute-expert').disabled = false
         shared.$('enable-mic-expert').classList.add('hidden')
         shared.$('audio-status').textContent = '麦克风已开启'

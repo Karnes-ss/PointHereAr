@@ -121,7 +121,7 @@ shared.room = connectRoom('phone', shared.resumeCode, async msg => {
     shared.terminalMessage = '没能连回来，请重新创建房间'
     shared.stopMedia(); shared.status(shared.terminalMessage)
   }
-}, shared.resumeToken, false, 2)
+}, shared.resumeToken)
 shared.bindPhoneCamera()
 shared.bindPhoneUi()
 shared.prepareAR()

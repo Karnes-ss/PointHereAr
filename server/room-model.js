@@ -16,10 +16,6 @@ export function createRoom(code, createdBy, user, time, inviteLifetimeMs) {
   const owner = participant(room, createdBy, user)
   if (createdBy === 'phone') room.phone = owner
   else { room.viewers.set(owner.id, owner); room.creatorViewerId = owner.id }
-  // Transitional old-test introspection; removed in task 16.
-  Object.defineProperty(room, 'lastDisconnectAt', {get() {
-    return room.legacyDisconnectAt ?? null
-  }})
   return room
 }
 export function expired(room, time, lifetime) {

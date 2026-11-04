@@ -43,6 +43,7 @@ export default function ExpertPage() {
             <div className="lbl">相机邀请链接</div>
             <div className="linkrow"><span id="invite-link" className="link-box">正在生成链接…</span><button id="copy-phone-link" className="primary">复制链接</button></div>
             <span className="invite-hint">对方用手机打开链接，核对房间码一样后点“允许共享”</span>
+            <button id="invite-more-lobby" className="secondary hidden">邀请其他人一起看</button>
           </div>
           <ol id="invite-steps" className="steps" data-step="2"><li>房间已创建</li><li>对方打开链接</li><li>允许后进入全屏</li></ol>
           <p className="fine">对方点“允许共享”之前，你看不到对方的任何画面。<span id="invite-expiry">邀请创建后 15 分钟内有效。</span></p>
@@ -60,6 +61,7 @@ export default function ExpertPage() {
       <canvas id="ambient" className="ambient" aria-hidden="true" />
       <div id="image-stage" className="image-stage"><video id="live-video" className="hidden" autoPlay playsInline muted /><img id="relay-frame" alt="现场画面" className="hidden" /><div id="freeze-stage" className="freeze-stage hidden"><img id="freeze-image" alt="暂停的现场画面" /><canvas id="annotation-overlay" aria-label="在暂停的画面上放箭头或画线" /><div id="freeze-sync" className="freeze-sync glass thick hidden">正在获取清晰画面，可以先点位置，到了会自动放上去</div></div><div id="empty-state" className="empty-state">等待对方打开相机</div></div>
       <div className="hud hud-top"><span className="strip glass"><i className="dot good" /><span id="video-status">还没有画面</span></span><span className="hud-right"><span id="session-code" className="strip glass" /><button id="reset-zoom" className="glass glass-btn hidden" disabled>还原</button><button id="fullscreen-btn" className="glass glass-btn">全屏</button><a className="end" href="/">离开</a></span></div>
+      <div className="viewer-members"><details id="expert-viewers" className="member-panel glass"><summary id="expert-viewer-count">0 人在看</summary><div id="expert-viewer-list" /></details><span id="annotation-owner" className="strip glass hidden" role="status" /><button id="invite-more-session" className="glass glass-btn hidden">邀请其他人一起看</button></div>
       <div className="hud hud-bottom"><div className="dock glass"><button id="freeze-btn" className="primary" disabled>暂停画面</button><span className="sep" aria-hidden="true" /><button id="arrow-tool" className="tool-button selected" aria-pressed="true">箭头</button><button id="draw-tool" className="tool-button" aria-pressed="false">画笔</button><button id="undo-expert" className="secondary" disabled>撤销</button><button id="live-btn" className="secondary" disabled>返回实时画面</button><span className="sep" aria-hidden="true" /><button id="clear-expert" className="secondary" disabled>清除所有标注</button></div></div>
     </section>
     <audio id="remote-audio" autoPlay playsInline />

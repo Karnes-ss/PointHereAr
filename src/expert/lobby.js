@@ -16,6 +16,7 @@ export function createExpertLobby(shared) {
     shared.$('freeze-btn').disabled = !online
     shared.$('clear-expert').disabled = !online
     shared.$('undo-expert').disabled = !online
+    shared.updateLockControls()
   }
 
   function stopExpiry() { clearInterval(shared.expiryTimer); shared.expiryTimer = null }
@@ -65,12 +66,11 @@ export function createExpertLobby(shared) {
     const code = create ? null : raw.trim().toUpperCase()
     shared.stopExpiry()
     if (!create && !/^[A-Z2-9]{6}$/.test(code)) return shared.status('房间码是 6 位字母或数字，请检查一下')
-    const locationParams = new URLSearchParams(location.search)
-    const ownerToken = !create
-      ? sessionStorage.getItem(`pointhere-expert-${code}`) : null
-    if (!create && locationParams.get('own') === '1' && locationParams.get('room') === code && !ownerToken) {
-      return shared.status('这个房间是在别的浏览器里创建的，请重新创建房间')
-    }
+    const ownerToken = !create ? sessionStorage.getItem(`pointhere-expert-${code}`) : null
+    shared.isCreator = false; shared.participantId = null
+    shared.participants = []; shared.annotationLock = null; shared.activated = false
+    shared.releasePending = false
+    shared.updateInviteButtons()
     shared.room?.close(); shared.peer?.close(); shared.peer = null
     shared.peerOnline = false; shared.approved = false; shared.rtcConnected = false; shared.peerStatus(false)
     shared.terminalMessage = null
@@ -109,8 +109,20 @@ export function createExpertLobby(shared) {
       try { await navigator.clipboard.writeText(link); shared.status('链接已复制，发给对方，让对方用手机打开') }
       catch { shared.status(`没能自动复制，请把这个链接发给对方：${link}`) }
     }
+    for (const id of ['invite-more-lobby', 'invite-more-session']) shared.$(id).onclick = copyViewerLink
     shared.$('room-input').onkeydown = event => { if (event.key === 'Enter') shared.join(shared.$('room-input').value) }
   }
 
-  return {lobby, peerStatus, stopExpiry, startExpiry, inviteExpired, showInvite, join, bindExpertLobby}
+  function updateInviteButtons() {
+    for (const id of ['invite-more-lobby', 'invite-more-session']) shared.$(id).classList.toggle('hidden', !shared.isCreator || !shared.activated)
+  }
+  async function copyViewerLink() {
+    let link
+    try { link = await invitationLink(`/expert.html?room=${shared.roomCode}`) }
+    catch (error) { return shared.status(error.message) }
+    try { await navigator.clipboard.writeText(link); shared.status('观看链接已复制，可以邀请其他人一起看') }
+    catch { shared.status(`没能自动复制，请把这个链接发给对方：${link}`) }
+  }
+
+  return {updateInviteButtons, lobby, peerStatus, stopExpiry, startExpiry, inviteExpired, showInvite, join, bindExpertLobby}
 }

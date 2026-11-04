@@ -39,8 +39,7 @@ async function freeze(page) {
   await page.getByText('画面已暂停 · 点一下要指的位置', {exact: true}).waitFor()
   return JSON.parse(await page.locator('#annotation-overlay').getAttribute('data-arrows'))
 }
-// Task 15 uses the old viewer. Task 16 replaces this protocol-only release with its UI behavior.
-async function release(page) { await page.evaluate(() => window.__roomSocket.send(JSON.stringify({type: 'release-annotation'}))) }
+async function release(page) { await page.waitForFunction(() => window.__roomMessages.filter(msg => msg.type === 'annotation-lock').at(-1)?.holder === null) }
 try {
   const phoneContext = await context(), ac = await context(), bc = await context()
   await signInContext(phoneContext, base)

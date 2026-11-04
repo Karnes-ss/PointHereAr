@@ -6,6 +6,8 @@ import {createExpertMedia} from './expert/media.js'
 import {createExpertFreeze} from './expert/freeze.js'
 import {createExpertOverlay} from './expert/overlay.js'
 import {createExpertViewer} from './expert/viewer.js'
+import {createExpertMembers} from './expert/members.js'
+import {createExpertVoice} from './expert/voice.js'
 
 const shared = {}
 shared.$ = id => document.getElementById(id)
@@ -19,7 +21,10 @@ async function handleRoomMessage(connection, msg) {
   try {
     if (msg.type === MSG.JOINED) {
       if (msg.token) sessionStorage.setItem(`pointhere-expert-${msg.room}`, msg.token)
-      if (msg.createdBy === 'expert') {
+      shared.participantId = msg.participantId
+      shared.isCreator = msg.isCreator === true
+      shared.updateLockControls()
+      if (msg.createdBy === 'expert' && shared.isCreator) {
         history.replaceState(null, '', `/expert.html?room=${msg.room}&own=1`)
         shared.roomCode = msg.room
         shared.$('invite-code').textContent = msg.room
@@ -45,6 +50,8 @@ async function handleRoomMessage(connection, msg) {
       shared.status('对方已打开链接，等对方在手机上点“允许共享”')
     } else if (msg.type === MSG.APPROVED) {
       shared.stopExpiry()
+      shared.activated = true
+      shared.updateInviteButtons()
       shared.notice.recovered()
       const approval = ++shared.approvalEpoch
       shared.approved = true; shared.peerOnline = true; shared.iceServers = msg.iceServers
@@ -55,6 +62,16 @@ async function handleRoomMessage(connection, msg) {
       if (!shared.approved || approval !== shared.approvalEpoch) return
       shared.newPeer()
       shared.send({type: MSG.MEDIA_READY, mediaId: shared.mediaId})
+    } else if (msg.type === MSG.PARTICIPANTS) {
+      shared.updateParticipants(msg.participants)
+    } else if (msg.type === MSG.ANNOTATION_LOCK) {
+      shared.updateAnnotationLock(msg)
+    } else if (msg.type === MSG.ANNOTATION_BUSY) {
+      shared.updateAnnotationLock(msg)
+      shared.showLive()
+      shared.status(`${msg.name}正在标注，请稍等`)
+    } else if (msg.type === MSG.VIEWER_SIGNAL) {
+      await shared.receiveVoiceSignal(msg)
     } else if (msg.type === MSG.MEDIA_RETRY) {
       await shared.restartMedia()
     } else if (msg.type === MSG.REJECTED) {
@@ -64,6 +81,8 @@ async function handleRoomMessage(connection, msg) {
       shared.approved = false; shared.peerStatus(false)
     } else if (msg.type === MSG.PEER_LEFT) {
       shared.retryMedia.clear()
+      shared.releaseAnnotation()
+      shared.annotationLock = null; shared.updateLockControls()
       shared.approvalEpoch++
       shared.peerOnline = false; shared.approved = false; shared.rtcConnected = false; shared.peerStatus(false); shared.peer?.close(); shared.peer = null
       shared.$('live-video').srcObject = null; shared.$('video-status').textContent = '还没有画面'
@@ -121,6 +140,9 @@ function handleRoomState(connection, state, details) {
   }
   if (state === 'reconnecting') {
     shared.retryMedia.clear()
+    shared.stopVoicePeers()
+    shared.participants = []; shared.annotationLock = null
+    shared.releasePending = false
     shared.approvalEpoch++
     shared.approved = false; shared.peerOnline = false; shared.peerStatus(false)
     shared.peer?.close(); shared.peer = null
@@ -140,6 +162,8 @@ Object.assign(shared, createExpertMedia(shared))
 Object.assign(shared, createExpertFreeze(shared))
 Object.assign(shared, createExpertOverlay(shared))
 Object.assign(shared, createExpertViewer(shared))
+Object.assign(shared, createExpertMembers(shared))
+Object.assign(shared, createExpertVoice(shared))
 
 shared.markColor = '#2f5cff'
 shared.params = new URLSearchParams(location.search)
@@ -159,11 +183,13 @@ shared.serverText = {
   [END.PHONE_ENDED]: '对方已结束共享',
   [END.ROOM_EXPIRED]: '房间已过期，请创建新房间',
   [ERR.OWNER_ONLY]: '这个房间是在别的设备上创建的，请重新创建房间',
-  [ERR.ROLE_TAKEN]: '这个房间已经有人在看画面了',
+  [ERR.ROOM_FULL]: '这个房间人数已满',
+  [END.REMOVED]: '你已被对方移出房间',
 }
 shared.friendlyServerText = (code, message) => shared.serverText[code] || message
 
 shared.bindExpertMedia()
+shared.bindVoicePlayback()
 shared.bindExpertZoom()
 shared.bindExpertOverlay()
 shared.bindExpertLobby()

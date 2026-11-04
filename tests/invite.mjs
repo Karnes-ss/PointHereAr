@@ -32,7 +32,7 @@ try {
   const otherPhone = await connect('role=phone'); clients.push(otherPhone)
   await otherPhone.take('joined')
   const rejectedExpert = await connect(`role=expert&room=${room}`); clients.push(rejectedExpert)
-  await rejectedExpert.take('joined')
+  const rejectedJoined = await rejectedExpert.take('joined')
   await phone.take('join-request')
   assert.equal(otherPhone.messages.some(message => message.type === 'join-request'), false)
 
@@ -41,13 +41,13 @@ try {
   await new Promise(resolve => setTimeout(resolve, 200))
   assert.equal(phone.messages.some(message => ['signal', 'freeze-request'].includes(message.type)), false, 'Media and annotations must be blocked before approval')
 
-  phone.send({type: 'reject'})
+  phone.send({type: 'reject', participantId: rejectedJoined.participantId})
   await rejectedExpert.take('rejected')
   const expert = await connect(`role=expert&room=${room}`); clients.push(expert)
-  await expert.take('joined')
+  const expertJoined = await expert.take('joined')
   await phone.take('join-request')
 
-  phone.send({type: 'approve'})
+  phone.send({type: 'approve', participantId: expertJoined.participantId})
   await phone.take('approved')
   await expert.take('approved')
   expert.send({type: 'freeze-request', id: 'allowed'})

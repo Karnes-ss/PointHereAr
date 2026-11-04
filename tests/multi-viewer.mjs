@@ -12,7 +12,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const origin = `ws://127.0.0.1:${server.address().port}`
 const clients = []
 function connect(query, owner = false) {
-  const client = roomSocket(origin, `${query}&protocol=2`, owner ? 'ph_session=owner' : null)
+  const client = roomSocket(origin, query, owner ? 'ph_session=owner' : null)
   clients.push(client)
   return client
 }

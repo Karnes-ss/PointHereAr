@@ -74,6 +74,7 @@ export function createAccounts(file) {
   const findSession = db.prepare('SELECT users.*, sessions.restricted FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.disabled_at IS NULL')
   const deleteSession = db.prepare('DELETE FROM sessions WHERE token_hash = ?')
   const deleteSessions = db.prepare('DELETE FROM sessions WHERE user_id = ?')
+  const deleteUser = db.prepare('DELETE FROM users WHERE id = ?')
   const deleteExpired = db.prepare('DELETE FROM sessions WHERE expires_at <= ?')
   const claimLogin = db.prepare('UPDATE users SET last_login_at = ?, temporary_used_at = CASE WHEN must_change_password = 1 THEN ? ELSE temporary_used_at END WHERE id = ? AND password_hash = ? AND disabled_at IS NULL AND (must_change_password = 0 OR (temporary_used_at IS NULL AND temporary_expires_at > ?))')
   const dummyHash = hashPassword(randomBytes(12).toString('hex'))
@@ -105,6 +106,28 @@ export function createAccounts(file) {
     failures.set(key, {count: next, until: Date.now() + LOCK_MS})
     throw new AccountError(401, next >= MAX_FAILURES ? '输错次数太多，请 10 分钟后再试' : '用户名或密码不对')
   }
+  function normalSession(token) {
+    const user = token && findSession.get(sha256(token), Date.now())
+    if (!user) throw new AccountError(401, '请先登录')
+    if (user.restricted || user.must_change_password) throw new AccountError(403, '请先设置新密码')
+    return user
+  }
+  function unchangedSession(token, before) {
+    const current = normalSession(token)
+    if (current.password_hash !== before.password_hash) throw new AccountError(401, '登录已失效，请重新登录')
+    return current
+  }
+  async function verifyCurrentPassword(token, password, address) {
+    const before = normalSession(token)
+    const key = `${address}|${before.username.toLowerCase()}`
+    unlocked(key)
+    const ok = typeof password === 'string' && password.length <= 128 && await verifyPassword(password, before.password_hash)
+    unlocked(key)
+    const user = unchangedSession(token, before)
+    if (!ok) return failedLogin(key)
+    return {user, key}
+  }
+  function deleteById(userId) { return deleteUser.run(userId).changes === 1 }
   const cleanup = setInterval(() => {
     deleteExpired.run(Date.now())
     for (const [key, entry] of failures) if (entry.until <= Date.now()) failures.delete(key)
@@ -194,6 +217,32 @@ export function createAccounts(file) {
         return {user: publicUser(current), token: startSession(current.id), mustChangePassword: false}
       })
     },
+    async changePassword(token, currentPassword, newPassword, address) {
+      const {user, key} = await verifyCurrentPassword(token, currentPassword, address)
+      validateCredentials(user.username, newPassword)
+      if (await verifyPassword(newPassword, user.password_hash)) throw new AccountError(400, '新密码不能和当前密码相同')
+      const passwordHash = await hashPassword(newPassword)
+      return transaction(() => {
+        unlocked(key)
+        const current = unchangedSession(token, user)
+        db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, current.id)
+        deleteSessions.run(current.id)
+        failures.delete(key)
+        return {user: publicUser(current), token: startSession(current.id), mustChangePassword: false}
+      })
+    },
+    async deleteAccount(token, password, address) {
+      const {user, key} = await verifyCurrentPassword(token, password, address)
+      return transaction(() => {
+        unlocked(key)
+        const current = unchangedSession(token, user)
+        if (current.role === 'admin') throw new AccountError(403, '管理员账号请联系其他管理员处理')
+        deleteById(current.id)
+        failures.delete(key)
+        return {userId: current.id}
+      })
+    },
+    deleteById,
     close() { clearInterval(cleanup); db.close() },
   }
 }

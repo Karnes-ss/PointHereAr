@@ -1,7 +1,7 @@
 // Account calls for the pages; the session itself is an httpOnly cookie the server sets
 export type User = {username: string, role?: 'user' | 'admin', mustChangePassword?: boolean}
 
-async function post(path: string, body?: unknown): Promise<{user?: User | null, mustChangePassword?: boolean, error?: string}> {
+async function post(path: string, body?: unknown): Promise<{ok?: boolean, user?: User | null, mustChangePassword?: boolean, error?: string}> {
   let response: Response
   try {
     response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body ?? {})})
@@ -25,6 +25,8 @@ export const login = (username: string, password: string) => post('/api/login', 
 export const register = (username: string, password: string) => post('/api/register', {username, password})
 export const logout = () => post('/api/logout')
 export const setPassword = (newPassword: string) => post('/api/password', {newPassword})
+export const changePassword = (currentPassword: string, newPassword: string) => post('/api/account/password', {currentPassword, newPassword})
+export const deleteAccount = (password: string) => post('/api/account/delete', {password})
 
 // Only same-site paths, so a crafted link cannot send people elsewhere after they sign in
 export function safeNext(value: unknown, fallback = '/') {

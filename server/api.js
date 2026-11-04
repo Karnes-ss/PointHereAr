@@ -1,5 +1,6 @@
 import {AccountError, sessionCookie, sessionToken} from './accounts.js'
 import {clientAddress, isSecure} from './client-address.js'
+import {END} from '../src/protocol.js'
 
 function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers})
@@ -71,7 +72,7 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
         }
         return sendJson(res, 404, {error: '找不到这个接口'})
       }
-      if (!['/api/register', '/api/login', '/api/logout', '/api/password'].includes(pathname)) return sendJson(res, 404, {error: '找不到这个接口'})
+      if (!['/api/register', '/api/login', '/api/logout', '/api/password', '/api/account/password', '/api/account/delete'].includes(pathname)) return sendJson(res, 404, {error: '找不到这个接口'})
       if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持这个请求方式'})
       const body = await readJson(req)
       allowed()
@@ -80,6 +81,14 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
         return sendJson(res, 200, {ok: true}, {'Set-Cookie': sessionCookie(null, secure)})
       }
       if (pathname === '/api/password') return authenticated(await accounts.setPassword(token, body.newPassword))
+      if (pathname === '/api/account/password') {
+        return authenticated(await accounts.changePassword(token, body.currentPassword, body.newPassword, clientAddress(req)))
+      }
+      if (pathname === '/api/account/delete') {
+        const {userId} = await accounts.deleteAccount(token, body.password, clientAddress(req))
+        roomServer.endRoomsCreatedBy(userId, END.ACCOUNT_DELETED)
+        return sendJson(res, 200, {ok: true}, {'Set-Cookie': sessionCookie(null, secure)})
+      }
       if (pathname === '/api/register') return authenticated(await accounts.register(body.username, body.password), 201)
       return authenticated(await accounts.login(body.username, body.password, clientAddress(req)))
     } catch (error) {

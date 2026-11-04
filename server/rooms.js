@@ -241,5 +241,15 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     room.phone?.close(); room.expert?.close()
     return true
   }
-  return {rooms, upgrade, listRooms, endRoom, close() { clearInterval(cleanup); for (const client of wss.clients) client.terminate(); wss.close() }}
+  function endRoomsCreatedBy(userId, code = END.ACCOUNT_DELETED) {
+    let count = 0
+    for (const room of rooms.values()) {
+      if (room.createdById !== userId) continue
+      const reason = code === END.ACCOUNT_DELETED ? '发起者已注销账号，房间已结束' : '房间已结束'
+      if (endRoom(room.code, reason, code)) count++
+    }
+    return count
+  }
+  return {rooms, upgrade, listRooms, endRoom, endRoomsCreatedBy,
+    close() { clearInterval(cleanup); for (const client of wss.clients) client.terminate(); wss.close() }}
 }

@@ -4,252 +4,237 @@ import {WebSocketServer, WebSocket} from 'ws'
 import {sessionToken} from './accounts.js'
 import {createRoomAttempts} from './room-attempts.js'
 import {clientAddress, isSecure} from './client-address.js'
+import {createRoom, participant, online, activeViewers, expired, members, roomStatus} from './room-model.js'
 
 export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 60_000,
-  reconnectLifetimeMs = 5 * 60_000, publicOrigin = null,
-  maxRoomsPerUser = Number(process.env.MAX_ROOMS_PER_USER || 3)}) {
-  if (!Number.isSafeInteger(maxRoomsPerUser) || maxRoomsPerUser < 1) throw new Error('MAX_ROOMS_PER_USER 必须是正整数')
-  const rooms = new Map()
-  const roomAttempts = createRoomAttempts()
+  reconnectLifetimeMs = 5 * 60_000, publicOrigin = null, now = Date.now,
+  maxRoomsPerUser = Number(process.env.MAX_ROOMS_PER_USER || 3), maxViewers = Number(process.env.MAX_VIEWERS || 3),
+  annotationIdleMs = Number(process.env.ANNOTATION_IDLE_MS || 60_000)}) {
+  for (const [key, value] of Object.entries({MAX_ROOMS_PER_USER: maxRoomsPerUser, MAX_VIEWERS: maxViewers, ANNOTATION_IDLE_MS: annotationIdleMs})) {
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${key} 必须是正整数`)
+  }
+  const rooms = new Map(), roomAttempts = createRoomAttempts(now)
   const wss = new WebSocketServer({noServer: true, maxPayload: 2_000_000})
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
-  function newRoom(createdBy, user) {
-    let code
-    do { code = Array.from(randomBytes(6), byte => alphabet[byte % alphabet.length]).join('') } while (rooms.has(code))
-    const token = randomBytes(24).toString('base64url')
-    const room = {
-      code, createdBy, createdById: user.id, ownerName: user.username, createdAt: Date.now(),
-      phoneToken: createdBy === 'phone' ? token : null,
-      expertToken: createdBy === 'expert' ? token : null,
-      phone: null, expert: null, approved: false, approvedOnce: false,
-      activated: false, expiresAt: Date.now() + inviteLifetimeMs, lastDisconnectAt: null,
-    }
-    rooms.set(code, room)
-    return room
-  }
-
-  function expired(room, now) {
-    return !room || (!room.activated && now > room.expiresAt)
-      || (room.activated && !room.approved && room.lastDisconnectAt
-        && now - room.lastDisconnectAt > reconnectLifetimeMs)
-  }
-
-  const cleanup = setInterval(() => {
-    const now = Date.now()
-    roomAttempts.prune()
-    for (const [code, room] of rooms) {
-      if (expired(room, now)) {
-        send(room.phone, {type: MSG.ENDED, code: END.ROOM_EXPIRED, reason: '房间已过期'})
-        send(room.expert, {type: MSG.ENDED, code: END.ROOM_EXPIRED, reason: '房间已过期'})
-        room.phone?.close(); room.expert?.close()
-        rooms.delete(code)
-      }
-    }
-  }, 30_000).unref()
-
-  function approveRoom(room, resumed = false) {
-    room.approved = true
-    room.approvedOnce = true
-    room.activated = true
-    room.lastDisconnectAt = null
-    const config = {type: MSG.APPROVED, iceServers: iceServers(), resumed}
-    send(room.phone, config); send(room.expert, config)
-  }
-
-  function send(ws, message) {
+  const all = room => [room.phone, ...activeViewers(room)].filter(Boolean)
+  const isExpired = room => expired(room, now(), reconnectLifetimeMs)
+  function send(person, message) {
+    const ws = person?.ws || person
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
   }
-
-  function peerOf(ws) {
-    const room = rooms.get(ws.room)
-    return room?.[ws.role === 'phone' ? 'expert' : 'phone']
+  // Temporary compatibility authorized for tasks 14–15; remove in task 16.
+  const control = (p, message) => { if (p?.ws?.protocolVersion === 2) send(p, message) }
+  const broadcastMembers = room => all(room).forEach(p => control(p, {type: MSG.PARTICIPANTS, participants: members(room)}))
+  const lockMessage = room => ({type: MSG.ANNOTATION_LOCK, holder: room.lock?.holder || null, name: room.viewers.get(room.lock?.holder)?.name || ''})
+  const broadcastLock = room => all(room).forEach(p => control(p, lockMessage(room)))
+  function releaseLock(room, holder) {
+    if (room.lock?.holder !== holder) return
+    room.lock = null
+    control(room.phone, {type: MSG.RELEASE_ANNOTATION, from: holder}); broadcastLock(room)
   }
-
-  function upgrade(req, socket, head) {
-    const url = new URL(req.url, 'http://localhost')
-    const room = url.searchParams.get('room')?.toUpperCase()
-    const role = url.searchParams.get('role')
-    const create = role === 'expert' && url.searchParams.get('create') === '1'
-    if (url.pathname !== '/ws') return // Next.js handles its own development WebSocket.
-    if (req.headers.origin !== undefined) {
-      let sameOrigin
-      try { sameOrigin = new URL(`${isSecure(req) ? 'https' : 'http'}://${req.headers.host}`).origin }
-      catch { sameOrigin = null }
-      if (req.headers.origin !== sameOrigin && req.headers.origin !== publicOrigin) {
-        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
-        return
-      }
-    }
-    const user = accounts.userFor(sessionToken(req.headers.cookie))
-    if (user?.mustChangePassword) {
-      const body = JSON.stringify({code: ERR.PASSWORD_CHANGE_REQUIRED, error: '请先设置新密码'})
-      const headers = ['HTTP/1.1 403 Forbidden', 'Content-Type: application/json; charset=utf-8',
-        'Cache-Control: no-store', `Content-Length: ${Buffer.byteLength(body)}`, 'Connection: close', '', ''].join('\r\n')
-      socket.end(headers + body)
-      return
-    }
-    if (!['phone', 'expert'].includes(role) || (role === 'expert' && !create && !/^[A-Z2-9]{6}$/.test(room || ''))) {
-      socket.destroy()
-      return
-    }
-    wss.handleUpgrade(req, socket, head, ws => {
-      ws.role = role
-      ws.create = create
-      ws.requestedRoom = room
-      ws.ownerToken = url.searchParams.get('token')
-      ws.user = user
-      ws.address = clientAddress(req)
-      wss.emit('connection', ws)
-    })
+  function approvePair(room, viewer, resumed = false) {
+    if (!online(room.phone) || !online(viewer)) return
+    viewer.approved = viewer.approvedOnce = room.activated = true
+    room.legacyDisconnectAt = null // Temporary one-to-one recovery introspection.
+    viewer.rejected = false
+    const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(), resumed}
+    send(room.phone, message); send(viewer, message)
   }
-
-  wss.on('connection', ws => {
-    if (roomAttempts.blocked(ws.address)) {
-      send(ws, {type: MSG.ERROR, code: ERR.TOO_MANY_ATTEMPTS, message: '尝试次数太多，请稍后再试'})
-      ws.close()
-      return
-    }
-    // Only room initiators need an account; invited participants join without one.
-    if ((ws.create || (ws.role === 'phone' && !ws.requestedRoom)) && !ws.user) {
-      send(ws, {type: MSG.ERROR, code: ERR.LOGIN_REQUIRED, message: '请先登录'})
-      ws.close()
-      return
-    }
-    const creating = ws.create || (ws.role === 'phone' && !ws.requestedRoom)
-    if (creating) {
-      const now = Date.now()
-      const count = [...rooms.values()].filter(room => room.createdById === ws.user.id && !expired(room, now)).length
-      if (count >= maxRoomsPerUser) {
-        send(ws, {type: MSG.ERROR, code: ERR.ROOM_LIMIT,
-          message: `你已经开了 ${maxRoomsPerUser} 个房间，请先结束不用的房间再创建`})
-        ws.close()
-        return
-      }
-    }
-    const resumedRoom = rooms.get(ws.requestedRoom)
-    const room = ws.create ? newRoom('expert', ws.user)
-      : ws.requestedRoom ? resumedRoom : newRoom('phone', ws.user)
-    const now = Date.now()
-    if (expired(room, now)) {
-      const invalidCode = expired(resumedRoom, now)
-      const locked = invalidCode && roomAttempts.fail(ws.address)
-      send(ws, {
-        type: MSG.ERROR, code: locked ? ERR.TOO_MANY_ATTEMPTS : ERR.ROOM_NOT_FOUND,
-        message: locked ? '尝试次数太多，请稍后再试' : '房间不存在或邀请已过期',
-      })
-      ws.close()
-      return
-    }
-    if (room?.[`${ws.role}Token`] && ws.requestedRoom && room[`${ws.role}Token`] !== ws.ownerToken) {
-      send(ws, {type: MSG.ERROR, code: ERR.OWNER_ONLY, message: '该邀请只能由创建者继续使用'})
-      ws.close()
-      return
-    }
-    const previous = room[ws.role]
-    const sameParticipant = ws.ownerToken && room[`${ws.role}Token`] === ws.ownerToken
-    if (previous?.readyState === WebSocket.OPEN && !sameParticipant) {
-      send(ws, {type: MSG.ERROR, code: ERR.ROLE_TAKEN, message: '此房间的该角色已经在线'})
-      ws.close()
-      return
-    }
-    ws.room = room.code
-    if (ws.requestedRoom) roomAttempts.reset(ws.address)
-    room[ws.role] = ws
-    // A broken network can leave the old TCP connection looking open on the server.
-    // Bind the replacement first so the old close callback cannot erase it.
-    if (previous && previous !== ws) previous.terminate()
-    const tokenKey = `${ws.role}Token`
-    if (!room[tokenKey]) room[tokenKey] = randomBytes(24).toString('base64url')
-    room.approved = false
-    send(ws, {
-      type: MSG.JOINED, room: room.code, token: room[tokenKey], createdBy: room.createdBy,
-      pending: true, peerOnline: !!peerOf(ws), reconnectWindowMs: reconnectLifetimeMs,
-      expiresIn: room.activated ? null : Math.max(0, room.expiresAt - Date.now()),
-    })
-    if (room.createdBy === 'phone' && ws.role === 'expert') send(ws, {type: MSG.INVITATION, name: room.ownerName})
-    if (room.phone?.readyState === WebSocket.OPEN && room.expert?.readyState === WebSocket.OPEN) {
-      if (room.approvedOnce) approveRoom(room, true)
-      else {
-        send(room.phone, {type: MSG.JOIN_REQUEST, name: room.ownerName})
-        send(room.expert, {type: MSG.PEER_ARRIVED})
-      }
-    }
-    ws.on('message', data => {
-      let msg
-      try { msg = JSON.parse(data.toString()) } catch { return }
-      if (rooms.get(room.code) !== room || room[ws.role] !== ws) return
-      if (msg.type === MSG.PING) return send(ws, {type: MSG.PONG})
-      if (msg.type === MSG.APPROVE && ws.role === 'phone' && room.expert?.readyState === WebSocket.OPEN) {
-        approveRoom(room)
-        return
-      }
-      if (msg.type === MSG.REJECT && ws.role === 'phone') {
-        room.approved = false; room.approvedOnce = false
-        if (room.createdBy === 'phone') room.expertToken = null
-        send(room.expert, {type: MSG.REJECTED})
-        room.expert?.close()
-        return
-      }
-      if (msg.type === MSG.END_ROOM && ws.role === 'phone') {
-        send(room.phone, {type: MSG.ENDED, code: END.PHONE_ENDED, reason: '求助者已结束会话'})
-        send(room.expert, {type: MSG.ENDED, code: END.PHONE_ENDED, reason: '求助者已结束会话'})
-        room.expert?.close(); ws.close()
-        rooms.delete(room.code)
-        return
-      }
-      if (!room.approved) return
-      const allowed = [MSG.SIGNAL, MSG.FREEZE_REQUEST, MSG.FREEZE_RESULT, MSG.FROZEN_FRAME,
-        MSG.FALLBACK_FRAME, MSG.ANNOTATE, MSG.DRAW_STROKE, MSG.UNDO,
-        MSG.ANNOTATION_RESULT, MSG.CLEAR, MSG.STATUS]
-      if (msg.type === MSG.MEDIA_RETRY && ws.role === 'phone') return send(room.expert, {type: MSG.MEDIA_RETRY})
-      if (msg.type === MSG.MEDIA_READY && ws.role === 'expert') return send(room.phone, {type: MSG.MEDIA_READY, mediaId: msg.mediaId})
-      if (!allowed.includes(msg.type)) return
-      if (msg.type === MSG.FROZEN_FRAME && (ws.role !== 'phone' || typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
-      if (msg.type === MSG.FALLBACK_FRAME && (ws.role !== 'phone' || typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
-      if (msg.type === MSG.FREEZE_REQUEST && ws.role !== 'expert') return
-      if (msg.type === MSG.FREEZE_RESULT && ws.role !== 'phone') return
-      if ([MSG.ANNOTATE, MSG.DRAW_STROKE, MSG.UNDO].includes(msg.type) && ws.role !== 'expert') return
-      if (msg.type === MSG.DRAW_STROKE && (!Array.isArray(msg.points) || msg.points.length > 120)) return
-      if (msg.type === MSG.ANNOTATION_RESULT && ws.role !== 'phone') return
-      send(peerOf(ws), msg)
-    })
-    ws.on('close', () => {
-      const current = rooms.get(room.code)
-      if (!current || current[ws.role] !== ws) return
-      current[ws.role] = null
-      current.approved = false
-      current.lastDisconnectAt ||= Date.now()
-      send(peerOf(ws), {type: MSG.PEER_LEFT, reconnectUntil: current.lastDisconnectAt + reconnectLifetimeMs})
-    })
-  })
-
-  function listRooms() {
-    return [...rooms.values()].map(room => {
-      const phoneOnline = room.phone?.readyState === WebSocket.OPEN
-      const expertOnline = room.expert?.readyState === WebSocket.OPEN
-      const status = room.approved ? '进行中' : room.activated ? '等待重连' : phoneOnline && expertOnline ? '等待同意' : '等待加入'
-      return {code: room.code, ownerName: room.ownerName, status, createdAt: room.createdAt, phoneOnline, expertOnline}
-    })
+  function requestApproval(room, viewer) {
+    if (!online(room.phone) || !online(viewer)) return
+    send(room.phone, {type: MSG.JOIN_REQUEST, participantId: viewer.id, name: viewer.name})
+    send(viewer, {type: MSG.PEER_ARRIVED})
   }
   function endRoom(code, reason, endCode = END.ADMIN_ENDED) {
     const room = rooms.get(code)
     if (!room) return false
     rooms.delete(code)
-    send(room.phone, {type: MSG.ENDED, code: endCode, reason})
-    send(room.expert, {type: MSG.ENDED, code: endCode, reason})
-    room.phone?.close(); room.expert?.close()
+    for (const p of all(room)) { send(p, {type: MSG.ENDED, code: endCode, reason}); p.ws?.close() }
     return true
+  }
+  function sweep() {
+    roomAttempts.prune()
+    for (const room of rooms.values()) {
+      if (isExpired(room)) { endRoom(room.code, '房间已过期', END.ROOM_EXPIRED); continue }
+      if (room.lock && now() - room.lock.touchedAt > annotationIdleMs) releaseLock(room, room.lock.holder)
+      let changed = false
+      for (const viewer of room.viewers.values()) {
+        if (!online(viewer) && viewer.lastDisconnectAt !== null && now() - viewer.lastDisconnectAt > reconnectLifetimeMs) {
+          releaseLock(room, viewer.id); room.viewers.delete(viewer.id); changed = true
+        }
+      }
+      if (changed) broadcastMembers(room)
+    }
+  }
+  const cleanup = setInterval(sweep, Math.min(30_000, annotationIdleMs, reconnectLifetimeMs)).unref()
+  function upgrade(req, socket, head) {
+    const url = new URL(req.url, 'http://localhost')
+    if (url.pathname !== '/ws') return
+    const room = url.searchParams.get('room')?.toUpperCase(), role = url.searchParams.get('role')
+    const create = role === 'expert' && url.searchParams.get('create') === '1'
+    if (req.headers.origin !== undefined) {
+      let sameOrigin
+      try { sameOrigin = new URL(`${isSecure(req) ? 'https' : 'http'}://${req.headers.host}`).origin } catch { sameOrigin = null }
+      if (req.headers.origin !== sameOrigin && req.headers.origin !== publicOrigin) {
+        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); return
+      }
+    }
+    const user = accounts.userFor(sessionToken(req.headers.cookie))
+    if (user?.mustChangePassword) {
+      const body = JSON.stringify({code: ERR.PASSWORD_CHANGE_REQUIRED, error: '请先设置新密码'})
+      socket.end(['HTTP/1.1 403 Forbidden', 'Content-Type: application/json; charset=utf-8', 'Cache-Control: no-store',
+        `Content-Length: ${Buffer.byteLength(body)}`, 'Connection: close', '', body].join('\r\n')); return
+    }
+    if (!['phone', 'expert'].includes(role) || (role === 'expert' && !create && !/^[A-Z2-9]{6}$/.test(room || ''))) { socket.destroy(); return }
+    wss.handleUpgrade(req, socket, head, ws => {
+      Object.assign(ws, {role, create, requestedRoom: room, ownerToken: url.searchParams.get('token'), user,
+        address: clientAddress(req), protocolVersion: url.searchParams.get('protocol') === '2' ? 2 : 1})
+      wss.emit('connection', ws)
+    })
+  }
+  function fail(ws, code, message) { send(ws, {type: MSG.ERROR, code, message}); ws.close() }
+  function selectViewer(room, ws, msg) {
+    if (msg.participantId) return room.viewers.get(msg.participantId)
+    const candidates = activeViewers(room).filter(p => online(p) && (msg.type !== MSG.APPROVE || !p.approved))
+    return ws.protocolVersion === 1 && candidates.length === 1 ? candidates[0] : null
+  }
+  function targetViewer(room, ws, msg) {
+    if (msg.to) return room.viewers.get(msg.to)
+    const candidates = activeViewers(room).filter(p => p.approved && online(p))
+    return ws.protocolVersion === 1 && candidates.length === 1 ? candidates[0] : null
+  }
+  wss.on('connection', ws => {
+    sweep()
+    if (roomAttempts.blocked(ws.address)) return fail(ws, ERR.TOO_MANY_ATTEMPTS, '尝试次数太多，请稍后再试')
+    const creating = ws.create || (ws.role === 'phone' && !ws.requestedRoom)
+    if (creating && !ws.user) return fail(ws, ERR.LOGIN_REQUIRED, '请先登录')
+    if (creating && [...rooms.values()].filter(room => room.createdById === ws.user.id).length >= maxRoomsPerUser) {
+      return fail(ws, ERR.ROOM_LIMIT, `你已经开了 ${maxRoomsPerUser} 个房间，请先结束不用的房间再创建`)
+    }
+    let room = rooms.get(ws.requestedRoom)
+    if (creating) {
+      let code
+      do { code = Array.from(randomBytes(6), byte => alphabet[byte % alphabet.length]).join('') } while (rooms.has(code))
+      room = createRoom(code, ws.role, ws.user, now(), inviteLifetimeMs); rooms.set(code, room)
+    }
+    if (!room) {
+      const locked = roomAttempts.fail(ws.address)
+      return fail(ws, locked ? ERR.TOO_MANY_ATTEMPTS : ERR.ROOM_NOT_FOUND, locked ? '尝试次数太多，请稍后再试' : '房间不存在或邀请已过期')
+    }
+    let person
+    if (ws.role === 'phone') {
+      person = room.phone
+      if (person && !creating && person.token !== ws.ownerToken) {
+        return online(person) || room.createdBy !== 'phone'
+          ? fail(ws, ERR.ROLE_TAKEN, '此房间的该角色已经在线')
+          : fail(ws, ERR.OWNER_ONLY, '该邀请只能由创建者继续使用')
+      }
+      if (!person) room.phone = person = participant(room, 'phone', ws.user)
+    } else {
+      if (room.removedTokens.has(ws.ownerToken)) return fail(ws, ERR.REMOVED, '你已被对方移出房间')
+      person = creating ? room.viewers.get(room.creatorViewerId) : [...room.viewers.values()].find(v => v.token === ws.ownerToken)
+      if (ws.ownerToken && !person) return fail(ws, ERR.ROOM_NOT_FOUND, '房间不存在或邀请已过期')
+      if (!person || person.rejected) {
+        if (activeViewers(room).length >= maxViewers) return fail(ws, ERR.ROOM_FULL, '这个房间人数已满')
+        if (!person) { person = participant(room, 'expert', ws.user); room.viewers.set(person.id, person) }
+        person.rejected = false
+      }
+    }
+    const previous = person.ws
+    if (previous) releaseLock(room, person.id)
+    person.ws = ws; person.lastDisconnectAt = null
+    ws.participantId = person.id
+    if (ws.requestedRoom) roomAttempts.reset(ws.address)
+    if (previous && previous !== ws) previous.terminate()
+    send(person, {type: MSG.JOINED, room: room.code, participantId: person.id, name: person.name, token: person.token,
+      createdBy: room.createdBy, isCreator: person.role === room.createdBy && (person.role === 'phone' || person.id === room.creatorViewerId),
+      pending: true, peerOnline: ws.role === 'phone' ? activeViewers(room).some(online) : online(room.phone),
+      reconnectWindowMs: reconnectLifetimeMs, expiresIn: room.activated ? null : Math.max(0, room.expiresAt - now())})
+    if (room.createdBy === 'phone' && ws.role === 'expert') send(person, {type: MSG.INVITATION, name: room.ownerName})
+    for (const viewer of ws.role === 'phone' ? activeViewers(room) : [person]) {
+      if (viewer.approvedOnce) approvePair(room, viewer, true)
+      else requestApproval(room, viewer)
+    }
+    broadcastMembers(room); control(person, lockMessage(room))
+    ws.on('message', data => {
+      let msg
+      try { msg = JSON.parse(data.toString()) } catch { return }
+      if (!msg || typeof msg !== 'object' || rooms.get(room.code) !== room || person.ws !== ws) return
+      if (isExpired(room)) { endRoom(room.code, '房间已过期', END.ROOM_EXPIRED); return }
+      if (msg.type === MSG.PING) return send(person, {type: MSG.PONG})
+      if (ws.role === 'phone') {
+        if (msg.type === MSG.END_ROOM) { endRoom(room.code, '求助者已结束会话', END.PHONE_ENDED); return }
+        if ([MSG.APPROVE, MSG.REJECT, MSG.REMOVE].includes(msg.type)) {
+          const viewer = selectViewer(room, ws, msg)
+          if (!viewer || viewer.removed) return
+          if (msg.type === MSG.APPROVE) approvePair(room, viewer)
+          else {
+            releaseLock(room, viewer.id); viewer.approved = viewer.approvedOnce = false; viewer.lastDisconnectAt = now()
+            if (msg.type === MSG.REMOVE) {
+              viewer.removed = true; room.removedTokens.add(viewer.token); room.viewers.delete(viewer.id)
+              send(viewer, {type: MSG.ENDED, code: END.REMOVED, reason: '你已被对方移出房间'})
+            } else { viewer.rejected = true; send(viewer, {type: MSG.REJECTED}) }
+            viewer.ws?.close(); viewer.ws = null
+          }
+          broadcastMembers(room); return
+        }
+        if ([MSG.CLEAR, MSG.STATUS, MSG.FALLBACK_FRAME].includes(msg.type)) {
+          if (msg.type === MSG.FALLBACK_FRAME && (typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
+          for (const viewer of activeViewers(room)) if (viewer.approved) send(viewer, {...msg, from: person.id})
+          return
+        }
+        if (![MSG.SIGNAL, MSG.MEDIA_RETRY, MSG.FROZEN_FRAME, MSG.FREEZE_RESULT, MSG.ANNOTATION_RESULT].includes(msg.type)) return
+        if (msg.type === MSG.FROZEN_FRAME && (typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
+        const target = targetViewer(room, ws, msg)
+        if (target?.approved && online(target)) send(target, {...msg, from: person.id})
+        return
+      }
+      if (!person.approved) return
+      if (msg.type === MSG.RELEASE_ANNOTATION) { releaseLock(room, person.id); return }
+      if (msg.type === MSG.VIEWER_SIGNAL) {
+        const target = room.viewers.get(msg.to)
+        if (target && target !== person && target.approved && online(target)) send(target, {...msg, from: person.id})
+        return
+      }
+      const allowed = [MSG.SIGNAL, MSG.MEDIA_READY, MSG.FREEZE_REQUEST, MSG.ANNOTATE, MSG.DRAW_STROKE, MSG.UNDO, MSG.CLEAR]
+      if (ws.protocolVersion === 1) allowed.push(MSG.STATUS)
+      if (!online(room.phone) || !allowed.includes(msg.type)) return
+      if (msg.type === MSG.CLEAR && person.id !== room.creatorViewerId && ws.protocolVersion === 2) return
+      if (msg.type === MSG.DRAW_STROKE && (!Array.isArray(msg.points) || msg.points.length > 120)) return
+      if (room.lock && now() - room.lock.touchedAt > annotationIdleMs) releaseLock(room, room.lock.holder)
+      if (msg.type === MSG.FREEZE_REQUEST) {
+        if (room.lock && room.lock.holder !== person.id) return send(person, {...lockMessage(room), type: MSG.ANNOTATION_BUSY})
+        const changed = !room.lock
+        room.lock = {holder: person.id, touchedAt: now()}
+        if (changed) broadcastLock(room)
+      }
+      if ([MSG.ANNOTATE, MSG.DRAW_STROKE].includes(msg.type)) {
+        if (room.lock?.holder !== person.id) return
+        room.lock.touchedAt = now()
+      }
+      send(room.phone, {...msg, from: person.id})
+    })
+    ws.on('close', () => {
+      if (rooms.get(room.code) !== room || person.ws !== ws) return
+      person.ws = null; person.lastDisconnectAt = now(); releaseLock(room, person.id)
+      room.legacyDisconnectAt ||= now()
+      if (ws.role === 'phone') for (const viewer of activeViewers(room)) send(viewer, {type: MSG.PEER_LEFT, from: person.id, reconnectUntil: now() + reconnectLifetimeMs})
+      else { person.approved = false; send(room.phone, {type: MSG.PEER_LEFT, from: person.id, reconnectUntil: now() + reconnectLifetimeMs}) }
+      broadcastMembers(room)
+    })
+  })
+  function listRooms() {
+    return [...rooms.values()].map(room => ({code: room.code, ownerName: room.ownerName, status: roomStatus(room), createdAt: room.createdAt,
+      phoneOnline: online(room.phone), viewersOnline: activeViewers(room).filter(online).length, viewerCount: activeViewers(room).length,
+      expertOnline: activeViewers(room).some(online)})) // Remove legacy field in task 16.
   }
   function endRoomsCreatedBy(userId, code = END.ACCOUNT_DELETED) {
     let count = 0
-    for (const room of rooms.values()) {
-      if (room.createdById !== userId) continue
-      const reason = code === END.ACCOUNT_DELETED ? '发起者已注销账号，房间已结束' : '房间已结束'
-      if (endRoom(room.code, reason, code)) count++
+    for (const room of rooms.values()) if (room.createdById === userId) {
+      if (endRoom(room.code, code === END.ACCOUNT_DELETED ? '发起者已注销账号，房间已结束' : '房间已结束', code)) count++
     }
     return count
   }
-  return {rooms, upgrade, listRooms, endRoom, endRoomsCreatedBy,
+  return {rooms, upgrade, listRooms, endRoom, endRoomsCreatedBy, sweep,
     close() { clearInterval(cleanup); for (const client of wss.clients) client.terminate(); wss.close() }}
 }

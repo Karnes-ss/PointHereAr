@@ -33,7 +33,11 @@ try {
   await new Promise(resolve => setTimeout(resolve, 420))
   await replacement.close(); await phone.take('peer-left')
   const stranger = connect(`role=expert&room=${p.room}`)
-  assert.equal((await stranger.take('error')).message, '该邀请只能由创建者继续使用')
+  const newcomer = await stranger.take('joined')
+  assert.ok(newcomer.participantId)
+  assert.equal((await phone.take('join-request')).participantId, newcomer.participantId)
+  await stranger.close()
+  await phone.take('peer-left') // Drain this new participant's close before testing the original seat.
   const restored = connect(`role=expert&room=${p.room}&token=${e.token}`)
   await restored.take('joined')
   assert.equal((await restored.take('approved')).resumed, true)

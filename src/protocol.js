@@ -27,6 +27,12 @@ export const MSG = Object.freeze({
   ANNOTATION_RESULT: 'annotation-result',
   CLEAR: 'clear',
   STATUS: 'status',
+  PARTICIPANTS: 'participants',
+  REMOVE: 'remove',
+  RELEASE_ANNOTATION: 'release-annotation',
+  ANNOTATION_LOCK: 'annotation-lock',
+  ANNOTATION_BUSY: 'annotation-busy',
+  VIEWER_SIGNAL: 'viewer-signal',
 })
 
 export const ERR = Object.freeze({
@@ -37,6 +43,8 @@ export const ERR = Object.freeze({
   ROLE_TAKEN: 'ROLE_TAKEN',
   PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
   ROOM_LIMIT: 'ROOM_LIMIT',
+  ROOM_FULL: 'ROOM_FULL',
+  REMOVED: 'REMOVED',
 })
 
 export const END = Object.freeze({
@@ -44,4 +52,5 @@ export const END = Object.freeze({
   PHONE_ENDED: 'PHONE_ENDED',
   ADMIN_ENDED: 'ADMIN_ENDED',
   ACCOUNT_DELETED: 'ACCOUNT_DELETED',
+  REMOVED: 'REMOVED',
 })

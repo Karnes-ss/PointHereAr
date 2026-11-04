@@ -4,7 +4,7 @@ import {currentUser, logout, passwordUrl, type User} from '@/lib/session'
 import styles from './admin.module.css'
 
 type AccountRow = {username: string, role: 'user' | 'admin', createdAt: number, disabledAt: number | null, lastLoginAt: number | null}
-type RoomRow = {code: string, ownerName: string, status: string, createdAt: number, phoneOnline: boolean, expertOnline: boolean}
+type RoomRow = {code: string, ownerName: string, status: string, createdAt: number, phoneOnline: boolean, viewersOnline: number, viewerCount: number}
 type TemporaryPassword = {username: string, temporaryPassword: string, expiresAt: number}
 
 function dateText(value: number | null) {
@@ -131,8 +131,8 @@ export default function AdminPage() {
             {!users.length && !loading && <tr><td colSpan={6}>还没有用户</td></tr>}
           </tbody></table></div>
         </section> : <section id="rooms-panel" role="tabpanel" aria-labelledby="rooms-tab" aria-busy={loading}>
-          <div className={styles.tableWrap}><table className={styles.table}><caption className={styles.caption}>房间状态</caption><thead><tr><th scope="col">房间码</th><th scope="col">发起者</th><th scope="col">状态</th><th scope="col">创建时间</th><th scope="col">拍现场的一方</th><th scope="col">看画面的一方</th><th scope="col">操作</th></tr></thead><tbody>
-            {rooms.map(room => <tr key={room.code}><th scope="row">{room.code}</th><td>{room.ownerName}</td><td>{room.status}</td><td>{dateText(room.createdAt)}</td><td>{room.phoneOnline ? '在线' : '未在线'}</td><td>{room.expertOnline ? '在线' : '未在线'}</td><td><button type="button" className="secondary" disabled={!!busy} aria-label={`结束房间 ${room.code}`} onClick={() => void endRoom(room)}>结束房间</button></td></tr>)}
+          <div className={styles.tableWrap}><table className={styles.table}><caption className={styles.caption}>房间状态</caption><thead><tr><th scope="col">房间码</th><th scope="col">发起者</th><th scope="col">状态</th><th scope="col">创建时间</th><th scope="col">拍现场的一方</th><th scope="col">观看者</th><th scope="col">操作</th></tr></thead><tbody>
+            {rooms.map(room => <tr key={room.code}><th scope="row">{room.code}</th><td>{room.ownerName}</td><td>{room.status}</td><td>{dateText(room.createdAt)}</td><td>{room.phoneOnline ? '在线' : '未在线'}</td><td>在线 {room.viewersOnline} / 共 {room.viewerCount}</td><td><button type="button" className="secondary" disabled={!!busy} aria-label={`结束房间 ${room.code}`} onClick={() => void endRoom(room)}>结束房间</button></td></tr>)}
             {!rooms.length && !loading && <tr><td colSpan={7}>现在没有房间</td></tr>}
           </tbody></table></div>
         </section>}

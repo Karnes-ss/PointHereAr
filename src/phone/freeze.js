@@ -1,0 +1,72 @@
+import {MSG} from '../protocol.js'
+import * as THREE from 'three'
+import {sampleFrame} from '../frame-alignment.js'
+
+export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, sendResult}) {
+  shared.FREEZE_WAIT_MS = 4000
+  shared.FREEZE_MOVE_METERS = 0.12
+  shared.FREEZE_TURN_DEGREES = 8
+
+  function snapshotPose() {
+    if (getMode() === 'simulate') return {x: shared.sim.x, y: shared.sim.y}
+    return getCamera() ? {position: getCamera().position.clone(), quaternion: getCamera().quaternion.clone()} : null
+  }
+
+  function captureFreeze() {
+    const request = shared.pendingFreeze
+    if (!request) return
+    const width = shared.canvas.width || shared.canvas.clientWidth
+    const height = shared.canvas.height || shared.canvas.clientHeight
+    if (width < 160 || height < 120) return
+    const scale = Math.min(1, 1280 / Math.max(width, height))
+    const copy = document.createElement('canvas')
+    copy.width = Math.round(width * scale)
+    copy.height = Math.round(height * scale)
+    copy.getContext('2d').drawImage(shared.canvas, 0, 0, copy.width, copy.height)
+    const image = copy.toDataURL('image/jpeg', 0.72)
+    clearTimeout(request.timeout)
+    shared.pendingFreeze = null
+    shared.frozen = {id: request.id, pose: shared.snapshotPose(), frame: getMode() === 'ar' ? sampleFrame(copy) : null}
+    if (getMode() === 'ar') getCamera().updateMatrixWorld(true)
+    const arrows = shared.markers.filter(marker => marker.type === 'arrow').map(marker => {
+      if (getMode() === 'simulate') return {id: marker.id, x: (marker.x - shared.sim.x) / width, y: (marker.y - shared.sim.y) / height}
+      const projected = marker.object.position.clone().project(getCamera())
+      return {id: marker.id, x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, z: projected.z}
+    }).filter(arrow => arrow.x >= 0 && arrow.x <= 1 && arrow.y >= 0 && arrow.y <= 1 && (arrow.z === undefined || (arrow.z >= -1 && arrow.z <= 1)))
+    sendResult({type: MSG.FROZEN_FRAME, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: getMode() !== 'ar' || getTracking() === 'NORMAL'})
+    shared.$('freeze-banner').textContent = '对方正在标注，请先别动手机'
+    shared.status('已把画面发给对方，请先别动手机')
+  }
+
+  function movedSinceFreeze() {
+    if (!shared.frozen?.pose) return true
+    if (getMode() === 'simulate') return Math.hypot(shared.sim.x - shared.frozen.pose.x, shared.sim.y - shared.frozen.pose.y) > 40
+    if (!getCamera()) return true
+    return getCamera().position.distanceTo(shared.frozen.pose.position) > shared.FREEZE_MOVE_METERS || getCamera().quaternion.angleTo(shared.frozen.pose.quaternion) > THREE.MathUtils.degToRad(shared.FREEZE_TURN_DEGREES)
+  }
+
+  function requestFreeze(msg) {
+    if (!shared.running) return sendResult({type: MSG.FREEZE_RESULT, id: msg.id, ok: false, reason: '相机还没打开'})
+    // A hidden page stops drawing frames, so waiting would only time out; tell both sides why right away
+    if (document.hidden) {
+      shared.status('刚才对方想暂停画面，但这个页面不在前台。请保持这个页面打开')
+      return sendResult({type: MSG.FREEZE_RESULT, id: msg.id, ok: false, reason: '对方手机切到了别的应用或锁屏了，请对方回到页面'})
+    }
+    if (shared.pendingFreeze) clearTimeout(shared.pendingFreeze.timeout)
+    const request = {id: msg.id}
+    request.timeout = setTimeout(() => {
+      if (shared.pendingFreeze !== request) return
+      shared.pendingFreeze = null
+      shared.$('freeze-banner').classList.add('hidden')
+      const reason = '没拿到相机画面，请重新打开相机再试'
+      shared.status(reason)
+      sendResult({type: MSG.FREEZE_RESULT, id: request.id, ok: false, reason})
+    }, shared.FREEZE_WAIT_MS)
+    shared.pendingFreeze = request
+    shared.$('freeze-banner').classList.remove('hidden')
+    shared.$('freeze-banner').textContent = '对方正在标注，请先别动手机'
+    shared.status('正在截取画面，请先别动手机')
+  }
+
+  return {requestFreeze, snapshotPose, captureFreeze, movedSinceFreeze}
+}

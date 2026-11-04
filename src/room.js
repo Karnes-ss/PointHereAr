@@ -146,7 +146,7 @@ export function mediaRetry(button, retry, waiting) {
   }
 }
 
-export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{urls: 'stun:stun.l.google.com:19302'}]) {
+export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{urls: 'stun:stun.l.google.com:19302'}], beforeAnswer = () => {}) {
   const pc = new RTCPeerConnection({iceServers})
   const pendingIce = []
   let closed = false
@@ -178,6 +178,8 @@ export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{url
             if (closed) return
           }
           if (signal.description.type === 'offer') {
+            await beforeAnswer(pc)
+            if (closed) return
             const answer = await pc.createAnswer()
             if (closed) return
             await pc.setLocalDescription(answer)

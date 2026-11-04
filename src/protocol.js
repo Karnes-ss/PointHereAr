@@ -36,6 +36,7 @@ export const ERR = Object.freeze({
   OWNER_ONLY: 'OWNER_ONLY',
   ROLE_TAKEN: 'ROLE_TAKEN',
   PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
+  ROOM_LIMIT: 'ROOM_LIMIT',
 })
 
 export const END = Object.freeze({

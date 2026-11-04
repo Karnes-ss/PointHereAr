@@ -1,4 +1,5 @@
 import {AccountError, sessionCookie, sessionToken} from './accounts.js'
+import {clientAddress, isSecure} from './client-address.js'
 
 function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers})
@@ -26,7 +27,7 @@ const publicUser = user => user && {username: user.username, role: user.role}
 export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
   return async function handleApi(req, res, pathname = new URL(req.url, 'http://localhost').pathname) {
     const token = sessionToken(req.headers.cookie)
-    const secure = req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https'
+    const secure = isSecure(req)
     function allowed() {
       const user = accounts.userFor(token)
       if (user?.mustChangePassword && !['/api/me', '/api/logout', '/api/password'].includes(pathname)) throw new AccountError(403, '请先设置新密码')
@@ -80,7 +81,7 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
       }
       if (pathname === '/api/password') return authenticated(await accounts.setPassword(token, body.newPassword))
       if (pathname === '/api/register') return authenticated(await accounts.register(body.username, body.password), 201)
-      return authenticated(await accounts.login(body.username, body.password, req.socket.remoteAddress || ''))
+      return authenticated(await accounts.login(body.username, body.password, clientAddress(req)))
     } catch (error) {
       if (error instanceof AccountError) return sendJson(res, error.status, {error: error.message})
       console.error(error)

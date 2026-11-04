@@ -5,6 +5,8 @@ import {testUser} from './helpers/account.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const wsBase = baseUrl.replace(/^http/, 'ws')
+const createdRooms = new Set()
+const phoneTokens = new Map()
 
 async function api(path, {body, cookie, type = 'application/json', method = 'POST'} = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -19,7 +21,14 @@ async function api(path, {body, cookie, type = 'application/json', method = 'POS
 function firstMessage(query, cookie) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`${wsBase}/ws?${query}`, cookie ? {headers: {Cookie: cookie}} : {})
-    ws.once('message', data => { resolve(JSON.parse(data.toString())); ws.close() })
+    ws.once('message', data => {
+      const message = JSON.parse(data.toString())
+      if (message.type === 'joined') {
+        if (query === 'role=phone' || query === 'role=expert&create=1') createdRooms.add(message.room)
+        if (query.startsWith('role=phone')) phoneTokens.set(message.room, message.token)
+      }
+      resolve(message); ws.close()
+    })
     ws.once('error', reject)
   })
 }
@@ -70,6 +79,21 @@ assert.equal(cameraRoom.type, 'joined')
 assert.equal((await firstMessage(`role=expert&room=${cameraRoom.room}`)).type, 'joined')
 const viewerRoom = await firstMessage('role=expert&create=1', registered.cookie)
 assert.equal((await firstMessage(`role=phone&room=${viewerRoom.room}`)).type, 'joined')
+
+// Finish the socket fixtures before testing page creation: accounts now have a room limit.
+for (const code of createdRooms) {
+  await new Promise((resolve, reject) => {
+    const token = phoneTokens.get(code)
+    const ws = new WebSocket(`${wsBase}/ws?role=phone&room=${code}${token ? `&token=${token}` : ''}`)
+    ws.on('error', reject)
+    ws.on('message', data => {
+      const msg = JSON.parse(data.toString())
+      if (msg.type === 'joined') ws.send(JSON.stringify({type: 'end-room'}))
+      if (msg.type === 'ended') { ws.close(); resolve() }
+      if (msg.type === 'error') { ws.close(); reject(new Error(msg.message)) }
+    })
+  })
+}
 
 // Pages: an unsigned helper is sent to sign in and comes back to the room it asked for
 const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})

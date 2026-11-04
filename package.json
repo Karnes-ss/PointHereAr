@@ -24,7 +24,8 @@
     "test:admin-ui": "node tests/admin-ui.mjs",
     "test:media-retry": "node tests/media-retry.mjs",
     "test:details": "node tests/details.mjs",
-    "test": "node scripts/run-tests.mjs"
+    "test": "node scripts/run-tests.mjs",
+    "test:server-guards": "node tests/server-guards.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

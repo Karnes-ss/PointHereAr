@@ -14,7 +14,7 @@ const {scripts} = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const names = Object.keys(scripts).filter(name => name.startsWith('test:'))
 for (const name of only) if (!names.includes(`test:${name}`)) throw new Error(`未知测试：${name}`)
 // Keep pure functions first, socket/API fixtures second, browser suites last.
-const first = ['anchors', 'alignment', 'stroke', 'invite', 'rooms', 'admin']
+const first = ['anchors', 'alignment', 'stroke', 'invite', 'rooms', 'admin', 'server-guards']
 const ordered = [...first.map(name => `test:${name}`), ...names.filter(name => !first.includes(name.slice(5)))]
   .filter(name => names.includes(name) && (!only.length || only.includes(name.slice(5))))
 if (production) {
@@ -31,7 +31,7 @@ const env = {...process.env, PORT: String(port), HOST: '127.0.0.1', NODE_ENV: pr
   DATABASE_FILE: join(directory, 'test.db'), BASE_URL: `http://127.0.0.1:${port}`,
   // details.mjs checks a 15-minute invitation. Short expiry cases in admin/reconnect
   // create isolated fixtures with their own TTL, so do not shorten these globally.
-  INVITE_LIFETIME_MS: '900000', TEMP_PASSWORD_TTL_MS: '86400000'}
+  INVITE_LIFETIME_MS: '900000', TEMP_PASSWORD_TTL_MS: '86400000', TRUST_PROXY: '', MAX_ROOMS_PER_USER: '3'}
 const npmCli = process.env.npm_execpath || resolve(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js')
 const children = new Set()
 let stopping = false

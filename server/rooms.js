@@ -3,19 +3,23 @@ import {randomBytes} from 'node:crypto'
 import {WebSocketServer, WebSocket} from 'ws'
 import {sessionToken} from './accounts.js'
 import {createRoomAttempts} from './room-attempts.js'
+import {clientAddress, isSecure} from './client-address.js'
 
-export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 60_000, reconnectLifetimeMs = 5 * 60_000}) {
+export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 60_000,
+  reconnectLifetimeMs = 5 * 60_000, publicOrigin = null,
+  maxRoomsPerUser = Number(process.env.MAX_ROOMS_PER_USER || 3)}) {
+  if (!Number.isSafeInteger(maxRoomsPerUser) || maxRoomsPerUser < 1) throw new Error('MAX_ROOMS_PER_USER 必须是正整数')
   const rooms = new Map()
   const roomAttempts = createRoomAttempts()
   const wss = new WebSocketServer({noServer: true, maxPayload: 2_000_000})
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
-  function newRoom(createdBy, ownerName) {
+  function newRoom(createdBy, user) {
     let code
     do { code = Array.from(randomBytes(6), byte => alphabet[byte % alphabet.length]).join('') } while (rooms.has(code))
     const token = randomBytes(24).toString('base64url')
     const room = {
-      code, createdBy, ownerName, createdAt: Date.now(),
+      code, createdBy, createdById: user.id, ownerName: user.username, createdAt: Date.now(),
       phoneToken: createdBy === 'phone' ? token : null,
       expertToken: createdBy === 'expert' ? token : null,
       phone: null, expert: null, approved: false, approvedOnce: false,
@@ -68,6 +72,15 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     const role = url.searchParams.get('role')
     const create = role === 'expert' && url.searchParams.get('create') === '1'
     if (url.pathname !== '/ws') return // Next.js handles its own development WebSocket.
+    if (req.headers.origin !== undefined) {
+      let sameOrigin
+      try { sameOrigin = new URL(`${isSecure(req) ? 'https' : 'http'}://${req.headers.host}`).origin }
+      catch { sameOrigin = null }
+      if (req.headers.origin !== sameOrigin && req.headers.origin !== publicOrigin) {
+        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
+        return
+      }
+    }
     const user = accounts.userFor(sessionToken(req.headers.cookie))
     if (user?.mustChangePassword) {
       const body = JSON.stringify({code: ERR.PASSWORD_CHANGE_REQUIRED, error: '请先设置新密码'})
@@ -86,7 +99,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       ws.requestedRoom = room
       ws.ownerToken = url.searchParams.get('token')
       ws.user = user
-      ws.address = req.socket.remoteAddress || ''
+      ws.address = clientAddress(req)
       wss.emit('connection', ws)
     })
   }
@@ -103,9 +116,20 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       ws.close()
       return
     }
+    const creating = ws.create || (ws.role === 'phone' && !ws.requestedRoom)
+    if (creating) {
+      const now = Date.now()
+      const count = [...rooms.values()].filter(room => room.createdById === ws.user.id && !expired(room, now)).length
+      if (count >= maxRoomsPerUser) {
+        send(ws, {type: MSG.ERROR, code: ERR.ROOM_LIMIT,
+          message: `你已经开了 ${maxRoomsPerUser} 个房间，请先结束不用的房间再创建`})
+        ws.close()
+        return
+      }
+    }
     const resumedRoom = rooms.get(ws.requestedRoom)
-    const room = ws.create ? newRoom('expert', ws.user.username)
-      : ws.requestedRoom ? resumedRoom : newRoom('phone', ws.user.username)
+    const room = ws.create ? newRoom('expert', ws.user)
+      : ws.requestedRoom ? resumedRoom : newRoom('phone', ws.user)
     const now = Date.now()
     if (expired(room, now)) {
       const invalidCode = expired(resumedRoom, now)

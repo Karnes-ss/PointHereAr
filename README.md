@@ -24,6 +24,10 @@ npm run dev
 
 主要配置：`PORT` 是应用端口，`HOST` 是监听地址；`STUN_URLS` 可留默认值。跨网络通话需要同时填写 `TURN_URLS`、`TURN_USERNAME`、`TURN_CREDENTIAL`，缺少其中一项时服务会明确报错。
 
+`TRUST_PROXY` 默认空，不信任转发头；只有应用放在自己管理的反向代理后、且应用端口不直接对外开放时才设为 `1`。这时限流地址取 `X-Forwarded-For` 的最右一项，HTTPS 状态取 `X-Forwarded-Proto`。WebSocket 浏览器请求只接受本次请求同源地址或 `PUBLIC_BASE_URL` 的 origin，无 Origin 的非浏览器客户端可连接。
+
+`MAX_ROOMS_PER_USER` 默认 `3`（正整数），同一账号创建的等待、进行中、等待重连房间合计受限；恢复原房间不占新名额，结束或过期后可再创建。8th Wall 的 xrextras、landing-page、engine-binary 现固定为 `1.0.0`，升级后必须进行真机回归。
+
 正式启动前先运行 `npm run build`，再把运行环境中的 `NODE_ENV` 设为 `production` 并执行 `npm run start`。公网入口仍需 HTTPS；Docker Compose 部署暂未实施，见[任务 8](./docs/开发任务.md#任务-8部署暂未实施)。
 
 ```powershell

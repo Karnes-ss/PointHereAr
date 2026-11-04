@@ -87,10 +87,11 @@ export function createPhoneCamera(shared) {
     shared.$('start-ar').disabled = true
     shared.$('start-ar').textContent = '正在准备相机…'
     try {
-      await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1/dist/xrextras.js')
-      await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/landing-page@1/dist/landing-page.js')
+      // Upgrade these pinned SDK versions together, then regress on real phones.
+      await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1.0.0/dist/xrextras.js')
+      await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/landing-page@1.0.0/dist/landing-page.js')
       const loaded = new Promise(resolve => window.addEventListener('xrloaded', resolve, {once: true}))
-      await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js', true)
+      await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js', true)
       if (!window.XR8) {
         await Promise.race([loaded, new Promise((_, reject) => setTimeout(() => reject(new Error('相机组件加载超时')), 30000))])
       }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {createRoomServer} from '../server/rooms.js'
 import {roomSocket} from './helpers/socket.mjs'
+import {createExpertOverlay} from '../src/expert/overlay.js'
 
 let time = 1_000_000
 const service = createRoomServer({accounts: {userFor: token => token === 'owner' ? {id: 1, username: '林予'} : null},
@@ -61,6 +62,17 @@ try {
   }
   phone.send({type: 'fallback-frame', image: 'data:image/jpeg;base64,YQ=='})
   for (const viewer of viewers) assert.equal((await viewer.take('fallback-frame')).from, 'phone')
+  // A congested viewer skips obsolete previews without blocking others or controls.
+  const slowSocket = service.rooms.get(p.room).viewers.get(aj.participantId).ws
+  Object.defineProperty(slowSocket, 'bufferedAmount', {configurable: true, value: 1024})
+  phone.send({type: 'fallback-frame', image: 'data:image/jpeg;base64,Yg=='})
+  for (const viewer of [b, c]) assert.equal((await viewer.take('fallback-frame')).image, 'data:image/jpeg;base64,Yg==')
+  phone.send({type: 'status', message: 'still live'})
+  await a.take('status')
+  absent(a, 'fallback-frame')
+  delete slowSocket.bufferedAmount
+  phone.send({type: 'fallback-frame', image: 'data:image/jpeg;base64,Yw=='})
+  for (const viewer of viewers) assert.equal((await viewer.take('fallback-frame')).image, 'data:image/jpeg;base64,Yw==')
   b.send({type: 'signal', from: aj.participantId, signal: 'B'})
   assert.equal((await phone.take('signal')).from, bj.participantId)
   a.send({type: 'viewer-signal', to: bj.participantId, from: cj.participantId, signal: 'audio-only'})
@@ -72,6 +84,16 @@ try {
   a.send({type: 'freeze-request', id: 'A'})
   assert.equal((await phone.take('freeze-request')).from, aj.participantId)
   assert.equal(service.rooms.get(p.room).lock.holder, aj.participantId)
+  const overlay = createExpertOverlay({$: () => ({getContext: () => ({})}), send: message => a.send(message), status() {}})
+  for (const length of [2, 119, 120, 121, 239, 240, 241, 1000]) {
+    const points = Array.from({length}, (_, i) => [i / (length - 1), 0.5])
+    overlay.submitGesture({type: 'draw', points}, 'A')
+    const received = await phone.take('draw-stroke')
+    assert.ok(received.points.length <= 120)
+    assert.deepEqual(received.points[0], points[0])
+    assert.deepEqual(received.points.at(-1), points.at(-1))
+    assert.ok(received.points.every((point, i) => i === 0 || point[0] > received.points[i - 1][0]))
+  }
   b.send({type: 'freeze-request', id: 'B'})
   assert.equal((await b.take('annotation-busy')).holder, aj.participantId)
   b.send({type: 'annotate', id: 'forbidden'}); b.send({type: 'draw-stroke', points: []})

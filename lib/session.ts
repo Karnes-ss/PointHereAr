@@ -30,7 +30,13 @@ export const deleteAccount = (password: string) => post('/api/account/delete', {
 
 // Only same-site paths, so a crafted link cannot send people elsewhere after they sign in
 export function safeNext(value: unknown, fallback = '/') {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : fallback
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u0020\u007f]/.test(value)) return fallback
+  const base = 'https://pointhere.invalid'
+  try {
+    return new URL(value, base).origin === base ? value : fallback
+  } catch {
+    return fallback
+  }
 }
 
 export const loginUrl = (next: string) => `/login?next=${encodeURIComponent(next)}`

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import {connectRoom} from '../src/room.js'
+
+// A blocked uplink must drop previews while preserving control messages.
+globalThis.location = {protocol: 'http:', host: 'localhost'}
+globalThis.window = {addEventListener() {}, removeEventListener() {}}
+let socket
+globalThis.WebSocket = class {
+  static OPEN = 1
+  readyState = 1
+  bufferedAmount = 0
+  sent = []
+  constructor() { socket = this }
+  send(data) { this.sent.push(JSON.parse(data)) }
+  close() {}
+}
+const room = connectRoom('phone', null, () => {}, () => {})
+socket.bufferedAmount = 1024
+room.send({type: 'fallback-frame', image: 'old'})
+room.send({type: 'frozen-frame', image: 'required'})
+room.send({type: 'annotation-result', ok: true})
+assert.deepEqual(socket.sent.map(msg => msg.type), ['frozen-frame', 'annotation-result'])
+socket.bufferedAmount = 0
+room.send({type: 'fallback-frame', image: 'fresh'})
+assert.equal(socket.sent.at(-1).image, 'fresh')
+room.close()
+
+// Measure capture cadence against a controlled clock, without camera/network jitter.
+let now = 0, draws = 0, fps = null, shares = 0
+Object.defineProperty(globalThis, 'performance', {value: {now: () => now}, configurable: true})
+globalThis.Image = class {}
+globalThis.document = {createElement: () => ({
+  width: 0, height: 0,
+  getContext: () => ({drawImage() { draws++ }}),
+  captureStream(rate) { fps = rate; return {} },
+})}
+const shared = {$: () => ({width: 800, height: 1200}), shareStream() { shares++ }}
+const {createPhoneCamera} = await import('../src/phone/camera.js')
+const camera = createPhoneCamera(shared)
+for (now = 0; now <= 1000; now += 10) camera.updateSharedFrame()
+assert.equal(draws, 20, 'Capture should update twenty times per second')
+assert.equal(fps, 20)
+assert.equal(shares, 1, 'Reuse the same stream across frames')
+assert.equal(shared.sharedCanvas.width, 640)
+assert.equal(shared.sharedCanvas.height, 960)
+shared.pendingFreeze = {}
+now = 1010
+camera.updateSharedFrame()
+assert.equal(draws, 21, 'Freeze requests should bypass normal throttling')
+console.log('PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、20 帧采集与冻结即时更新')

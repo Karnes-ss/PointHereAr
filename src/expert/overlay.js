@@ -81,9 +81,9 @@ export function createExpertOverlay(shared) {
       shared.send({type: MSG.ANNOTATE, id, markerId: completed.markerId, x: completed.x, y: completed.y})
       shared.status(completed.markerId ? '正在挪动箭头…' : '正在放箭头…')
     } else {
-      const step = Math.ceil(completed.points.length / 120)
-      const points = completed.points.filter((_, index) => index % step === 0)
-      if (points.at(-1) !== completed.points.at(-1)) points.push(completed.points.at(-1))
+      // Sample evenly, including both endpoints within the protocol's point limit.
+      const points = completed.points.length <= 120 ? completed.points :
+        Array.from({length: 120}, (_, index) => completed.points[Math.round(index * (completed.points.length - 1) / 119)])
       shared.send({type: MSG.DRAW_STROKE, id, points})
       shared.status('正在把线贴到实物上…')
     }

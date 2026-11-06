@@ -49,7 +49,7 @@ export function createPhoneCamera(shared) {
 
   function updateSharedFrame() {
     const now = performance.now()
-    if (now - shared.lastSharedFrame < 80 && !shared.pendingFreeze) return
+    if (now - shared.lastSharedFrame < 50 && !shared.pendingFreeze) return
     const width = shared.canvas.width || shared.canvas.clientWidth
     const height = shared.canvas.height || shared.canvas.clientHeight
     if (width < 160 || height < 120) return
@@ -64,7 +64,7 @@ export function createPhoneCamera(shared) {
     shared.lastSharedFrame = now
     if (!shared.stream && typeof shared.sharedCanvas.captureStream === 'function') {
       try {
-        shared.stream = shared.sharedCanvas.captureStream(12)
+        shared.stream = shared.sharedCanvas.captureStream(20)
         shared.shareStream()
       } catch (error) { console.warn('Composited WebRTC capture unavailable; using relay', error) }
     }
@@ -269,7 +269,7 @@ export function createPhoneCamera(shared) {
         shared.relayContext.drawImage(source, 0, 0, shared.relayCanvas.width, shared.relayCanvas.height)
         shared.send({type: MSG.FALLBACK_FRAME, image: shared.relayCanvas.toDataURL('image/jpeg', 0.48)})
       } catch (error) { console.warn('Relay preview unavailable', error) }
-    }, 900)
+    }, 350)
   }
 
   return {supportsSpatialAR, failARStart, updateSharedFrame, loadScript, prepareAR, startAR, drawSim, startSim, bindPhoneCamera}

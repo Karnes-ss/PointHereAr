@@ -29,7 +29,8 @@
     "test:account-self": "node tests/account-self.mjs",
     "test:multi-viewer": "node tests/multi-viewer.mjs",
     "test:multi-viewer-ui": "node tests/multi-viewer-ui.mjs",
-    "test:viewer-session": "node tests/viewer-session.mjs"
+    "test:viewer-session": "node tests/viewer-session.mjs",
+    "test:realtime": "node tests/realtime.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

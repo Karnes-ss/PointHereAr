@@ -20,6 +20,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
   const isExpired = room => expired(room, now(), reconnectLifetimeMs)
   function send(person, message) {
     const ws = person?.ws || person
+    if (message.type === MSG.FALLBACK_FRAME && ws?.bufferedAmount > 0) return
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
   }
   const control = send

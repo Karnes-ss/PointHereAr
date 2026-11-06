@@ -2,6 +2,15 @@ import assert from 'node:assert/strict'
 import {WebSocket} from 'ws'
 import {launchBrowser} from './helpers/browser.mjs'
 import {testUser} from './helpers/account.mjs'
+import {safeNext} from '../lib/session.ts'
+
+for (const value of [null, [], 'https://evil.example', '//evil.example', '//pointhere.invalid/path', '/\\evil.example', '/\t/evil.example', '/\n/evil.example', '/\r/evil.example']) {
+  assert.equal(safeNext(value), '/', `Unsafe redirect: ${JSON.stringify(value)}`)
+}
+for (const value of ['/', '/phone.html?room=ABC234', '/expert.html?room=ABC234#view', '/路径?q=%20']) {
+  assert.equal(safeNext(value), value)
+}
+assert.equal(safeNext('/\t/evil.example', '/login'), '/login')
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const wsBase = baseUrl.replace(/^http/, 'ws')
@@ -113,6 +122,8 @@ try {
   await page.waitForURL(/\/expert\.html\?/)
   await page.locator('#invite-info:not(.hidden)').waitFor({timeout: 10000})
   assert.equal((await page.locator('.who').textContent()).includes(alice.username), true)
+  await page.goto(`${baseUrl}/login?next=/%09/evil.example`)
+  await page.waitForURL(`${baseUrl}/`)
   await page.getByRole('button', {name: '退出登录'}).click()
   await page.waitForURL(`${baseUrl}/`)
   await page.getByRole('link', {name: '登录'}).waitFor()

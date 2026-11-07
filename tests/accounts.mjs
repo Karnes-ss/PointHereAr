@@ -16,6 +16,7 @@ const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const wsBase = baseUrl.replace(/^http/, 'ws')
 const createdRooms = new Set()
 const phoneTokens = new Map()
+const liveFixtures = []
 
 async function api(path, {body, cookie, type = 'application/json', method = 'POST'} = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -27,7 +28,7 @@ async function api(path, {body, cookie, type = 'application/json', method = 'POS
   return {status: response.status, body: await response.json(), cookie: setCookie?.split(';')[0], setCookie}
 }
 
-function firstMessage(query, cookie) {
+function firstMessage(query, cookie, keepOpen = false) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`${wsBase}/ws?${query}`, cookie ? {headers: {Cookie: cookie}} : {})
     ws.once('message', data => {
@@ -36,7 +37,9 @@ function firstMessage(query, cookie) {
         if (query === 'role=phone' || query === 'role=expert&create=1') createdRooms.add(message.room)
         if (query.startsWith('role=phone')) phoneTokens.set(message.room, message.token)
       }
-      resolve(message); ws.close()
+      if (keepOpen && message.type === 'joined') liveFixtures.push(ws)
+      else ws.close()
+      resolve(message)
     })
     ws.once('error', reject)
   })
@@ -99,7 +102,11 @@ for (const code of createdRooms) {
       const msg = JSON.parse(data.toString())
       if (msg.type === 'joined') ws.send(JSON.stringify({type: 'end-room'}))
       if (msg.type === 'ended') { ws.close(); resolve() }
-      if (msg.type === 'error') { ws.close(); reject(new Error(msg.message)) }
+      if (msg.type === 'error') {
+        ws.close()
+        if (msg.code === 'ROOM_NOT_FOUND') resolve() // Empty fixtures may already have been reclaimed.
+        else reject(new Error(msg.message))
+      }
     })
   })
 }
@@ -128,8 +135,8 @@ try {
   await page.waitForURL(`${baseUrl}/`)
   await page.getByRole('link', {name: '登录'}).waitFor()
 
-  const pageCameraRoom = await firstMessage('role=phone', registered.cookie)
-  const pageViewerRoom = await firstMessage('role=expert&create=1', registered.cookie)
+  const pageCameraRoom = await firstMessage('role=phone', registered.cookie, true)
+  const pageViewerRoom = await firstMessage('role=expert&create=1', registered.cookie, true)
   const guest = await browser.newContext()
   const guestPage = await guest.newPage()
   await guestPage.goto(`${baseUrl}/phone.html`)
@@ -163,6 +170,7 @@ try {
   await page.waitForURL(`${baseUrl}/`)
   await page.locator('.who').getByText(carol.username).waitFor()
 } finally {
+  liveFixtures.forEach(ws => ws.close())
   await browser.close()
 }
 

@@ -2,7 +2,8 @@ import {randomBytes} from 'node:crypto'
 import {WebSocket} from 'ws'
 
 export const online = person => person?.ws?.readyState === WebSocket.OPEN
-export const activeViewers = room => [...room.viewers.values()].filter(person => !person.removed && !person.rejected)
+export const activeViewers = room => [...room.viewers.values()].filter(person =>
+  !person.removed && !person.rejected && (online(person) || person.approvedOnce))
 export function participant(room, role, user) {
   const number = role === 'expert' ? room.nextViewerNumber++ : null
   return {id: role === 'phone' ? 'phone' : randomBytes(8).toString('hex'), token: randomBytes(24).toString('base64url'),

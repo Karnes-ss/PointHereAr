@@ -37,7 +37,8 @@ try {
   assert.ok(newcomer.participantId)
   assert.equal((await phone.take('join-request')).participantId, newcomer.participantId)
   await stranger.close()
-  await phone.take('peer-left') // Drain this new participant's close before testing the original seat.
+  phone.send({type: 'ping'}); await phone.take('pong')
+  assert.equal(phone.messages.some(msg => msg.type === 'peer-left'), false, 'Pending viewers do not trigger a reconnect notice')
   const restored = connect(`role=expert&room=${p.room}&token=${e.token}`)
   await restored.take('joined')
   assert.equal((await restored.take('approved')).resumed, true)

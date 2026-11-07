@@ -53,6 +53,9 @@ try {
   assert.equal(snapshot.length, 4); assert.equal(snapshot.filter(p => p.approved && p.online).length, 4)
   assert.equal(snapshot.filter(p => p.isCreator).length, 1)
   drain(phone, a, b, c)
+  phone.send({type: 'fallback-frame', targets: [aj.participantId], image: 'data:image/jpeg;base64,YQ=='})
+  await a.take('fallback-frame')
+  await barrier(phone, b, c); absent(b, 'fallback-frame'); absent(c, 'fallback-frame')
   for (const type of ['signal', 'frozen-frame', 'annotation-result', 'freeze-result', 'media-retry']) {
     phone.send({type, to: aj.participantId, image: 'data:image/jpeg;base64,YQ==', signal: 'A-only', from: 'forged'})
     assert.equal((await a.take(type)).from, 'phone')

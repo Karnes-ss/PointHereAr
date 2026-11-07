@@ -99,6 +99,14 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     if (roomAttempts.blocked(ws.address)) return fail(ws, ERR.TOO_MANY_ATTEMPTS, '尝试次数太多，请稍后再试')
     const creating = ws.create || (ws.role === 'phone' && !ws.requestedRoom)
     if (creating && !ws.user) return fail(ws, ERR.LOGIN_REQUIRED, '请先登录')
+    if (creating) {
+      // Only abandoned, never-approved rooms are disposable; preserve reconnecting sessions.
+      for (const old of rooms.values()) {
+        if (old.createdById === ws.user.id && !old.activated && !all(old).some(online)) {
+          endRoom(old.code, '发起者已重新创建房间', END.ROOM_EXPIRED)
+        }
+      }
+    }
     if (creating && [...rooms.values()].filter(room => room.createdById === ws.user.id).length >= maxRoomsPerUser) {
       return fail(ws, ERR.ROOM_LIMIT, `你已经开了 ${maxRoomsPerUser} 个房间，请先结束不用的房间再创建`)
     }
@@ -124,8 +132,8 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     } else {
       if (room.removedTokens.has(ws.ownerToken)) return fail(ws, ERR.REMOVED, '你已被对方移出房间')
       person = creating ? room.viewers.get(room.creatorViewerId) : [...room.viewers.values()].find(v => v.token === ws.ownerToken)
-      if (ws.ownerToken && !person) return fail(ws, ERR.ROOM_NOT_FOUND, '房间不存在或邀请已过期')
-      if (!person || person.rejected) {
+      // An expired/unknown viewer token joins afresh and must obtain consent again.
+      if (!person || person.rejected || (!person.approvedOnce && !online(person))) {
         if (activeViewers(room).length >= maxViewers) return fail(ws, ERR.ROOM_FULL, '这个房间人数已满')
         if (!person) { person = participant(room, 'expert', ws.user); room.viewers.set(person.id, person) }
         person.rejected = false
@@ -171,7 +179,12 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
         }
         if ([MSG.CLEAR, MSG.STATUS, MSG.FALLBACK_FRAME].includes(msg.type)) {
           if (msg.type === MSG.FALLBACK_FRAME && (typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
-          for (const viewer of activeViewers(room)) if (viewer.approved) send(viewer, {...msg, from: person.id})
+          if (msg.type === MSG.FALLBACK_FRAME && msg.targets !== undefined && !Array.isArray(msg.targets)) return
+          for (const viewer of activeViewers(room)) {
+            if (viewer.approved && (msg.type !== MSG.FALLBACK_FRAME || msg.targets === undefined || msg.targets.includes(viewer.id))) {
+              send(viewer, {...msg, from: person.id})
+            }
+          }
           return
         }
         if (![MSG.SIGNAL, MSG.MEDIA_RETRY, MSG.FROZEN_FRAME, MSG.FREEZE_RESULT, MSG.ANNOTATION_RESULT].includes(msg.type)) return
@@ -208,7 +221,12 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       if (rooms.get(room.code) !== room || person.ws !== ws) return
       person.ws = null; person.lastDisconnectAt = now(); releaseLock(room, person.id)
       if (ws.role === 'phone') for (const viewer of activeViewers(room)) send(viewer, {type: MSG.PEER_LEFT, from: person.id, reconnectUntil: now() + reconnectLifetimeMs})
-      else { person.approved = false; send(room.phone, {type: MSG.PEER_LEFT, from: person.id, reconnectUntil: now() + reconnectLifetimeMs}) }
+      else {
+        person.approved = false
+        if (person.approvedOnce) send(room.phone, {type: MSG.PEER_LEFT, from: person.id, reconnectUntil: now() + reconnectLifetimeMs})
+        // Keep the creator's identity for a short recovery, without reserving a seat before approval.
+        else if (person.id !== room.creatorViewerId) room.viewers.delete(person.id)
+      }
       broadcastMembers(room)
     })
   })

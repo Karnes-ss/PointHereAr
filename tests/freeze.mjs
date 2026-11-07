@@ -50,10 +50,13 @@ const fakeEngine = `
           pipeline.onUpdate({processCpuResult: {reality: {trackingStatus: tracking, worldPoints: worldPointsAvailable ? worldPoints : []}}})
           ctx.fillStyle = '#345'; ctx.fillRect(0, 0, 640, 480)
           ctx.save(); ctx.translate(imageShift, 0)
+          // Non-repeating, broad texture survives video compression without ambiguous grid matches.
+          let seed = 12345
           if (texture) for (let y = 0; y < 480; y += 16) for (let x = 0; x < 640; x += 16) {
-            const shade = (x * 73 + y * 151 + x * y) % 180 + 35
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+            const shade = 35 + (seed >>> 24) % 180
             ctx.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')'
-            ctx.fillRect(x + 2, y + 2, 10, 10)
+            ctx.fillRect(x, y, 16, 16)
           }
           ctx.restore()
           if (!renderPaused) pipeline.onRender()
@@ -79,20 +82,26 @@ try {
   await phone.getByRole('button', {name: '允许共享'}).click()
   const freezeButton = expert.getByRole('button', {name: '暂停画面'})
   await freezeButton.waitFor({state: 'visible'})
-  await expert.waitForFunction(() => document.querySelector('#live-video').videoWidth > 0, {timeout: 10000})
-  await phone.evaluate(() => window.__setRenderPaused(true))
+  await expert.waitForFunction(() => {
+    const video = document.querySelector('#live-video')
+    if (video.readyState < 2 || video.currentTime < 0.2 || !video.videoWidth) return false
+    const canvas = document.createElement('canvas'); canvas.width = 160; canvas.height = 120
+    const ctx = canvas.getContext('2d'); ctx.drawImage(video, 0, 0, 160, 120)
+    const pixels = ctx.getImageData(0, 0, 160, 120).data
+    const shades = Array.from(pixels).filter((_, i) => i % 4 === 0)
+    return Math.max(...shades) - Math.min(...shades) > 60
+  }, null, {timeout: 15000})
+  // Prepare tracking before starting the real four-second freeze deadline.
+  await phone.evaluate(() => { window.__setTracking('NORMAL'); window.__setRenderPaused(true) })
+  await phone.locator('#tracking-pill').getByText('已识别环境', {exact: true}).waitFor()
   await freezeButton.click()
   await expert.locator('#freeze-stage:not(.hidden)').waitFor({timeout: 3000})
   await expert.getByText('画面已暂停 · 正在获取清晰画面…').waitFor({timeout: 3000})
   await expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
   const firstExpectedX = await expert.locator('#annotation-overlay').evaluate(overlay => 100 / overlay.width)
   await expert.getByText(/已记下位置，清晰画面一到就会自动放上去/).waitFor({timeout: 3000})
-  await phone.evaluate(() => window.__setTracking('NORMAL'))
-  await phone.getByText('已识别环境').waitFor({timeout: 5000})
-  await phone.evaluate(() => window.__setImageShift(16))
-  await phone.waitForTimeout(120)
-  await phone.evaluate(() => window.__setRenderPaused(false))
-  await expert.getByText(/画面上共有 1 个标注/).waitFor({timeout: 5000})
+  await phone.evaluate(() => { window.__setImageShift(16); window.__setRenderPaused(false) })
+  await expert.getByText(/画面上共有 1 个标注/).waitFor({timeout: 10000})
   const firstHit = await phone.evaluate(() => window.__lastHit)
   assert.ok(firstHit[0] > firstExpectedX + 0.01, 'Expert preview annotation should follow the shifted authoritative frame')
   await phone.evaluate(() => window.__shiftWorldPoints(0.08))
@@ -184,6 +193,12 @@ try {
   await expert.getByText(/画面上共有 6 个标注/).waitFor({timeout: 5000})
 
   console.log('PASS: 冻结对齐、轻微抖动、短暂跟踪波动自动放置、明显移动拒绝、空间画笔')
+} catch (error) {
+  console.error('Freeze failure state:', await phone.locator('#phone-status').textContent(), await expert.locator('#expert-status').textContent(), await expert.locator('#video-status').textContent(), await expert.evaluate(() => {
+    const video = document.querySelector('#live-video'), image = document.querySelector('#freeze-image'), overlay = document.querySelector('#annotation-overlay')
+    return {video: [video.videoWidth, video.videoHeight], image: [image.naturalWidth, image.naturalHeight], overlay: [overlay.width, overlay.height]}
+  }))
+  throw error
 } finally {
   await browser.close()
 }

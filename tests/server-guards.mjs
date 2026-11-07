@@ -132,10 +132,12 @@ try {
       active.push({socket, joined, role})
       assert.equal(f.rooms.rooms.get(joined.room).createdById, f.accounts.userFor(owner.cookie.split('=')[1]).id)
     }
-    await active[2].socket.close()
     const full = await f.socket('role=expert&create=1', owner.cookie).take('error')
     assert.equal(full.code, 'ROOM_LIMIT')
     assert.equal(full.message, '你已经开了 3 个房间，请先结束不用的房间再创建')
+    await active[2].socket.close()
+    assert.ok((await f.socket('role=expert&create=1', owner.cookie).take('joined')).room)
+    assert.equal(f.rooms.rooms.has(active[2].joined.room), false, 'Abandoned empty room is reclaimed before enforcing the limit')
     assert.ok((await f.socket('role=phone', stranger.cookie).take('joined')).room)
     const before = f.rooms.rooms.size
     const restored = f.socket(`role=phone&room=${active[0].joined.room}&token=${active[0].joined.token}`, owner.cookie)
@@ -145,7 +147,7 @@ try {
     assert.ok((await f.socket('role=expert&create=1', owner.cookie).take('joined')).room)
     f.rooms.rooms.get(active[1].joined.room).expiresAt = Date.now() - 1
     assert.ok((await f.socket('role=phone', owner.cookie).take('joined')).room, 'Expired rooms do not occupy capacity')
-    console.log('PASS: 按账号累计两端房间、断线占名额、第四间拒绝、他人独立、恢复不计新建、结束/过期释放名额')
+    console.log('PASS: 按账号累计两端房间、在线房间上限、离线空房回收、他人独立、恢复不计新建、结束/过期释放名额')
   } finally { await f.close() }
 } finally {
   if (previousTrust === undefined) delete process.env.TRUST_PROXY

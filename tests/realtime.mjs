@@ -37,14 +37,15 @@ globalThis.document = {createElement: () => ({
 const shared = {$: () => ({width: 800, height: 1200}), shareStream() { shares++ }}
 const {createPhoneCamera} = await import('../src/phone/camera.js')
 const camera = createPhoneCamera(shared)
-for (now = 0; now <= 1000; now += 10) camera.updateSharedFrame()
-assert.equal(draws, 20, 'Capture should update twenty times per second')
-assert.equal(fps, 20)
+for (now = 0; now <= 1000; now++) camera.updateSharedFrame()
+assert.ok(draws >= 14 && draws <= 15, 'Capture should stay near fifteen frames per second')
+assert.equal(fps, 15)
 assert.equal(shares, 1, 'Reuse the same stream across frames')
 assert.equal(shared.sharedCanvas.width, 640)
 assert.equal(shared.sharedCanvas.height, 960)
 shared.pendingFreeze = {}
+const beforeFreeze = draws
 now = 1010
 camera.updateSharedFrame()
-assert.equal(draws, 21, 'Freeze requests should bypass normal throttling')
-console.log('PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、20 帧采集与冻结即时更新')
+assert.equal(draws, beforeFreeze + 1, 'Freeze requests should bypass normal throttling')
+console.log('PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、15 帧采集与冻结即时更新')

@@ -74,8 +74,7 @@ shared.room = connectRoom('phone', shared.resumeCode, async msg => {
     } else if (msg.type === MSG.PEER_LEFT) {
       shared.resetConnection(msg.from)
       shared.finishJoinRequest(msg.from)
-      if (!shared.approved) shared.notice.wait(msg.reconnectUntil)
-      shared.status('有人暂时断开了，正在等待重新连接')
+      shared.status('有观看者暂时离开了，房间仍可使用')
     } else if (msg.type === MSG.SIGNAL) {
       await shared.receiveSignal(msg)
     } else if (msg.type === MSG.PARTICIPANTS) {

@@ -257,7 +257,9 @@ export function createPhoneCamera(shared) {
       context.drawImage(shared.sharedCanvas, (box.left + shown.x) * kx, (box.top + shown.y) * ky, shown.w * kx, shown.h * ky)
     }, () => document.querySelectorAll('.phone-shell .glass, .connection-notice'))
     setInterval(() => {
-      if (!shared.running || !shared.approved || !shared.needsRelay()) return
+      if (!shared.running || !shared.approved) return
+      const targets = shared.relayTargets()
+      if (!targets.length) return
       const source = shared.sharedCanvas
       const width = source.width
       const height = source.height
@@ -267,7 +269,7 @@ export function createPhoneCamera(shared) {
       shared.relayCanvas.height = Math.round(height * scale)
       try {
         shared.relayContext.drawImage(source, 0, 0, shared.relayCanvas.width, shared.relayCanvas.height)
-        shared.send({type: MSG.FALLBACK_FRAME, image: shared.relayCanvas.toDataURL('image/jpeg', 0.48)})
+        shared.send({type: MSG.FALLBACK_FRAME, targets, image: shared.relayCanvas.toDataURL('image/jpeg', 0.48)})
       } catch (error) { console.warn('Relay preview unavailable', error) }
     }, 350)
   }

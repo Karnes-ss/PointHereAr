@@ -6,6 +6,7 @@ export function createPhoneMedia(shared) {
   shared.stream = shared.micStream = undefined
   shared.micPromise = null
   shared.mediaEpoch = 0
+  const primaryAudio = shared.$('remote-audio')
   const retryButton = shared.$('retry-media-phone')
   function updateRetry() {
     retryButton.classList.toggle('hidden', ![...connections.values()].some(c => c.failed))
@@ -31,9 +32,8 @@ export function createPhoneMedia(shared) {
   function connectionFor(id) {
     let c = connections.get(id)
     if (!c) {
-      const audio = shared.$('remote-audio') && !connections.size ? shared.$('remote-audio') : document.createElement('audio')
+      const audio = !primaryAudio.dataset.viewerId ? primaryAudio : document.createElement('audio')
       audio.autoplay = true; audio.setAttribute('playsinline', '')
-      if (!shared.$('remote-audio')) audio.id = 'remote-audio'
       audio.dataset.viewerId = id
       if (!audio.isConnected) document.querySelector('.phone-shell').append(audio)
       c = {id, peer: null, mediaId: null, ready: false, remoteAudio: audio, failed: false}
@@ -44,7 +44,9 @@ export function createPhoneMedia(shared) {
   function closeConnection(c) {
     clearTimeout(c.voiceOnlyTimer); clearTimeout(c.waitTimer)
     c.peer?.close(); c.peer = null; c.ready = false
-    c.remoteAudio.srcObject = null; c.remoteAudio.remove()
+    c.remoteAudio.pause(); c.remoteAudio.srcObject = null
+    delete c.remoteAudio.dataset.viewerId
+    if (c.remoteAudio !== primaryAudio) c.remoteAudio.remove()
     connections.delete(c.id)
     shared.discardFreeze?.(c.id)
   }
@@ -150,14 +152,14 @@ export function createPhoneMedia(shared) {
     const c = connections.get(msg.from)
     if (c && c.mediaId === msg.mediaId) await c.peer?.receive(msg.signal)
   }
-  function needsRelay() {
+  function relayTargets() {
     const videoAvailable = shared.stream?.getVideoTracks().some(track => track.readyState === 'live')
-    return [...connections.values()].some(c => !videoAvailable || c.peer?.pc.connectionState !== 'connected')
+    return [...connections.values()].filter(c => !videoAvailable || c.peer?.pc.connectionState !== 'connected').map(c => c.id)
   }
   function bindPhoneMedia() {
     document.addEventListener('pointerdown', () => {
       for (const {remoteAudio: audio} of connections.values()) if (audio.srcObject && audio.paused) audio.play().catch(() => {})
     }, {passive: true})
   }
-  return {stopMedia, resetConnection, acquireMicrophone, startPeer, shareStream, approveViewer, readyViewer, receiveSignal, needsRelay, bindPhoneMedia}
+  return {stopMedia, resetConnection, acquireMicrophone, startPeer, shareStream, approveViewer, readyViewer, receiveSignal, relayTargets, bindPhoneMedia}
 }

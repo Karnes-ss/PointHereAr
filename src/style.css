@@ -146,6 +146,19 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .legal{max-width:720px;margin:0 auto;padding:64px max(16px,env(safe-area-inset-right,0px)) 80px max(16px,env(safe-area-inset-left,0px))}
 .legal h1{margin:0 0 16px;font-size:32px;font-weight:600}
 .legal p{margin:0 0 12px;color:var(--gray);line-height:1.7}
+.legal h2{margin:40px 0 12px;font-size:20px;font-weight:600}
+.legal h3{margin:24px 0 8px;font-size:16px;font-weight:600}
+.legal ul{margin:0 0 12px;padding-left:1.4em;color:var(--gray);line-height:1.7}
+.legal li{margin-bottom:6px;list-style:disc}
+.legal b{color:var(--ink);font-weight:600}
+.legal a{color:#0066cc}
+.legal code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.legal table{width:100%;margin:0 0 12px;border-collapse:collapse;color:var(--gray);font-size:15px;line-height:1.6}
+.legal th,.legal td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.legal th{color:var(--ink);font-weight:600}
+.legal .legal-date{font-size:14px;color:var(--gray-2)}
+/* Unfilled operator facts from components/legal-info.ts */
+.legal-gap{background:#fff3c4;color:var(--ink);padding:0 2px}
 
 /* Helper, before the session: an ordinary page with one white card on gray. Structure after Excalidraw's live-collaboration dialog */
 .expert-page{background:var(--canvas)}

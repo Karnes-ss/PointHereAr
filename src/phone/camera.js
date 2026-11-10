@@ -136,6 +136,9 @@ export function createPhoneCamera(shared) {
         window.XRExtras.FullWindowCanvas.pipelineModule(),
         window.XRExtras.Loading.pipelineModule(),
         window.XRExtras.RuntimeError.pipelineModule(),
+        // On return from another app or the lock screen the engine alone only replays its video; this
+        // module resumes the session, which reopens the camera if the system has closed it meanwhile.
+        window.XRExtras.PauseOnHidden.pipelineModule(),
         {
           name: 'remote-guidance',
           onStart: () => {

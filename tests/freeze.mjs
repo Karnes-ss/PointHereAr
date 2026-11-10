@@ -70,7 +70,7 @@ try {
   await phone.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => {
     const url = route.request().url()
     const body = url.includes('xrextras.js')
-      ? 'window.XRExtras = {FullWindowCanvas: {pipelineModule: () => ({})}, Loading: {pipelineModule: () => ({})}, RuntimeError: {pipelineModule: () => ({})}}'
+      ? 'window.XRExtras = {FullWindowCanvas: {pipelineModule: () => ({})}, Loading: {pipelineModule: () => ({})}, RuntimeError: {pipelineModule: () => ({})}, PauseOnHidden: {pipelineModule: () => ({})}}'
       : url.includes('xr.js') ? fakeEngine : ''
     return route.fulfill({status: 200, contentType: 'text/javascript', body})
   })

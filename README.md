@@ -8,9 +8,9 @@
 
 ## 功能状态
 
-任务 1–7、9–16 已实现：账号与免登录邀请、共享确认、音视频、冻结批注与触摸缩放、断线恢复、连接重试、管理员后台及临时密码重置、自助账号管理，以及一手机多观看者、逐人审批、互斥标注、个人撤销与多人语音。逐项提交和测试见[开发任务](./docs/开发任务.md)，交互规则见[功能文档](./docs/功能文档.md)。
+任务 1–7、9–16 已实现：账号与免登录邀请、共享确认、音视频、冻结批注与触摸缩放、断线恢复、连接重试、管理员后台及临时密码重置、自助账号管理，以及一手机多观看者、逐人审批、互斥标注、个人撤销与多人语音。之后又加入“我开的房间”列表、创建者结束房间、按账号识别创建者、音视频断线自动修复、手机回到前台重开相机和受邀手机页面恢复。逐项提交和测试见[开发任务](./docs/开发任务.md)，交互规则见[功能文档](./docs/功能文档.md)。
 
-部署（任务 8）暂未实施，真实手机的空间定位效果仍需验收；房间在服务器内存中，重启后失效。音视频默认不录制，图片后备只能提供画面，不能代替语音通话。
+部署（任务 8）配置已完成，服务器为新加坡 Vultr（Ubuntu 24.04，`45.77.32.69`），步骤见下文[部署](#部署)；上线与跨网络通话仍待在服务器上实际验收。真实手机的空间定位效果仍需验收；房间在服务器内存中，重启后失效。音视频默认不录制，图片后备只能提供画面，不能代替语音通话。
 
 ## 本地运行
 
@@ -28,7 +28,7 @@ npm run dev
 
 `MAX_ROOMS_PER_USER` 默认 `3`（正整数），同一账号创建的等待、进行中、等待重连房间合计受限；恢复原房间不占新名额，结束或过期后可再创建。8th Wall 的 xrextras、landing-page、engine-binary 现固定为 `1.0.0`，升级后必须进行真机回归。
 
-正式启动前先运行 `npm run build`，再把运行环境中的 `NODE_ENV` 设为 `production` 并执行 `npm run start`。公网入口仍需 HTTPS；Docker Compose 部署暂未实施，见[任务 8](./docs/开发任务.md#任务-8部署暂未实施)。
+正式启动前先运行 `npm run build`，再把运行环境中的 `NODE_ENV` 设为 `production` 并执行 `npm run start`。公网入口仍需 HTTPS；正式部署见下文[部署](#部署)。
 
 ```powershell
 npm run build
@@ -64,7 +64,31 @@ cloudflared tunnel --url http://localhost:5173
 
 把终端显示的 `https://…trycloudflare.com` 地址填入 `.env` 的 `PUBLIC_BASE_URL`，重启 `npm run dev` 并新建房间。此后即使在 `localhost` 页面点击“复制邀请链接”，复制的也是公网 HTTPS 地址；未配置公网入口时，页面会阻止复制无法供别人打开的本地链接。每次临时隧道地址变化后都要更新该配置。也可以直接从公网地址打开首页。临时链接在隧道进程停止后失效。
 
+画面和声音短暂中断时，手机会先自动在原连接上重新寻找网络通路，不行再自动重建一次；手机从其他应用或锁屏回来、网络恢复时也会立即修复，“重新连接”按钮始终可用。但两端网络本身打不通（开着 VPN、手机走移动网络而电脑走家庭网络等）时，自动修复无能为力。
+
 WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN 不能保证连通。可在 `.env` 中填写 TURN 地址和凭据，也可由部署环境直接提供同名变量。当前仓库不包含 TURN 服务；没有 TURN 时，复杂 NAT 下可能只剩低帧率画面，语音可能无法接通。
+
+## 部署
+
+一台 Ubuntu 24.04 服务器（当前为新加坡 Vultr，固定公网 IPv4，不使用域名）用 Docker Compose 运行三个容器：应用、Caddy（Let's Encrypt IP 证书，约 6 天一张，自动续期）、coturn（TURN 中继）。云防火墙放行 TCP 22、80、443、3478 和 UDP 3478、49160–49200。Docker 发布的端口会绕过本机 ufw，以云防火墙为准。
+
+1. 安装 Docker：`curl -fsSL https://get.docker.com | sh`。
+2. 拉取代码：`git clone https://github.com/Karnes-ss/PointHereAr.git /opt/pointhere && cd /opt/pointhere`（私有仓库请在 GitHub 添加只读 Deploy key）。
+3. 写 `.env`（只需这三项）：
+
+   ```bash
+   printf 'PUBLIC_IP=45.77.32.69\nTURN_SECRET=%s\nALERT_URL=https://ntfy.sh/%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 12)" > .env
+   ```
+
+   `ALERT_URL` 是告警地址：手机装 ntfy 应用并订阅同一个主题名即可收到推送（主题名就是密钥，不要外传）。
+4. 启动：`docker compose up -d --build`；`docker compose logs -f caddy` 看到证书申请成功后，浏览器打开 `https://45.77.32.69` 应显示安全锁。
+5. 创建管理员：`docker compose exec app node scripts/create-admin.mjs <用户名>`。
+6. 每小时检查网站和证书：`crontab -e` 加入 `0 * * * * /opt/pointhere/deploy/check.sh`。证书剩余不足 36 小时（续期失败）或网站打不开时，会推送到 `ALERT_URL`。
+7. 验证 TURN：在任一页面地址后加 `?turn-only=1` 再通话，只走中继仍能接通即正常；也可用 [Trickle ICE](https://webrtc.github.io/samples/src/content/peerconnection/trickle-ice/) 测出 `relay` 候选（用户名和密码需按临时凭据规则生成）。
+
+更新：`git pull && docker compose up -d --build`。**重启或更新会结束进行中的房间**，请选没人使用的时间。账号数据在 Docker 卷 `app_data`；Vultr 自动备份覆盖整台服务器，单独备份可用 `docker compose cp app:/app/data ./backup`。
+
+coturn 按办法二运行在 Docker 网桥里（公网 IP → 主机 → 容器 172.30.0.10，两层 NAT 由 `external-ip` 声明）。已知风险：两端**都只能走中继**时，中继之间的流量要绕回同一台主机（发夹 NAT），在网桥模式下可能不通。部署后用 `docker compose exec coturn turnutils_uclient -y -u <用户名> -w <密码> 45.77.32.69` 验证；若不通，把 coturn 改为 `network_mode: host`（删掉 networks/ports，`external-ip` 只写公网 IP，`listening-ip`、`relay-ip` 改为公网 IP），这也是 coturn 官方推荐的方式。
 
 ## 验证与文档
 

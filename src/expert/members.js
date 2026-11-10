@@ -13,6 +13,9 @@ export function createExpertMembers(shared) {
     shared.$('annotation-owner').textContent = lock?.holder ? `${other ? lock.name : '你'}正在标注` : ''
     shared.$('annotation-owner').classList.toggle('hidden', !lock?.holder)
     shared.$('clear-expert').classList.toggle('hidden', !shared.isCreator)
+    // The creator ends the room for everyone; leaving is then the quieter choice
+    shared.$('end-room').classList.toggle('hidden', !shared.isCreator)
+    shared.$('leave-room').className = shared.isCreator ? 'glass glass-btn' : 'end'
   }
   function renderMembers() {
     const viewers = shared.participants.filter(p => p.role === 'expert' && p.approved && p.online)

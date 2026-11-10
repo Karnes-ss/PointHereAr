@@ -1,0 +1,18 @@
+{
+	# HTTP/3 needs UDP 443, which the firewall does not open; keep browsers on TCP
+	servers {
+		protocols h1 h2
+	}
+}
+
+# Let's Encrypt issues IP-address certificates only under the short-lived profile (about 6 days);
+# Caddy renews them automatically, and deploy/check.sh alerts if renewal falls behind.
+https://{$PUBLIC_IP} {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	encode zstd gzip
+	reverse_proxy app:5173
+}

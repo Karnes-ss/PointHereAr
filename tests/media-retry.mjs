@@ -28,6 +28,7 @@ async function pair({relay = false, denyMicrophone = false} = {}) {
     await context.addInitScript(deny => {
       window.__pcs = []
       window.__iceCalls = []
+      window.__offerOptions = []
       window.__roomSockets = []
       const NativeSocket = window.WebSocket
       window.WebSocket = new Proxy(NativeSocket, {
@@ -49,6 +50,7 @@ async function pair({relay = false, denyMicrophone = false} = {}) {
           }
           const createOffer = pc.createOffer.bind(pc)
           pc.createOffer = async (...offerArgs) => {
+            window.__offerOptions.push(offerArgs[0])
             if (window.__holdNextOffer) {
               window.__holdNextOffer = false
               await new Promise(resolve => { window.__releaseOffer = resolve })
@@ -128,10 +130,10 @@ async function failLatest(page) {
     const pc = window.__pcs.at(-1)
     if (!pc) throw new Error('No peer to fail')
     // Fire a real connectionstatechange through the browser object while leaving
-    // all close/rebuild/SDP behavior to the production media implementation.
+    // all close/rebuild/SDP behavior to the production media implementation. The
+    // failure lasts, so the automatic repair cannot see the healthy test link and stand down.
     Object.defineProperty(pc, 'connectionState', {configurable: true, value: 'failed'})
     pc.dispatchEvent(new Event('connectionstatechange'))
-    delete pc.connectionState
   })
 }
 
@@ -141,6 +143,21 @@ try {
   assert.equal(await freezeCount(live.expert), 0)
   await live.expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
   await live.expert.getByText(/画面上共有 1 个标注/).waitFor()
+
+  // A failure first looks for a new network path on the same connection: no new peer, no button press.
+  const peersBefore = await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => window.__pcs.length)))
+  // Unlike failLatest, the failure lasts until the repair starts, as a real one would.
+  await live.phone.evaluate(() => {
+    const pc = window.__pcs.at(-1)
+    Object.defineProperty(pc, 'connectionState', {configurable: true, value: 'failed'})
+    pc.dispatchEvent(new Event('connectionstatechange'))
+  })
+  await live.phone.waitForFunction(() => window.__offerOptions.some(options => options?.iceRestart), null, {timeout: 5000})
+  await live.phone.evaluate(() => { delete window.__pcs.at(-1).connectionState })
+  await live.phone.locator('#retry-media-phone').waitFor({state: 'hidden', timeout: 15_000})
+  assert.deepEqual(await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => window.__pcs.length))), peersBefore, 'Repair keeps the existing connection')
+  await connected(live)
+  console.log('PASS: 连接失败后手机自动在原连接上重新找网络通路，恢复后重试按钮自动收起')
 
   for (const [page, button] of [[live.expert, '#retry-media-expert'], [live.phone, '#retry-media-phone']]) {
     const counts = []

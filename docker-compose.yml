@@ -1,0 +1,66 @@
+# One server: the app behind Caddy (HTTPS on the public IP), and coturn for media relay.
+# Values come from .env beside this file; see .env.example and README “部署”.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 5173
+      TRUST_PROXY: 1
+      DATABASE_FILE: /app/data/pointhere.db
+      PUBLIC_BASE_URL: https://${PUBLIC_IP}
+      STUN_URLS: stun:${PUBLIC_IP}:3478
+      TURN_URLS: turn:${PUBLIC_IP}:3478?transport=udp,turn:${PUBLIC_IP}:3478?transport=tcp
+    volumes:
+      - app_data:/app/data
+    networks: [pointhere]
+    # No published port: only Caddy reaches the app, so forwarded headers can be trusted
+
+  caddy:
+    image: caddy:2.11.7-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      PUBLIC_IP: ${PUBLIC_IP}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [pointhere]
+
+  coturn:
+    image: coturn/coturn:4.18.0
+    restart: unless-stopped
+    # Bridge network with a fixed container address: two NAT layers (public IP → host → container),
+    # declared to coturn by external-ip so it advertises the public address.
+    networks:
+      pointhere:
+        ipv4_address: 172.30.0.10
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+    volumes:
+      - ./deploy/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - -c
+      - /etc/coturn/turnserver.conf
+      - --external-ip=${PUBLIC_IP}/172.30.0.10
+      - --static-auth-secret=${TURN_SECRET}
+
+networks:
+  pointhere:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  app_data:
+  caddy_data:
+  caddy_config:

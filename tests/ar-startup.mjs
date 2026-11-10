@@ -20,6 +20,7 @@ async function fakePage(compatible) {
         FullWindowCanvas: {pipelineModule: () => ({})},
         Loading: {pipelineModule: () => ({})},
         RuntimeError: {pipelineModule: () => ({})},
+        PauseOnHidden: {pipelineModule: () => ({name: 'pauseonhidden'})},
       }
       window.XR8 = {
         XrConfig: {device: () => ({MOBILE_AND_HEADSETS: 'mobile-and-headsets'})},
@@ -27,7 +28,7 @@ async function fakePage(compatible) {
         GlTextureRenderer: {pipelineModule: () => ({})},
         Threejs: {pipelineModule: () => ({})},
         XrController: {configure() {}, pipelineModule: () => ({})},
-        addCameraPipelineModules() {},
+        addCameraPipelineModules(modules) { window.__moduleNames = modules.map(module => module.name) },
         run() {},
         stop() {},
       }
@@ -47,6 +48,7 @@ try {
   await stalled.clock.install()
   await stalled.getByRole('button', {name: '打开相机'}).click()
   await stalled.getByText('麦克风已开启').waitFor()
+  assert.ok((await stalled.evaluate(() => window.__moduleNames)).includes('pauseonhidden'), 'The camera must reopen after the page was hidden')
   // Run every timer tick so the live room heartbeat is not mistaken for a 26-second silence.
   await stalled.clock.runFor(26_000)
   await stalled.getByText(/相机打开太久没反应/).waitFor()

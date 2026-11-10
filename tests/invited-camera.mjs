@@ -14,6 +14,7 @@ const fakeEngine = `
     FullWindowCanvas: {pipelineModule: () => ({})},
     Loading: {pipelineModule: () => ({})},
     RuntimeError: {pipelineModule: () => ({})},
+    PauseOnHidden: {pipelineModule: () => ({})},
   }
   let pipeline
   window.XR8 = {
@@ -70,6 +71,14 @@ try {
   await phone.getByText('麦克风已开启').waitFor()
   await connected(expert, phone)
   console.log('PASS: 标注端先建房，手机确认后直接开启 AR、语音和视频')
+
+  // The invited page reloads, as phones often do after time in the background. It rejoins without
+  // asking again, but the camera only starts on a tap, so the page must offer that tap.
+  await phone.reload()
+  await phone.getByText('对方还在房间里，点“打开相机”继续共享画面', {exact: true}).waitFor()
+  await phone.getByRole('button', {name: '打开相机', exact: true}).click()
+  await connected(expert, phone)
+  console.log('PASS: 受邀手机页面重新加载后提示并可一键重新打开相机，画面恢复')
 
   const phoneFirst = await cameraPage(`${baseUrl}/phone.html`)
   await phoneFirst.getByRole('button', {name: '打开相机'}).click()

@@ -112,7 +112,8 @@ try {
       await offlineContext.setOffline(true)
       await offlineContext.pages()[0].evaluate(() => window.dispatchEvent(new Event('offline')))
     }
-    await expert.locator('#connection-notice').getByText(/网络断了，正在重新连接/).waitFor()
+    // The viewer's own outage says so; the phone's outage is described as the other side being away
+    await expert.locator('#connection-notice').getByText(offlineContexts.includes(expertContext) ? /网络断了，正在重新连接/ : /对方暂时断开了，正在等对方回来/).waitFor()
     await phone.waitForTimeout(2200)
     for (const offlineContext of offlineContexts) {
       await offlineContext.setOffline(false)

@@ -36,7 +36,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     if (!online(room.phone) || !online(viewer)) return
     viewer.approved = viewer.approvedOnce = room.activated = true
     viewer.rejected = false
-    const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(), resumed}
+    const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(viewer.id), resumed}
     send(room.phone, message); send(viewer, message)
   }
   function requestApproval(room, viewer) {
@@ -92,6 +92,15 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     })
   }
   function fail(ws, code, message) { send(ws, {type: MSG.ERROR, code, message}); ws.close() }
+  // A deliberate leave frees the seat at once instead of holding it for reconnection.
+  function leave(room, viewer) {
+    const {ws} = viewer
+    releaseLock(room, viewer.id); room.viewers.delete(viewer.id)
+    viewer.ws = null
+    if (viewer.approvedOnce) send(room.phone, {type: MSG.PEER_LEFT, from: viewer.id, left: true})
+    ws?.close()
+    broadcastMembers(room)
+  }
   const selectViewer = (room, msg) => room.viewers.get(msg.participantId)
   const targetViewer = (room, msg) => room.viewers.get(msg.to)
   wss.on('connection', ws => {
@@ -120,22 +129,33 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       const locked = roomAttempts.fail(ws.address)
       return fail(ws, locked ? ERR.TOO_MANY_ATTEMPTS : ERR.ROOM_NOT_FOUND, locked ? '尝试次数太多，请稍后再试' : '房间不存在或邀请已过期')
     }
+    // The signed-in initiator gets their side back from any tab or device, not only the one holding the token.
+    const owner = !!ws.user && ws.user.id === room.createdById && ws.role === (room.createdBy === 'phone' ? 'phone' : 'expert')
     let person
     if (ws.role === 'phone') {
       person = room.phone
-      if (person && !creating && person.token !== ws.ownerToken) {
-        return online(person) || room.createdBy !== 'phone'
-          ? fail(ws, ERR.ROLE_TAKEN, '此房间的该角色已经在线')
-          : fail(ws, ERR.OWNER_ONLY, '该邀请只能由创建者继续使用')
+      if (person && !creating && person.token !== ws.ownerToken && !owner) {
+        if (online(person)) return fail(ws, ERR.ROLE_TAKEN, '此房间的该角色已经在线')
+        if (room.createdBy === 'phone') return fail(ws, ERR.OWNER_ONLY, '该邀请只能由创建者继续使用')
+        // The invited phone reopened its link in a new tab or app. Whoever holds this page
+        // decides afresh what to share, so every viewer asks again.
+        Object.assign(person, {token: randomBytes(24).toString('base64url'), userId: ws.user?.id ?? null, name: ws.user?.username || '拍现场的人'})
+        for (const viewer of room.viewers.values()) viewer.approved = viewer.approvedOnce = false
       }
       if (!person) room.phone = person = participant(room, 'phone', ws.user)
     } else {
-      if (room.removedTokens.has(ws.ownerToken)) return fail(ws, ERR.REMOVED, '你已被对方移出房间')
+      if (room.removedTokens.has(ws.ownerToken) || (ws.user && room.removedUserIds.has(ws.user.id))) {
+        return fail(ws, ERR.REMOVED, '你已被对方移出房间')
+      }
       person = creating ? room.viewers.get(room.creatorViewerId) : [...room.viewers.values()].find(v => v.token === ws.ownerToken)
+      if (!person && owner) person = room.viewers.get(room.creatorViewerId)
       // An expired/unknown viewer token joins afresh and must obtain consent again.
       if (!person || person.rejected || (!person.approvedOnce && !online(person))) {
         if (activeViewers(room).length >= maxViewers) return fail(ws, ERR.ROOM_FULL, '这个房间人数已满')
-        if (!person) { person = participant(room, 'expert', ws.user); room.viewers.set(person.id, person) }
+        if (!person) {
+          person = participant(room, 'expert', ws.user); room.viewers.set(person.id, person)
+          if (owner) room.creatorViewerId = person.id
+        }
         person.rejected = false
       }
     }
@@ -144,7 +164,13 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     person.ws = ws; person.lastDisconnectAt = null
     ws.participantId = person.id
     if (ws.requestedRoom) roomAttempts.reset(ws.address)
-    if (previous && previous !== ws) previous.terminate()
+    if (previous && previous !== ws) {
+      // A page still holding the seat is another tab or device: say why, so it stops instead of
+      // reconnecting and taking the seat back. A dead connection never receives this.
+      send(previous, {type: MSG.ENDED, code: END.REPLACED, reason: '这个房间已在另一个页面打开'})
+      previous.close()
+      setTimeout(() => previous.terminate(), 1000).unref()
+    }
     send(person, {type: MSG.JOINED, room: room.code, participantId: person.id, name: person.name, token: person.token,
       createdBy: room.createdBy, isCreator: person.role === room.createdBy && (person.role === 'phone' || person.id === room.creatorViewerId),
       pending: true, peerOnline: ws.role === 'phone' ? activeViewers(room).some(online) : online(room.phone),
@@ -171,6 +197,8 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
             releaseLock(room, viewer.id); viewer.approved = viewer.approvedOnce = false; viewer.lastDisconnectAt = now()
             if (msg.type === MSG.REMOVE) {
               viewer.removed = true; room.removedTokens.add(viewer.token); room.viewers.delete(viewer.id)
+              if (viewer.userId !== null) room.removedUserIds.add(viewer.userId)
+              if (viewer.id === room.creatorViewerId) room.creatorViewerId = null
               send(viewer, {type: MSG.ENDED, code: END.REMOVED, reason: '你已被对方移出房间'})
             } else { viewer.rejected = true; send(viewer, {type: MSG.REJECTED}) }
             viewer.ws?.close(); viewer.ws = null
@@ -193,6 +221,11 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
         if (target?.approved && online(target)) send(target, {...msg, from: person.id})
         return
       }
+      if (msg.type === MSG.END_ROOM) {
+        if (person.id === room.creatorViewerId) endRoom(room.code, '发起者已结束房间', END.OWNER_ENDED)
+        return
+      }
+      if (msg.type === MSG.LEAVE) { leave(room, person); return }
       if (!person.approved) return
       if (msg.type === MSG.RELEASE_ANNOTATION) { releaseLock(room, person.id); return }
       if (msg.type === MSG.VIEWER_SIGNAL) {
@@ -234,6 +267,14 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     return [...rooms.values()].map(room => ({code: room.code, ownerName: room.ownerName, status: roomStatus(room), createdAt: room.createdAt,
       phoneOnline: online(room.phone), viewersOnline: activeViewers(room).filter(online).length, viewerCount: activeViewers(room).length}))
   }
+  function roomsCreatedBy(userId) {
+    sweep()
+    return [...rooms.values()].filter(room => room.createdById === userId).map(room => ({code: room.code, createdBy: room.createdBy,
+      status: roomStatus(room), createdAt: room.createdAt, phoneOnline: online(room.phone), viewersOnline: activeViewers(room).filter(online).length}))
+  }
+  function endRoomBy(code, userId) {
+    return rooms.get(code)?.createdById === userId && endRoom(code, '发起者已结束房间', END.OWNER_ENDED)
+  }
   function endRoomsCreatedBy(userId, code = END.ACCOUNT_DELETED) {
     let count = 0
     for (const room of rooms.values()) if (room.createdById === userId) {
@@ -241,6 +282,6 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     }
     return count
   }
-  return {rooms, upgrade, listRooms, endRoom, endRoomsCreatedBy, sweep,
+  return {rooms, upgrade, listRooms, endRoom, endRoomsCreatedBy, roomsCreatedBy, endRoomBy, sweep,
     close() { clearInterval(cleanup); for (const client of wss.clients) client.terminate(); wss.close() }}
 }

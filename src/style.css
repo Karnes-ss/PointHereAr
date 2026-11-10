@@ -196,6 +196,13 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .join-existing{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .join-existing summary{cursor:pointer;font-size:14px;color:var(--gray)}
 .join-line{display:flex;gap:10px;margin-top:12px}
+.my-rooms{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.my-rooms ul{margin:0;padding:0;list-style:none}
+.my-rooms li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.my-rooms li:first-child{border-top:0}
+.my-rooms li>span{flex:1;min-width:0;font-weight:600;letter-spacing:.06em}
+.my-rooms small{display:block;margin-top:2px;font-size:13px;font-weight:400;letter-spacing:0;color:var(--gray)}
+.my-rooms .secondary{min-height:36px;padding:0 16px;font-size:14px}
 .join-line input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid var(--gray-2);border-radius:0;background:var(--paper);font-size:17px;letter-spacing:.12em;text-transform:uppercase}
 .join-line input:focus{outline:3px solid rgba(29,29,31,.1);border-color:var(--ink)}
 .join-line .secondary{min-height:48px}

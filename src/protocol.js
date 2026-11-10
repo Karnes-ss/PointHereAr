@@ -14,6 +14,7 @@ export const MSG = Object.freeze({
   APPROVE: 'approve',
   REJECT: 'reject',
   END_ROOM: 'end-room',
+  LEAVE: 'leave',
   MEDIA_RETRY: 'media-retry',
   MEDIA_READY: 'media-ready',
   SIGNAL: 'signal',
@@ -50,6 +51,8 @@ export const ERR = Object.freeze({
 export const END = Object.freeze({
   ROOM_EXPIRED: 'ROOM_EXPIRED',
   PHONE_ENDED: 'PHONE_ENDED',
+  OWNER_ENDED: 'OWNER_ENDED',
+  REPLACED: 'REPLACED',
   ADMIN_ENDED: 'ADMIN_ENDED',
   ACCOUNT_DELETED: 'ACCOUNT_DELETED',
   REMOVED: 'REMOVED',

@@ -68,13 +68,17 @@ shared.room = connectRoom('phone', shared.resumeCode, async msg => {
       shared.approveViewer(msg)
       shared.finishJoinRequest(msg.participantId)
       shared.$('camera-off').classList.add('hidden')
-      shared.status('已同意，正在接通画面和声音…')
+      // A reloaded page is let back in without asking, but the camera only starts on a tap
+      if (msg.resumed && !shared.running) {
+        shared.$('startup').classList.remove('hidden')
+        shared.status('对方还在房间里，点“打开相机”继续共享画面')
+      } else shared.status('已同意，正在接通画面和声音…')
     } else if (msg.type === MSG.MEDIA_READY) {
       shared.readyViewer(msg)
     } else if (msg.type === MSG.PEER_LEFT) {
       shared.resetConnection(msg.from)
       shared.finishJoinRequest(msg.from)
-      shared.status('有观看者暂时离开了，房间仍可使用')
+      shared.status(msg.left ? '有观看者离开了，房间仍可使用' : '有观看者暂时离开了，房间仍可使用')
     } else if (msg.type === MSG.SIGNAL) {
       await shared.receiveSignal(msg)
     } else if (msg.type === MSG.PARTICIPANTS) {

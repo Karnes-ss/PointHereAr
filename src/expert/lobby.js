@@ -1,3 +1,4 @@
+import {MSG} from '../protocol.js'
 import {connectRoom} from '../room.js'
 import {invitationLink} from '../share-link.js'
 import qrcode from 'qrcode-generator'
@@ -111,6 +112,56 @@ export function createExpertLobby(shared) {
     }
     for (const id of ['invite-more-lobby', 'invite-more-session']) shared.$(id).onclick = copyViewerLink
     shared.$('room-input').onkeydown = event => { if (event.key === 'Enter') shared.join(shared.$('room-input').value) }
+    shared.$('leave-room').onclick = () => {
+      shared.send({type: MSG.LEAVE})
+      shared.room?.close()
+      if (shared.roomCode) sessionStorage.removeItem(`pointhere-expert-${shared.roomCode}`)
+      location.href = '/'
+    }
+    shared.$('end-room').onclick = () => {
+      if (confirm('结束后，房间里的所有人都会退出。确定结束吗？')) shared.send({type: MSG.END_ROOM})
+    }
+    loadMyRooms()
+  }
+
+  // The initiator's open rooms, so reaching the room limit always comes with a way out
+  async function loadMyRooms() {
+    let rooms
+    try {
+      const response = await fetch('/api/rooms/mine', {cache: 'no-store'})
+      if (!response.ok) return shared.$('my-rooms').classList.add('hidden')
+      rooms = (await response.json()).rooms
+    } catch { return }
+    shared.$('my-rooms').classList.toggle('hidden', !rooms.length)
+    shared.$('my-rooms-list').replaceChildren(...rooms.map(myRoomRow))
+  }
+  function myRoomRow(room) {
+    const row = document.createElement('li')
+    const current = !!shared.room && room.code === shared.roomCode
+    const label = document.createElement('span')
+    label.textContent = `${room.code}${current ? '（当前）' : ''}`
+    const detail = document.createElement('small')
+    const time = new Date(room.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
+    detail.textContent = `${room.createdBy === 'phone' ? '手机发起' : '电脑发起'} · ${room.status} · ${time} 创建`
+    label.append(detail)
+    row.append(label)
+    if (room.createdBy === 'expert' && !current) {
+      const back = document.createElement('button'); back.className = 'secondary'; back.textContent = '回到房间'
+      back.onclick = () => { if (shared.join(room.code)) shared.acquireMicrophone() }
+      row.append(back)
+    }
+    const end = document.createElement('button'); end.className = 'secondary'; end.textContent = '结束'
+    end.setAttribute('aria-label', `结束房间 ${room.code}`)
+    end.onclick = () => endMyRoom(room.code)
+    row.append(end)
+    return row
+  }
+  async function endMyRoom(code) {
+    if (!confirm(`结束房间 ${code}？房间里的所有人都会退出。`)) return
+    const response = await fetch(`/api/rooms/${code}/end`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).catch(() => null)
+    const result = response ? await response.json().catch(() => ({})) : {}
+    shared.status(response?.ok ? `房间 ${code} 已结束，可以创建新房间了` : result.error || '网络连不上，请稍后再试')
+    loadMyRooms()
   }
 
   function updateInviteButtons() {
@@ -124,5 +175,5 @@ export function createExpertLobby(shared) {
     catch { shared.status(`没能自动复制，请把这个链接发给对方：${link}`) }
   }
 
-  return {updateInviteButtons, lobby, peerStatus, stopExpiry, startExpiry, inviteExpired, showInvite, join, bindExpertLobby}
+  return {updateInviteButtons, lobby, peerStatus, stopExpiry, startExpiry, inviteExpired, showInvite, join, bindExpertLobby, loadMyRooms}
 }

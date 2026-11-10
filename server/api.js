@@ -42,6 +42,8 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
     function authenticated(result, status = 200) {
       return sendJson(res, status, {user: result.user, mustChangePassword: !!result.mustChangePassword}, {'Set-Cookie': sessionCookie(result.token, secure)})
     }
+    // Liveness for the container health check and the deployment monitor; no session involved
+    if (pathname === '/api/health') return sendJson(res, 200, {ok: true})
     try {
       allowed()
       if (pathname === '/api/me' && req.method === 'GET') {
@@ -71,6 +73,21 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
           return sendJson(res, 200, {ok: true})
         }
         return sendJson(res, 404, {error: '找不到这个接口'})
+      }
+      if (pathname === '/api/rooms/mine') {
+        if (req.method !== 'GET') return sendJson(res, 405, {error: '不支持这个请求方式'})
+        const user = allowed()
+        if (!user) throw new AccountError(401, '请先登录')
+        return sendJson(res, 200, {rooms: roomServer.roomsCreatedBy(user.id)})
+      }
+      const endOwn = pathname.match(/^\/api\/rooms\/([A-Z2-9]{6})\/end$/)
+      if (endOwn) {
+        if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持这个请求方式'})
+        await readJson(req)
+        const user = allowed()
+        if (!user) throw new AccountError(401, '请先登录')
+        if (!roomServer.endRoomBy(endOwn[1], user.id)) throw new AccountError(404, '找不到这个房间，可能已经结束了')
+        return sendJson(res, 200, {ok: true})
       }
       if (!['/api/register', '/api/login', '/api/logout', '/api/password', '/api/account/password', '/api/account/delete'].includes(pathname)) return sendJson(res, 404, {error: '找不到这个接口'})
       if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持这个请求方式'})

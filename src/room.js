@@ -92,17 +92,18 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
 export function connectionNotice(element) {
   let timer, hideTimer, waiting = false
   function clear() { clearInterval(timer); clearTimeout(hideTimer); element.classList.add('hidden'); waiting = false }
-  function failed() {
+  function failed(text = '没能连回来，请重新创建房间') {
     clear()
-    element.textContent = '没能连回来，请重新创建房间'
+    element.textContent = text
     element.classList.remove('hidden')
   }
-  function wait(deadline) {
+  // The default wording is for this page's own network; the other side's absence passes its own words
+  function wait(deadline, label = '网络断了，正在重新连接…', expiredText) {
     clear(); waiting = true
     const tick = () => {
       const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-      if (!seconds) return failed()
-      element.textContent = `网络断了，正在重新连接…（剩余 ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}）`
+      if (!seconds) return failed(expiredText)
+      element.textContent = `${label}（剩余 ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}）`
       element.classList.remove('hidden')
     }
     timer = setInterval(tick, 1000); tick()

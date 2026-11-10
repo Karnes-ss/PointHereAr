@@ -10,6 +10,8 @@ export function createPhoneUi(shared) {
     [ERR.LOGIN_REQUIRED]: '登录后才能创建房间，请先去登录',
     [END.ROOM_EXPIRED]: '房间已过期，请让对方重新发一个链接',
     [ERR.ROLE_TAKEN]: '这个房间已经有一部手机在共享画面了',
+    [ERR.ROOM_LIMIT]: '你开的房间太多了。请在电脑上打开“创建房间”页面，结束不用的房间后再试',
+    [END.OWNER_ENDED]: '发起者已结束房间',
   }
   shared.friendlyServerText = (code, message) => shared.serverText[code] || message
 

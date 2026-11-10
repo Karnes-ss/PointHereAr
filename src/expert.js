@@ -24,6 +24,7 @@ async function handleRoomMessage(connection, msg) {
       shared.participantId = msg.participantId
       shared.isCreator = msg.isCreator === true
       shared.updateLockControls()
+      if (shared.isCreator) shared.loadMyRooms()
       if (msg.createdBy === 'expert' && shared.isCreator) {
         history.replaceState(null, '', `/expert.html?room=${msg.room}&own=1`)
         shared.roomCode = msg.room
@@ -89,7 +90,7 @@ async function handleRoomMessage(connection, msg) {
       shared.$('remote-audio').srcObject = null
       shared.$('relay-frame').classList.add('hidden')
       shared.showLive()
-      shared.notice.wait(msg.reconnectUntil)
+      shared.notice.wait(msg.reconnectUntil, '对方暂时断开了，正在等对方回来…', '对方没有回来，房间已结束')
       shared.status('对方暂时断开了，正在等待重新连接')
     } else if (msg.type === MSG.SIGNAL) {
       if (!shared.approved || msg.mediaId !== shared.mediaId) return
@@ -99,8 +100,9 @@ async function handleRoomMessage(connection, msg) {
       shared.approved = false; shared.peerOnline = false; shared.peerStatus(false)
       shared.stopMedia()
       shared.notice.clear()
-      shared.terminalMessage = shared.friendlyServerText(msg.code, msg.reason)
+      shared.terminalMessage = msg.code === END.OWNER_ENDED && shared.isCreator ? '你已结束房间' : shared.friendlyServerText(msg.code, msg.reason)
       shared.status(shared.terminalMessage)
+      shared.loadMyRooms()
     } else if (msg.type === MSG.FROZEN_FRAME) {
       await shared.receiveFrozenFrame(msg)
     } else if (msg.type === MSG.FREEZE_RESULT) {
@@ -124,6 +126,11 @@ async function handleRoomMessage(connection, msg) {
         shared.$('create-room').textContent = '创建新房间'
         history.replaceState(null, '', '/expert.html')
         shared.terminalMessage = '这个房间已经失效了。请创建新房间，再把新链接发给对方'
+      }
+      if (msg.code === ERR.ROOM_LIMIT) {
+        // The server's count follows MAX_ROOMS_PER_USER; keep it and point at the list below
+        shared.terminalMessage = `${msg.message.split('，')[0]}。可以在下面“我开的房间”里结束不用的，再创建新房间`
+        shared.loadMyRooms()
       }
       shared.status(shared.terminalMessage)
     }
@@ -185,6 +192,7 @@ shared.serverText = {
   [ERR.OWNER_ONLY]: '这个房间是在别的设备上创建的，请重新创建房间',
   [ERR.ROOM_FULL]: '这个房间人数已满',
   [END.REMOVED]: '你已被对方移出房间',
+  [END.OWNER_ENDED]: '发起者已结束房间',
 }
 shared.friendlyServerText = (code, message) => shared.serverText[code] || message
 

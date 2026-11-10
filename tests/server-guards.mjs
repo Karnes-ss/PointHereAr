@@ -168,11 +168,22 @@ try {
   const context = await browser.newContext()
   await context.addCookies([{name: 'ph_session', value: cookie.split('=')[1], url: base}])
   const page = await context.newPage()
-  for (const path of ['/expert.html?create=1', '/phone.html?simulate=1']) {
-    await page.goto(`${base}${path}`)
-    await page.getByText('你已经开了 3 个房间，请先结束不用的房间再创建', {exact: true}).waitFor()
-  }
-  console.log('PASS: 手机端和观看端显示房间上限提示')
+  await page.goto(`${base}/phone.html?simulate=1`)
+  await page.getByText('你开的房间太多了。请在电脑上打开“创建房间”页面，结束不用的房间后再试', {exact: true}).waitFor()
+  await page.goto(`${base}/expert.html?create=1`)
+  await page.getByText('你已经开了 3 个房间。可以在下面“我开的房间”里结束不用的，再创建新房间', {exact: true}).waitFor()
+  // The limit message comes with the list of open rooms; ending one there frees a place.
+  const list = page.locator('#my-rooms-list li')
+  await list.nth(2).waitFor()
+  assert.equal(await list.count(), 3)
+  page.once('dialog', dialog => dialog.accept())
+  const firstCode = (await list.first().locator('span').first().textContent()).slice(0, 6)
+  await page.getByRole('button', {name: `结束房间 ${firstCode}`}).click()
+  await page.getByText(`房间 ${firstCode} 已结束，可以创建新房间了`, {exact: true}).waitFor()
+  await page.waitForFunction(() => document.querySelectorAll('#my-rooms-list li').length === 2)
+  await page.getByRole('button', {name: '创建房间', exact: true}).click()
+  await page.locator('#invite-code').filter({hasText: /^[A-Z2-9]{6}$/}).waitFor()
+  console.log('PASS: 手机端和观看端显示房间上限提示，观看端列出我开的房间并可结束一个后重新创建')
 } finally {
   await browser.close()
   await Promise.all(rooms.map(socket => socket.close()))

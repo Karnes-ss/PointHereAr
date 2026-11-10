@@ -234,7 +234,7 @@ try {
     if (viewport.width === 320) {
       await pinch(2)
       assert.equal(await page.locator('#reset-zoom').isEnabled(), true)
-      for (const selector of ['#reset-zoom', '#fullscreen-btn', '.hud-top .end']) {
+      for (const selector of ['#reset-zoom', '#fullscreen-btn', '#leave-room', '#end-room']) {
         const button = page.locator(selector)
         if (!await button.isVisible()) continue
         assert.equal(await button.evaluate(element => {

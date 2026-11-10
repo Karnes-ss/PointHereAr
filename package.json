@@ -31,7 +31,8 @@
     "test:multi-viewer-ui": "node tests/multi-viewer-ui.mjs",
     "test:viewer-session": "node tests/viewer-session.mjs",
     "test:realtime": "node tests/realtime.mjs",
-    "test:room-lifecycle": "node tests/room-lifecycle.mjs"
+    "test:room-lifecycle": "node tests/room-lifecycle.mjs",
+    "test:ice": "node tests/ice-servers.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

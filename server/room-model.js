@@ -7,13 +7,13 @@ export const activeViewers = room => [...room.viewers.values()].filter(person =>
 export function participant(room, role, user) {
   const number = role === 'expert' ? room.nextViewerNumber++ : null
   return {id: role === 'phone' ? 'phone' : randomBytes(8).toString('hex'), token: randomBytes(24).toString('base64url'),
-    ws: null, role, name: user?.username || (role === 'phone' ? '拍现场的人' : `观看者 ${number}`),
+    ws: null, role, userId: user?.id ?? null, name: user?.username || (role === 'phone' ? '拍现场的人' : `观看者 ${number}`),
     approved: role === 'phone', approvedOnce: false, lastDisconnectAt: null, removed: false}
 }
 export function createRoom(code, createdBy, user, time, inviteLifetimeMs) {
   const room = {code, createdBy, createdById: user.id, ownerName: user.username, createdAt: time,
     expiresAt: time + inviteLifetimeMs, activated: false, phone: null, viewers: new Map(),
-    nextViewerNumber: 1, lock: null, creatorViewerId: null, removedTokens: new Set()}
+    nextViewerNumber: 1, lock: null, creatorViewerId: null, removedTokens: new Set(), removedUserIds: new Set()}
   const owner = participant(room, createdBy, user)
   if (createdBy === 'phone') room.phone = owner
   else { room.viewers.set(owner.id, owner); room.creatorViewerId = owner.id }

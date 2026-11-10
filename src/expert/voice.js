@@ -25,6 +25,14 @@ export function createExpertVoice(shared) {
     }, state => {
       if (peers.get(id) !== c) return
       c.failed = state === 'failed' || state === 'disconnected'
+      if (state === 'connected') c.iceRestarted = false
+      // The side that started the call looks once for a new network path; a lasting failure shows “听不到”
+      else if (c.failed && c.initiator && !c.iceRestarted) {
+        c.iceRestarted = true
+        setTimeout(() => {
+          if (peers.get(id) === c && c.peer.pc.connectionState !== 'connected' && c.peer.pc.signalingState === 'stable') c.peer.offer({iceRestart: true}).catch(() => {})
+        }, state === 'failed' ? 0 : 3000)
+      }
       shared.renderMembers()
     }, shared.iceServers, async pc => {
       // Answer on the transceiver created by the remote offer, rather than adding another m-line.

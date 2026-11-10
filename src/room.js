@@ -149,8 +149,12 @@ export function mediaRetry(button, retry, waiting) {
   }
 }
 
+// ?turn-only=1 sends all media through the TURN relay, to check the relay itself. Read once at
+// load, before the pages rewrite their address.
+const relayOnly = new URLSearchParams(globalThis.location?.search).get('turn-only') === '1'
+
 export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{urls: 'stun:stun.l.google.com:19302'}], beforeAnswer = () => {}) {
-  const pc = new RTCPeerConnection({iceServers})
+  const pc = new RTCPeerConnection({iceServers, ...(relayOnly ? {iceTransportPolicy: 'relay'} : {})})
   const pendingIce = []
   let closed = false
   pc.onicecandidate = event => {
@@ -161,10 +165,11 @@ export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{url
   return {
     pc,
     addStream(stream) { if (!closed) stream.getTracks().forEach(track => pc.addTrack(track, stream)) },
-    async offer() {
+    // {iceRestart: true} looks for a new network path on the same connection
+    async offer(options) {
       if (closed) return
       try {
-        const offer = await pc.createOffer()
+        const offer = await pc.createOffer(options)
         if (closed) return
         await pc.setLocalDescription(offer)
         if (!closed) sendSignal({description: pc.localDescription})

@@ -41,8 +41,36 @@ export function createPhoneMedia(shared) {
     }
     return c
   }
+  // Before waiting on the button: one new network path on the same connection, then one
+  // fresh connection. Both reset once media flows again; the button stays available throughout.
+  function healed(c) {
+    clearTimeout(c.waitTimer); clearTimeout(c.recoverTimer)
+    c.failed = c.iceRestarted = c.rebuilt = false
+    updateRetry()
+  }
+  function recover(c, peer, delay = 0) {
+    clearTimeout(c.recoverTimer)
+    c.recoverTimer = setTimeout(() => {
+      if (connections.get(c.id) !== c || c.peer !== peer) return
+      // A repaired path does not always announce itself, so look at the state too
+      if (peer.pc.connectionState === 'connected') return healed(c)
+      if (!c.iceRestarted) {
+        if (peer.pc.signalingState !== 'stable') return recover(c, peer, 2000)
+        c.iceRestarted = true
+        peer.offer({iceRestart: true}).catch(error => console.warn(error))
+        return recover(c, peer, 8000)
+      }
+      if (!c.rebuilt) {
+        c.rebuilt = true
+        shared.send({type: MSG.MEDIA_RETRY, to: c.id})
+      }
+    }, delay)
+  }
+  function recoverAll() {
+    for (const c of connections.values()) if (c.peer && c.peer.pc.connectionState !== 'connected') recover(c, c.peer)
+  }
   function closeConnection(c) {
-    clearTimeout(c.voiceOnlyTimer); clearTimeout(c.waitTimer)
+    clearTimeout(c.voiceOnlyTimer); clearTimeout(c.waitTimer); clearTimeout(c.recoverTimer)
     c.peer?.close(); c.peer = null; c.ready = false
     c.remoteAudio.pause(); c.remoteAudio.srcObject = null
     delete c.remoteAudio.dataset.viewerId
@@ -118,10 +146,11 @@ export function createPhoneMedia(shared) {
     }, state => {
       if (connections.get(c.id) !== c || c.peer !== peer) return
       if (state === 'connected') {
-        clearTimeout(c.waitTimer); c.failed = false; updateRetry()
+        healed(c)
         shared.status('对方已看到你的画面，可以开始标注了')
-      } else if (state === 'failed') { clearTimeout(c.waitTimer); c.failed = true; updateRetry() }
-      else if (state === 'disconnected') waitForMedia(c)
+      } else if (state === 'failed') { clearTimeout(c.waitTimer); c.failed = true; updateRetry(); recover(c, peer) }
+      // A brief drop often heals by itself; look for a new path only if it lasts
+      else if (state === 'disconnected') { waitForMedia(c); recover(c, peer, 3000) }
     }, c.iceServers)
     if (shared.stream) peer.addStream(shared.stream)
     if (shared.micStream) peer.addStream(shared.micStream)
@@ -160,6 +189,9 @@ export function createPhoneMedia(shared) {
     document.addEventListener('pointerdown', () => {
       for (const {remoteAudio: audio} of connections.values()) if (audio.srcObject && audio.paused) audio.play().catch(() => {})
     }, {passive: true})
+    // Back on the network, or back from another app or the lock screen: repair at once instead of waiting
+    window.addEventListener('online', recoverAll)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverAll() })
   }
   return {stopMedia, resetConnection, acquireMicrophone, startPeer, shareStream, approveViewer, readyViewer, receiveSignal, relayTargets, bindPhoneMedia}
 }

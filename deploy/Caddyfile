@@ -1,4 +1,6 @@
 {
+	# Browsers send no SNI when the address is an IP, so pick this certificate by default
+	default_sni {$PUBLIC_IP}
 	# HTTP/3 needs UDP 443, which the firewall does not open; keep browsers on TCP
 	servers {
 		protocols h1 h2

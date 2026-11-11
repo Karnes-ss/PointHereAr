@@ -139,7 +139,7 @@ try {
   console.log('PASS: 双指缩放和平移不误标注，放大及平移后的箭头坐标与原图一致')
 
   await reset()
-  await page.getByRole('button', {name: '画笔', exact: true}).click()
+  await page.getByRole('button', {name: 'Pen', exact: true}).click()
   const path = [[0.4, 0.5], [0.43, 0.52], [0.46, 0.54], [0.49, 0.56], [0.52, 0.58]]
   const plainStroke = await draw(path)
   await noAnnotation(() => pinch(2), 'A pinch in pen mode must not send a stroke')
@@ -163,7 +163,7 @@ try {
   console.log('PASS: 画笔放大后单指画线坐标一致，画线中第二指落下会取消且不发送')
 
   await reset()
-  await page.getByRole('button', {name: '箭头', exact: true}).click()
+  await page.getByRole('button', {name: 'Arrow', exact: true}).click()
   const initialView = await view()
   await noAnnotation(() => drag([0.35, 0.55], [0.45, 0.6]), 'Unscaled blank dragging must do nothing')
   assert.deepEqual(await view(), initialView)

@@ -35,7 +35,7 @@ try {
   const viewers = [], joined = []
   for (let i = 0; i < 3; i++) {
     const viewer = connect(`role=expert&room=${p.room}`), info = await viewer.take('joined')
-    assert.equal(info.name, `观看者 ${i + 1}`); assert.equal(info.isCreator, false)
+    assert.equal(info.name, `Viewer ${i + 1}`); assert.equal(info.isCreator, false)
     viewer.send({type: 'signal', signal: 'pending'})
     phone.send({type: 'signal', to: info.participantId, signal: 'pending'})
     await barrier(viewer, phone, viewer)
@@ -47,7 +47,7 @@ try {
   assert.equal((await connect(`role=expert&room=${p.room}`).take('error')).code, 'ROOM_FULL')
   assert.equal((await connect(`role=phone&room=${p.room}`).take('error')).code, 'ROLE_TAKEN')
   const metadata = service.listRooms()[0]
-  assert.equal(metadata.viewersOnline, 3); assert.equal(metadata.viewerCount, 3); assert.equal(metadata.status, '进行中')
+  assert.equal(metadata.viewersOnline, 3); assert.equal(metadata.viewerCount, 3); assert.equal(metadata.status, 'In progress')
   await barrier(phone, a, b, c)
   const snapshot = a.messages.filter(msg => msg.type === 'participants').at(-1).participants
   assert.equal(snapshot.length, 4); assert.equal(snapshot.filter(p => p.approved && p.online).length, 4)

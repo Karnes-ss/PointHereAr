@@ -72,20 +72,20 @@ export function createExpertOverlay(shared) {
     shared.$('draw-tool').classList.toggle('selected', next === 'draw')
     shared.$('arrow-tool').setAttribute('aria-pressed', String(next === 'arrow'))
     shared.$('draw-tool').setAttribute('aria-pressed', String(next === 'draw'))
-    if (shared.frozen) shared.status(next === 'arrow' ? '点一下放箭头，拖动已有箭头可以调整' : '按住拖动就能画线')
+    if (shared.frozen) shared.status(next === 'arrow' ? 'Tap to place an arrow, drag an arrow to adjust' : 'Press and drag to draw')
   }
 
   function submitGesture(completed, id) {
     if (!id) return
     if (completed.type === 'arrow') {
       shared.send({type: MSG.ANNOTATE, id, markerId: completed.markerId, x: completed.x, y: completed.y})
-      shared.status(completed.markerId ? '正在挪动箭头…' : '正在放箭头…')
+      shared.status(completed.markerId ? 'Moving the arrow…' : 'Placing the arrow…')
     } else {
       // Sample evenly, including both endpoints within the protocol's point limit.
       const points = completed.points.length <= 120 ? completed.points :
         Array.from({length: 120}, (_, index) => completed.points[Math.round(index * (completed.points.length - 1) / 119)])
       shared.send({type: MSG.DRAW_STROKE, id, points})
-      shared.status('正在把线贴到实物上…')
+      shared.status('Placing the line on the object…')
     }
   }
 
@@ -95,11 +95,11 @@ export function createExpertOverlay(shared) {
     } else {
       const last = completed.points.at(-1)
       if (Math.hypot((point.x - last[0]) * shared.overlay.width, (point.y - last[1]) * shared.overlay.height) >= 2) completed.points.push([point.x, point.y])
-      if (completed.points.length < 2) { shared.status('按住拖动才能画线'); shared.drawOverlay(); return }
+      if (completed.points.length < 2) { shared.status('Press and drag to draw a line'); shared.drawOverlay(); return }
     }
     if (!shared.frozenId) {
       shared.queuedGesture = completed
-      shared.status('已记下位置，清晰画面一到就会自动放上去')
+      shared.status('Spot saved. It’s placed when the sharp frame arrives')
     } else shared.submitGesture(completed, shared.frozenId)
     shared.drawOverlay()
   }
@@ -108,8 +108,8 @@ export function createExpertOverlay(shared) {
     shared.overlay.onpointerdown = event => {
       if (event.pointerType === 'touch') return
       if (!shared.frozen) return
-      if (shared.queuedGesture) return shared.status('上一个标注还在处理，请稍等')
-      if (!shared.frozenId && !shared.freezeWanted) return shared.status('暂停的画面还没准备好，请再点一次“暂停画面”')
+      if (shared.queuedGesture) return shared.status('The last mark is still being placed. Please wait')
+      if (!shared.frozenId && !shared.freezeWanted) return shared.status('The paused view isn’t ready. Click “Pause” again')
       event.preventDefault()
       shared.overlay.setPointerCapture(event.pointerId)
       const point = shared.pointOnOverlay(event)
@@ -144,25 +144,25 @@ export function createExpertOverlay(shared) {
     new ResizeObserver(shared.syncOverlay).observe(shared.$('freeze-image'))
     shared.$('arrow-tool').onclick = () => shared.setTool('arrow')
     shared.$('draw-tool').onclick = () => shared.setTool('draw')
-    shared.$('undo-expert').onclick = () => { shared.send({type: MSG.UNDO}); shared.showLive(); shared.status('正在撤销…') }
+    shared.$('undo-expert').onclick = () => { shared.send({type: MSG.UNDO}); shared.showLive(); shared.status('Undoing…') }
     shared.$('freeze-btn').onclick = () => {
       if (!shared.peerOnline || (shared.annotationLock?.holder && shared.annotationLock.holder !== shared.participantId)) return
       shared.showLive(false)
       const previewReady = shared.showInstantPreview()
       shared.requestFrozenFrame()
-      shared.status(previewReady ? '画面已暂停，正在获取清晰画面…' : '正在获取现场画面…')
+      shared.status(previewReady ? 'Paused. Getting a sharp frame…' : 'Getting the view…')
     }
-    shared.$('live-btn').onclick = () => { shared.showLive(); shared.status('已返回实时画面') }
-    shared.$('clear-expert').onclick = () => { shared.send({type: MSG.CLEAR}); shared.showLive(); shared.status('正在清除所有标注…') }
+    shared.$('live-btn').onclick = () => { shared.showLive(); shared.status('Back to live') }
+    shared.$('clear-expert').onclick = () => { shared.send({type: MSG.CLEAR}); shared.showLive(); shared.status('Clearing all marks…') }
   }
 
   function receiveAnnotationResult(msg) {
     shared.queuedGesture = null
     shared.drawOverlay()
-    if (msg.ok && msg.kind === 'undo') shared.status(`已撤销，画面上还有 ${msg.count} 个标注`)
-    else if (msg.ok && msg.kind === 'stroke') shared.status(`线条已画好。${msg.anchored === false ? '这里能参照的细节较少，手机移动后可能会偏。' : '可以继续画。'}`)
-    else if (msg.ok && msg.action === 'moved') shared.status(msg.anchored === false ? '箭头已挪好，但这里能参照的细节较少，手机移动后可能会偏。' : '箭头已挪好。请对方移动手机，看看它是否还在原处。')
-    else shared.status(msg.ok ? `已放好，画面上共有 ${msg.count} 个标注。${msg.anchored === false ? '这里能参照的细节较少，手机移动后可能会偏。' : '请对方移动手机，看看箭头是否还在原处。'}` : msg.reason)
+    if (msg.ok && msg.kind === 'undo') shared.status(`Undone. ${msg.count} marks left`)
+    else if (msg.ok && msg.kind === 'stroke') shared.status(`Line placed. ${msg.anchored === false ? 'There’s little detail here, so it may drift as the phone moves.' : 'Keep drawing if you like.'}`)
+    else if (msg.ok && msg.action === 'moved') shared.status(msg.anchored === false ? 'Arrow moved, but there’s little detail here, so it may drift as the phone moves.' : 'Arrow moved. Ask them to move the phone and check it stays in place.')
+    else shared.status(msg.ok ? `Placed. ${msg.count} marks on the view. ${msg.anchored === false ? 'There’s little detail here, so it may drift as the phone moves.' : 'Ask them to move the phone and check the arrow stays in place.'}` : msg.reason)
     if (msg.ok && msg.kind === 'stroke' && shared.frozen) shared.requestFrozenFrame()
     else if (msg.ok) shared.showLive()
   }

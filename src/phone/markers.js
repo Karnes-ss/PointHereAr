@@ -25,7 +25,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     const queued = shared.pendingAnnotations.splice(0)
     for (const msg of queued) {
       if (recovered) shared.handleAnnotation(msg)
-      else shared.failAnnotation(msg, '对方手机还没认准周围环境，请对方对准目标慢慢移动一下，再标注')
+      else shared.failAnnotation(msg, 'Their phone hasn’t recognized the surroundings yet. Ask them to point at the target and move slowly, then mark again')
     }
   }
 
@@ -35,8 +35,8 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       shared.pendingAnnotations.push(msg)
       if (!shared.annotationRecoveryTimer) {
         shared.annotationRecoveryTimer = setTimeout(() => shared.flushPendingAnnotations(false), shared.ANNOTATION_RECOVERY_MS)
-        shared.status('画面晃了一下，稳定后会自动放上标注')
-        sendResult({type: MSG.STATUS, message: '对方手机晃了一下，稳定后会自动放上标注'})
+        shared.status('The view shook. The mark is placed once it steadies')
+        sendResult({type: MSG.STATUS, message: 'Their phone shook. The mark is placed once it steadies'})
       }
       return
     }
@@ -45,11 +45,11 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
   }
 
   function canAnnotate(msg) {
-    if (!shared.frozen || msg.id !== shared.frozen.id || msg.from !== shared.frozen.owner) return shared.failAnnotation(msg, '这张画面已经过时了，请重新暂停画面')
-    if (getMode() === 'ar' && getTracking() !== 'NORMAL') return shared.failAnnotation(msg, '对方手机没认出周围环境，请让对方对准目标慢慢扫一扫')
+    if (!shared.frozen || msg.id !== shared.frozen.id || msg.from !== shared.frozen.owner) return shared.failAnnotation(msg, 'This frame is out of date. Please pause again')
+    if (getMode() === 'ar' && getTracking() !== 'NORMAL') return shared.failAnnotation(msg, 'Their phone didn’t recognize the surroundings. Ask them to scan the target slowly')
     if (shared.movedSinceFreeze()) {
       shared.$('freeze-banner').classList.add('hidden')
-      return shared.failAnnotation(msg, '对方手机已经移动，请重新暂停画面再点')
+      return shared.failAnnotation(msg, 'Their phone moved. Pause again and tap')
     }
     return true
   }
@@ -61,9 +61,9 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
   function annotate(msg) {
     if (!shared.canAnnotate(msg)) return
     const x = Number(msg.x), y = Number(msg.y)
-    if (!shared.validPoint(x, y)) return shared.failAnnotation(msg, '这个位置没点准，请重新点')
+    if (!shared.validPoint(x, y)) return shared.failAnnotation(msg, 'That tap missed. Please tap again')
     const existing = msg.markerId ? shared.markers.find(marker => marker.id === msg.markerId && marker.type === 'arrow') : null
-    if (msg.markerId && !existing) return shared.failAnnotation(msg, '这个箭头已经不在了，请重新暂停画面')
+    if (msg.markerId && !existing) return shared.failAnnotation(msg, 'That arrow is gone. Please pause again')
     const markerId = existing?.id || crypto.randomUUID()
     if (getMode() === 'simulate') {
       const next = {x: x * shared.canvas.width + shared.sim.x, y: y * shared.canvas.height + shared.sim.y}
@@ -78,7 +78,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       const aligned = shared.alignedFrozenPoints([[x, y]], msg)
       if (!aligned) return
       const hit = shared.hitAt(...aligned[0])
-      if (!hit?.position) return shared.failAnnotation(msg, '这里没找到能放箭头的表面，换一个有图案、面积大一点的地方试试')
+      if (!hit?.position) return shared.failAnnotation(msg, 'No surface found here. Try a larger area with some pattern')
       const next = new THREE.Vector3(hit.position.x, hit.position.y, hit.position.z)
       const anchor = shared.anchorNear(next)
       if (existing) {
@@ -98,14 +98,14 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     }
     shared.$('freeze-banner').classList.add('hidden')
     const anchored = getMode() === 'ar' ? !!shared.markers.find(marker => marker.id === markerId)?.anchor : null
-    shared.status(anchored === false ? '箭头已放好，但这里能参照的细节较少，手机移动后可能会偏' : '箭头已放好，慢慢移动手机看看它是否还在原处')
+    shared.status(anchored === false ? 'Arrow placed, but there’s little detail here, so it may drift as the phone moves' : 'Arrow placed. Move the phone slowly and check it stays in place')
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, count: shared.markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
   }
 
   function drawStroke(msg) {
     if (!shared.canAnnotate(msg)) return
     if (!Array.isArray(msg.points) || msg.points.length < 2 || msg.points.length > 120 || !msg.points.every(point => Array.isArray(point) && shared.validPoint(Number(point[0]), Number(point[1])))) {
-      return shared.failAnnotation(msg, '这条线没画好，请重新画')
+      return shared.failAnnotation(msg, 'That line didn’t work. Please draw again')
     }
     const markerId = crypto.randomUUID()
     const points = msg.points.map(point => [Number(point[0]), Number(point[1])])
@@ -117,7 +117,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       if (!aligned) return
       const hits = aligned.map(([x, y]) => shared.hitAt(x, y)?.position).filter(Boolean)
       const projected = projectStrokeOnPlane(aligned, hits, getCamera())
-      if (!projected) return shared.failAnnotation(msg, '这条线没能贴到实物上，换一个有图案、面积大一点的平面再画')
+      if (!projected) return shared.failAnnotation(msg, 'The line couldn’t be placed on the object. Try a larger surface with some pattern')
       kept = projected.hitCount
       const group = new THREE.Group()
       const center = projected.points.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(projected.points.length)
@@ -135,7 +135,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     shared.actions.push({author: msg.from, type: 'add', markerId})
     shared.$('freeze-banner').classList.add('hidden')
     const anchored = getMode() === 'ar' ? !!shared.markers.find(marker => marker.id === markerId)?.anchor : null
-    shared.status(`线条已画好${anchored === false ? '，但这里能参照的细节较少，手机移动后可能会偏' : ''}`)
+    shared.status(`Line placed${anchored === false ? ', but there’s little detail here, so it may drift as the phone moves' : ''}`)
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, count: shared.markers.length, id: msg.id, kind: 'stroke', kept, total: points.length, anchored})
   }
 
@@ -143,7 +143,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     const msg = {from: author}
     const actionIndex = shared.actions.findLastIndex(action => action.author === author)
     const action = actionIndex < 0 ? null : shared.actions.splice(actionIndex, 1)[0]
-    if (!action) return sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: false, reason: '没有可以撤销的了', kind: 'undo'})
+    if (!action) return sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: false, reason: 'Nothing to undo', kind: 'undo'})
     const index = shared.markers.findIndex(marker => marker.id === action.markerId)
     const marker = shared.markers[index]
     if (action.type === 'add' && marker) {
@@ -158,7 +158,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
         marker.anchorLastSeen = action.previous.anchorLastSeen
       }
     }
-    shared.status('已撤销上一步')
+    shared.status('Undid the last step')
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, kind: 'undo', count: shared.markers.length})
   }
 

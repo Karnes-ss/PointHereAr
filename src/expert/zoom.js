@@ -73,8 +73,8 @@ export function createExpertZoom(shared) {
         return
       }
       if (shared.touchNavigation) return
-      if (shared.queuedGesture) return shared.status('上一个标注还在处理，请稍等')
-      if (!shared.frozenId && !shared.freezeWanted) return shared.status('暂停的画面还没准备好，请再点一次“暂停画面”')
+      if (shared.queuedGesture) return shared.status('The last mark is still being placed. Please wait')
+      if (!shared.frozenId && !shared.freezeWanted) return shared.status('The paused view isn’t ready. Click “Pause” again')
       const point = shared.pointOnOverlay(event)
       const existing = shared.tool === 'arrow' && shared.frozenArrows.find(arrow => Math.hypot((arrow.x - point.x) * shared.overlay.width, (arrow.y - point.y) * shared.overlay.height) < 32)
       shared.touchAction = {pointerId: event.pointerId, x: event.clientX, y: event.clientY, started: performance.now(), moved: 0, panX: shared.view.x, panY: shared.view.y,
@@ -107,7 +107,7 @@ export function createExpertZoom(shared) {
     shared.freezeStage.onpointerup = event => shared.finishTouch(event)
     shared.freezeStage.onpointercancel = event => shared.finishTouch(event, true)
     shared.freezeStage.onlostpointercapture = event => shared.finishTouch(event, true)
-    shared.$('reset-zoom').onclick = () => { shared.resetZoom(); shared.drawOverlay(); shared.status('画面已还原，可以继续标注') }
+    shared.$('reset-zoom').onclick = () => { shared.resetZoom(); shared.drawOverlay(); shared.status('View reset. Keep marking') }
   }
 
   return {setView, resetZoom, startPinch, movePinch, finishTouch, bindExpertZoom}

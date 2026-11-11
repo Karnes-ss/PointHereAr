@@ -23,36 +23,36 @@ export default function RegisterPage() {
   async function submit(event: FormEvent) {
     event.preventDefault()
     const name = username.trim()
-    if (!/^[A-Za-z0-9]{4,20}$/.test(name)) return setError('用户名要 4–20 位字母或数字')
-    if (password.length < 8) return setError('密码至少 8 位')
-    if (password !== confirm) return setError('两次输入的密码不一样')
-    if (!agreed) return setError('请先阅读并同意《用户协议》和《隐私政策》')
+    if (!/^[A-Za-z0-9]{4,20}$/.test(name)) return setError('Username must be 4–20 letters or digits')
+    if (password.length < 8) return setError('Password must be at least 8 characters')
+    if (password !== confirm) return setError('The two passwords don’t match')
+    if (!agreed) return setError('Please read and accept the Terms of Service and Privacy Policy')
     setBusy(true); setError('')
     const result = await register(name, password)
     if (result.user) return location.replace(next)
     setBusy(false)
-    setError(result.error || '没能注册，请稍后再试')
+    setError(result.error || 'Couldn’t create the account. Please try again later')
   }
 
-  return <AuthLayout title="注册">
+  return <AuthLayout title="Create account">
     <form className="auth-form" onSubmit={submit} noValidate>
-      <h1>注册</h1>
-      <label className="field" htmlFor="username">用户名
-        <input id="username" className="input" autoComplete="username" placeholder="4–20 位字母或数字" value={username} onChange={event => setUsername(event.target.value)} autoFocus />
+      <h1>Create account</h1>
+      <label className="field" htmlFor="username">Username
+        <input id="username" className="input" autoComplete="username" placeholder="4–20 letters or digits" value={username} onChange={event => setUsername(event.target.value)} autoFocus />
       </label>
-      <label className="field" htmlFor="password">密码
+      <label className="field" htmlFor="password">Password
         <span className="input-wrap">
-          <input id="password" className="input" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="至少 8 位" value={password} onChange={event => setPassword(event.target.value)} />
-          <button type="button" className="reveal" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? '隐藏密码' : '显示密码'}>{showPassword ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}</button>
+          <input id="password" className="input" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={event => setPassword(event.target.value)} />
+          <button type="button" className="reveal" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}</button>
         </span>
       </label>
-      <label className="field" htmlFor="confirm">确认密码
+      <label className="field" htmlFor="confirm">Confirm password
         <input id="confirm" className="input" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={event => setConfirm(event.target.value)} />
       </label>
       <Agreement checked={agreed} onChange={setAgreed} />
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="submit" className="primary block" disabled={busy}>{busy ? '正在注册…' : '注册'}</button>
-      <p className="auth-links"><span>已有账号？<a href={`/login${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`}>返回登录</a></span></p>
+      <button type="submit" className="primary block" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+      <p className="auth-links"><span>Already have an account?<a href={`/login${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`}>Sign in</a></span></p>
     </form>
   </AuthLayout>
 }

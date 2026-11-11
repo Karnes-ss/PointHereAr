@@ -25,46 +25,46 @@ export default function LoginPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!username.trim() || !password) return setError('请填写用户名和密码')
-    if (!agreed) return setError('请先阅读并同意《用户协议》和《隐私政策》')
+    if (!username.trim() || !password) return setError('Enter your username and password')
+    if (!agreed) return setError('Please read and accept the Terms of Service and Privacy Policy')
     setBusy(true); setError('')
     const result = await login(username.trim(), password)
     if (result.user) return location.replace(result.mustChangePassword ? passwordUrl(next) : next)
     setBusy(false)
-    setError(result.error || '没能登录，请稍后再试')
+    setError(result.error || 'Couldn’t sign in. Please try again later')
   }
 
   function joinRoom(event: FormEvent) {
     event.preventDefault()
     const code = roomCode.trim().toUpperCase()
-    if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('房间码是 6 位字母或数字，请检查一下')
+    if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('A room code is 6 letters or digits. Please check it')
     location.href = `/${joinRole}.html?room=${code}`
   }
 
-  return <AuthLayout title="登录">
+  return <AuthLayout title="Sign in">
     <form className="auth-form" onSubmit={submit} noValidate>
-      <h1>登录</h1>
-      <label className="field" htmlFor="username">用户名
+      <h1>Sign in</h1>
+      <label className="field" htmlFor="username">Username
         <input id="username" className="input" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} autoFocus />
       </label>
-      <label className="field" htmlFor="password">密码
+      <label className="field" htmlFor="password">Password
         <span className="input-wrap">
           <input id="password" className="input" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} />
-          <button type="button" className="reveal" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? '隐藏密码' : '显示密码'}>{showPassword ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}</button>
+          <button type="button" className="reveal" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}</button>
         </span>
       </label>
       <Agreement checked={agreed} onChange={setAgreed} />
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="submit" className="primary block" disabled={busy}>{busy ? '正在登录…' : '登录'}</button>
-      <p className="auth-links"><a href={`/register${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`}>注册账号</a></p>
+      <button type="submit" className="primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      <p className="auth-links"><a href={`/register${next === '/' ? '' : `?next=${encodeURIComponent(next)}`}`}>Create account</a></p>
     </form>
-    <div className="or">或</div>
+    <div className="or">or</div>
     {joining
       ? <form className="join-form" onSubmit={joinRoom} noValidate>
-        <div className="button-line"><label><input type="radio" name="join-role" checked={joinRole === 'phone'} onChange={() => setJoinRole('phone')} />我来拍现场</label><label><input type="radio" name="join-role" checked={joinRole === 'expert'} onChange={() => setJoinRole('expert')} />我来看画面</label></div>
-        <div className="join-line"><input id="join-code" className="input" maxLength={6} placeholder="输入 6 位房间码" aria-label="房间码" autoComplete="off" value={roomCode} onChange={event => { setRoomCode(event.target.value); setRoomError('') }} autoFocus /><button type="submit" className="secondary">加入房间</button></div>
-        <p className={roomError ? 'form-error' : 'form-hint'} role={roomError ? 'alert' : undefined}>{roomError || '受邀加入不用登录，选择你要做的事，再输入房间码。'}</p>
+        <div className="button-line"><label><input type="radio" name="join-role" checked={joinRole === 'phone'} onChange={() => setJoinRole('phone')} />I’ll film</label><label><input type="radio" name="join-role" checked={joinRole === 'expert'} onChange={() => setJoinRole('expert')} />I’ll watch</label></div>
+        <div className="join-line"><input id="join-code" className="input" maxLength={6} placeholder="6-character room code" aria-label="Room code" autoComplete="off" value={roomCode} onChange={event => { setRoomCode(event.target.value); setRoomError('') }} autoFocus /><button type="submit" className="secondary">Join room</button></div>
+        <p className={roomError ? 'form-error' : 'form-hint'} role={roomError ? 'alert' : undefined}>{roomError || 'Invited? No account needed. Choose your role and enter the room code.'}</p>
       </form>
-      : <button type="button" className="secondary block" onClick={() => setJoining(true)}>用房间码加入</button>}
+      : <button type="button" className="secondary block" onClick={() => setJoining(true)}>Join with a room code</button>}
   </AuthLayout>
 }

@@ -82,7 +82,7 @@ async function pair({relay = false, denyMicrophone = false} = {}) {
     })
   }
   await phone.goto(`${baseUrl}/phone.html?simulate=1${relay ? '&relay=1' : ''}`)
-  await phone.getByRole('button', {name: '桌面模拟', exact: true}).click()
+  await phone.getByRole('button', {name: 'Desktop simulation', exact: true}).click()
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = (await phone.locator('#room-code').textContent()).trim()
   await expert.goto(`${baseUrl}/expert.html?room=${code}`)
@@ -93,7 +93,7 @@ async function pair({relay = false, denyMicrophone = false} = {}) {
     await phone.clock.install()
     await expert.clock.install()
   }
-  try { await phone.getByRole('button', {name: '允许共享', exact: true}).click() }
+  try { await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click() }
   catch (error) {
     console.error('Approval diagnostics:', JSON.stringify({received: received.phone,
       page: await phone.evaluate(() => ({status: document.querySelector('#phone-status')?.textContent,
@@ -120,8 +120,8 @@ async function connected({phone, expert}, changed = false) {
 }
 
 async function freezeCount(expert) {
-  await expert.getByRole('button', {name: '暂停画面', exact: true}).click()
-  await expert.getByText('画面已暂停 · 点一下要指的位置', {exact: true}).waitFor()
+  await expert.getByRole('button', {name: 'Pause', exact: true}).click()
+  await expert.getByText('Paused · Tap the spot to point at', {exact: true}).waitFor()
   return JSON.parse(await expert.locator('#annotation-overlay').getAttribute('data-arrows')).length
 }
 
@@ -142,7 +142,7 @@ try {
   await connected(live)
   assert.equal(await freezeCount(live.expert), 0)
   await live.expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
-  await live.expert.getByText(/画面上共有 1 个标注/).waitFor()
+  await live.expert.getByText(/1 marks on the view/).waitFor()
 
   // A failure first looks for a new network path on the same connection: no new peer, no button press.
   const peersBefore = await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => window.__pcs.length)))
@@ -189,7 +189,7 @@ try {
     await connected(live, true)
     if (page === live.phone) assert.equal(live.sent.phone.filter(msg => msg.type === 'media-retry').length, retriesBefore + 1)
     assert.equal(await freezeCount(live.expert), 1, 'Media retry must keep existing annotations')
-    await live.expert.getByRole('button', {name: '返回实时画面', exact: true}).click()
+    await live.expert.getByRole('button', {name: 'Back to live', exact: true}).click()
   }
   console.log('PASS: 两端连接失败立即显示重试入口，重试关闭旧连接并恢复新的视频和双向语音，原标注保留')
 
@@ -214,14 +214,14 @@ try {
   await wait(200)
   for (const page of [live.phone, live.expert]) {
     assert.equal(await page.evaluate(() => window.__pcs.filter(pc => pc.signalingState !== 'closed').length), 1, 'Concurrent retry must leave only one current peer')
-    assert.equal(await page.getByText('出了点问题，请刷新页面再试', {exact: true}).count(), 0)
+    assert.equal(await page.getByText('Something went wrong. Please refresh the page', {exact: true}).count(), 0)
   }
   assert.equal(await freezeCount(live.expert), 1, 'Simultaneous retry must also preserve annotations')
-  await live.expert.getByRole('button', {name: '返回实时画面', exact: true}).click()
+  await live.expert.getByRole('button', {name: 'Back to live', exact: true}).click()
   console.log('PASS: 两端同时重试后仅保留一组有效连接，画面语音及原标注恢复，不出现旧请求错误')
 
   const slow = await pair({relay: true, denyMicrophone: true})
-  await slow.expert.getByText('网络较慢，画面会卡一些', {exact: true}).waitFor()
+  await slow.expert.getByText('Slow network, the picture may stutter', {exact: true}).waitFor()
   await slow.expert.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 2; canvas.height = 2
@@ -231,8 +231,8 @@ try {
     window.__pcs.at(-1).ontrack({streams: [stream], track: window.__artificialTrack})
   })
   await wait(100)
-  assert.equal(await slow.expert.getByText('已看到对方的画面。需要指位置时，点“暂停画面”', {exact: true}).count(), 0, 'An early track event must not claim the video is connected')
-  assert.notEqual(await slow.expert.locator('#video-status').textContent(), '实时画面')
+  assert.equal(await slow.expert.getByText('You can see their view. To point at something, click “Pause”', {exact: true}).count(), 0, 'An early track event must not claim the video is connected')
+  assert.notEqual(await slow.expert.locator('#video-status').textContent(), 'Live')
   await slow.expert.evaluate(() => window.__artificialTrack.stop())
   assert.equal(await slow.phone.locator('#retry-media-phone').isHidden(), true)
   assert.equal(await slow.expert.locator('#retry-media-expert').isHidden(), true)
@@ -248,7 +248,7 @@ try {
   for (const [page, button] of [[slow.phone, '#retry-mic-phone'], [slow.expert, '#enable-mic-expert']]) {
     await page.evaluate(() => { window.__denyMicrophone = false })
     await page.locator(button).click()
-    await page.getByText('麦克风已开启', {exact: true}).waitFor()
+    await page.getByText('Microphone on', {exact: true}).waitFor()
   }
   console.log('PASS: 连接十五秒仍未成功时显示入口，备用画面仍可用，麦克风被拒时原开启按钮并存且可用')
 
@@ -259,7 +259,7 @@ try {
   await slow.expert.locator('#retry-media-expert').waitFor({state: 'hidden'})
   await slow.expertContext.setOffline(true)
   await slow.expert.evaluate(() => window.dispatchEvent(new Event('offline')))
-  await slow.expert.locator('#connection-notice').getByText(/网络断了，正在重新连接/).waitFor()
+  await slow.expert.locator('#connection-notice').getByText(/Connection lost\. Reconnecting/).waitFor()
   await slow.expert.clock.runFor(16_000)
   assert.equal(await slow.expert.locator('#retry-media-expert').isHidden(), true, 'Signaling loss cancels the media timeout')
   assert.equal(await slow.phone.locator('#retry-media-phone').isHidden(), true, 'Peer departure cancels the other media timeout')
@@ -268,10 +268,10 @@ try {
   await slow.expertContext.setOffline(false)
   await slow.expert.evaluate(() => window.dispatchEvent(new Event('online')))
   await until(() => slow.received.expert.filter(msg => msg.type === 'approved').length > approvalsBefore, 'Room did not recover after signaling loss')
-  await slow.phone.getByRole('button', {name: '结束', exact: true}).click()
+  await slow.phone.getByRole('button', {name: 'End', exact: true}).click()
   await slow.phone.clock.runFor(200)
   await slow.phone.waitForURL(`${baseUrl}/`)
-  await slow.expert.getByText('对方已结束共享', {exact: true}).waitFor()
+  await slow.expert.getByText('They ended sharing', {exact: true}).waitFor()
   await slow.expert.clock.runFor(16_000)
   assert.equal(await slow.expert.locator('#retry-media-expert').isHidden(), true, 'Ended rooms must not show a stale media retry')
   console.log('PASS: 重新尝试时隐藏按钮，断线及对方离开取消超时，结束后不再出现过期的重试入口')

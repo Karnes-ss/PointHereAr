@@ -30,31 +30,31 @@ export default function SetPasswordPage() {
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!ready || busy) return
-    if (password.length < 8) return setError('密码至少 8 位')
-    if (password.length > 128) return setError('密码最多 128 位')
-    if (password !== confirm) return setError('两次输入的密码不一样')
+    if (password.length < 8) return setError('Password must be at least 8 characters')
+    if (password.length > 128) return setError('Password can be at most 128 characters')
+    if (password !== confirm) return setError('The two passwords don’t match')
     setBusy(true); setError('')
     const result = await setPassword(password)
     if (result.user && !result.mustChangePassword) return location.replace(next)
     setBusy(false)
-    setError(result.error || '没能设置新密码，请稍后再试')
+    setError(result.error || 'Couldn’t set the new password. Please try again later')
   }
 
-  return <AuthLayout title="设置新密码">
+  return <AuthLayout title="Set a new password">
     <form className="auth-form" onSubmit={submit} noValidate>
-      <h1>设置新密码</h1>
-      <p className="form-hint">请设置自己的密码，之后用新密码登录。</p>
-      <label className="field" htmlFor="new-password">新密码
+      <h1>Set a new password</h1>
+      <p className="form-hint">Choose your own password and use it to sign in from now on.</p>
+      <label className="field" htmlFor="new-password">New password
         <span className="input-wrap">
-          <input id="new-password" className="input" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="至少 8 位" value={password} onChange={event => setNewPassword(event.target.value)} disabled={!ready || busy} autoFocus />
-          <button type="button" className="reveal" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? '隐藏密码' : '显示密码'}>{showPassword ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}</button>
+          <input id="new-password" className="input" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={event => setNewPassword(event.target.value)} disabled={!ready || busy} autoFocus />
+          <button type="button" className="reveal" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}</button>
         </span>
       </label>
-      <label className="field" htmlFor="confirm-password">确认新密码
+      <label className="field" htmlFor="confirm-password">Confirm new password
         <input id="confirm-password" className="input" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={event => setConfirm(event.target.value)} disabled={!ready || busy} />
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="submit" className="primary block" disabled={!ready || busy}>{busy ? '正在设置…' : '设置新密码'}</button>
+      <button type="submit" className="primary block" disabled={!ready || busy}>{busy ? 'Saving…' : 'Set a new password'}</button>
     </form>
   </AuthLayout>
 }

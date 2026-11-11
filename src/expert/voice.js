@@ -26,7 +26,7 @@ export function createExpertVoice(shared) {
       if (peers.get(id) !== c) return
       c.failed = state === 'failed' || state === 'disconnected'
       if (state === 'connected') c.iceRestarted = false
-      // The side that started the call looks once for a new network path; a lasting failure shows “听不到”
+      // The side that started the call looks once for a new network path; a lasting failure shows “Can’t hear”
       else if (c.failed && c.initiator && !c.iceRestarted) {
         c.iceRestarted = true
         setTimeout(() => {

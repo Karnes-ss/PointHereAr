@@ -7,7 +7,7 @@ export function WechatNotice() {
   useEffect(() => { setShow(/MicroMessenger/i.test(navigator.userAgent)) }, [])
   if (!show) return null
   return <div className="wechat-notice" role="alert">
-    <span>微信里相机和语音可能用不了。请点右上角 <b>···</b>，选择<b>“在浏览器中打开”</b>。</span>
-    <button type="button" onClick={() => setShow(false)}>知道了</button>
+    <span>The camera and voice may not work inside WeChat. Tap <b>···</b> at the top right and choose <b>Open in Browser</b>.</span>
+    <button type="button" onClick={() => setShow(false)}>Got it</button>
   </div>
 }

@@ -1,15 +1,15 @@
 // Facts the agreement and privacy policy depend on. Fill these before going live; a value still in
-// 【】 is shown on the page as a highlighted gap so it cannot be missed.
+// [brackets] is shown on the page as a highlighted gap so it cannot be missed.
 export const legal = {
-  operator: '【运营方名称】',
-  operatorAddress: '【运营方注册地址】',
-  contactEmail: '【联系邮箱】',
-  serverRegion: '新加坡',
-  governingLaw: '【适用法律的国家或地区】',
-  disputeVenue: '【有管辖权的法院所在地】',
+  operator: '[Operator name]',
+  operatorAddress: '[Operator registered address]',
+  contactEmail: '[Contact email]',
+  serverRegion: 'Singapore',
+  governingLaw: '[Country or region of governing law]',
+  disputeVenue: '[Location of the competent court]',
   minimumAge: 16,
-  logRetentionDays: '【访问日志保留天数】',
-  effectiveDate: '【生效日期】',
+  logRetentionDays: '[Access log retention in days]',
+  effectiveDate: '[Effective date]',
 }
 
-export const isPlaceholder = (value: string | number) => typeof value === 'string' && value.startsWith('【')
+export const isPlaceholder = (value: string | number) => typeof value === 'string' && value.startsWith('[')

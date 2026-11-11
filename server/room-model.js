@@ -7,7 +7,7 @@ export const activeViewers = room => [...room.viewers.values()].filter(person =>
 export function participant(room, role, user) {
   const number = role === 'expert' ? room.nextViewerNumber++ : null
   return {id: role === 'phone' ? 'phone' : randomBytes(8).toString('hex'), token: randomBytes(24).toString('base64url'),
-    ws: null, role, userId: user?.id ?? null, name: user?.username || (role === 'phone' ? '拍现场的人' : `观看者 ${number}`),
+    ws: null, role, userId: user?.id ?? null, name: user?.username || (role === 'phone' ? 'Camera' : `Viewer ${number}`),
     approved: role === 'phone', approvedOnce: false, lastDisconnectAt: null, removed: false}
 }
 export function createRoom(code, createdBy, user, time, inviteLifetimeMs) {
@@ -29,7 +29,7 @@ export function members(room) {
 }
 export function roomStatus(room) {
   const viewers = activeViewers(room)
-  if (online(room.phone) && viewers.some(p => online(p) && p.approved)) return '进行中'
-  if (room.activated && (!online(room.phone) || viewers.some(p => p.approvedOnce && !online(p)))) return '等待重连'
-  return online(room.phone) && viewers.some(online) ? '等待同意' : '等待加入'
+  if (online(room.phone) && viewers.some(p => online(p) && p.approved)) return 'In progress'
+  if (room.activated && (!online(room.phone) || viewers.some(p => p.approvedOnce && !online(p)))) return 'Reconnecting'
+  return online(room.phone) && viewers.some(online) ? 'Waiting for approval' : 'Waiting to join'
 }

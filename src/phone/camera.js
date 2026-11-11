@@ -9,7 +9,7 @@ export function createPhoneCamera(shared) {
   shared.running = false
   shared.scene = undefined
   shared.camera = undefined
-  shared.tracking = '相机未开启'
+  shared.tracking = 'Camera off'
   shared.arReady = false
   shared.arCompatible = true
   shared.arStartupTimer = null
@@ -40,10 +40,10 @@ export function createPhoneCamera(shared) {
     try { window.XR8?.stop?.() } catch {}
     shared.$('startup').classList.remove('hidden')
     shared.$('start-ar').disabled = false
-    shared.$('start-ar').textContent = '刷新后重试'
+    shared.$('start-ar').textContent = 'Refresh and retry'
     shared.$('start-ar').onclick = () => location.reload()
     shared.$('approve-join').disabled = true
-    shared.pill('相机没能打开')
+    shared.pill('Camera didn’t open')
     shared.status(message)
   }
 
@@ -75,14 +75,14 @@ export function createPhoneCamera(shared) {
       const script = document.createElement('script')
       script.src = url; script.crossOrigin = 'anonymous'
       if (preloadSlam) script.dataset.preloadChunks = 'slam'
-      script.onload = resolve; script.onerror = () => reject(new Error(`无法加载 ${url}`))
+      script.onload = resolve; script.onerror = () => reject(new Error(`Couldn’t load ${url}`))
       document.head.append(script)
     })
   }
 
   async function prepareAR() {
     shared.$('start-ar').disabled = true
-    shared.$('start-ar').textContent = '正在准备相机…'
+    shared.$('start-ar').textContent = 'Preparing camera…'
     try {
       // Upgrade these pinned SDK versions together, then regress on real phones.
       await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1.0.0/dist/xrextras.js')
@@ -90,42 +90,42 @@ export function createPhoneCamera(shared) {
       const loaded = new Promise(resolve => window.addEventListener('xrloaded', resolve, {once: true}))
       await shared.loadScript('https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js', true)
       if (!window.XR8) {
-        await Promise.race([loaded, new Promise((_, reject) => setTimeout(() => reject(new Error('相机组件加载超时')), 30000))])
+        await Promise.race([loaded, new Promise((_, reject) => setTimeout(() => reject(new Error('Camera components took too long to load')), 30000))])
       }
       shared.arCompatible = shared.supportsSpatialAR()
       if (!shared.arCompatible) {
         shared.$('start-ar').disabled = true
-        shared.$('start-ar').textContent = '请用手机打开相机'
+        shared.$('start-ar').textContent = 'Use a phone for the camera'
         shared.updateApprovalButton()
         // Desktop simulation is already running; keep its status instead of telling the tester to use a phone
-        if (shared.mode !== 'simulate') shared.status('这台设备或浏览器打不开空间相机。请用 iPhone 的 Safari 或安卓手机的 Chrome 打开')
+        if (shared.mode !== 'simulate') shared.status('This device or browser can’t open the AR camera. Use Safari on iPhone or Chrome on Android')
         return
       }
       shared.arReady = true
       if (!shared.terminalMessage) {
         shared.$('start-ar').disabled = false
-        shared.$('start-ar').textContent = '打开相机'
+        shared.$('start-ar').textContent = 'Open camera'
       }
       if (!shared.terminalMessage) shared.updateApprovalButton()
     } catch (error) {
-      shared.$('start-ar').textContent = '相机暂时不可用'
-      if (shared.peerOnline) shared.$('approve-join').textContent = '相机不可用'
-      if (!shared.running && !shared.terminalMessage) { console.error(error); shared.status('相机组件没能加载，请检查网络后刷新页面') }
+      shared.$('start-ar').textContent = 'Camera unavailable'
+      if (shared.peerOnline) shared.$('approve-join').textContent = 'Camera unavailable'
+      if (!shared.running && !shared.terminalMessage) { console.error(error); shared.status('Camera components didn’t load. Check your connection and refresh') }
     }
   }
 
   async function startAR() {
     if (shared.running || shared.terminalMessage) return
-    if (!shared.arCompatible) return shared.status('这台设备打不开空间相机，请用手机打开这个页面')
-    if (!shared.arReady) return shared.status('相机还在准备，请稍等')
-    if (!isSecureContext) return shared.status('这个地址不能打开相机，请用 https 开头的链接')
+    if (!shared.arCompatible) return shared.status('This device can’t open the AR camera. Open this page on a phone')
+    if (!shared.arReady) return shared.status('The camera is still getting ready. Please wait')
+    if (!isSecureContext) return shared.status('The camera needs a link that starts with https')
     shared.$('start-ar').disabled = true
-    shared.status('正在打开相机…')
+    shared.status('Opening camera…')
     await shared.acquireMicrophone()
     if (shared.terminalMessage) return
     try {
       shared.arAttemptFailed = false
-      shared.arStartupTimer = setTimeout(() => shared.failARStart('相机打开太久没反应。请允许浏览器使用相机，关掉其他正在用相机的应用，再刷新重试'), 25000)
+      shared.arStartupTimer = setTimeout(() => shared.failARStart('The camera is taking too long. Allow camera access, close other apps using the camera, then refresh'), 25000)
       shared.mode = 'ar'
       shared.$('mode-badge').textContent = ''
       window.XR8.XrController.configure({scale: 'absolute', enableWorldPoints: true})
@@ -154,16 +154,16 @@ export function createPhoneCamera(shared) {
             shared.$('startup').classList.add('hidden')
             shared.$('clear-phone').disabled = false
             shared.$('end-phone').disabled = false
-            shared.status(shared.peerOnline && !shared.approved ? '相机已打开，点“允许共享”后对方就能看到画面' : '相机已打开，请对着要处理的地方慢慢移动手机')
+            shared.status(shared.peerOnline && !shared.approved ? 'Camera on. Tap “Allow sharing” to let them see it' : 'Camera on. Point at the item and move the phone slowly')
           },
           onCameraStatusChange: ({status: cameraStatus}) => {
             if (shared.arAttemptFailed || shared.running) return
-            if (cameraStatus === 'failed') shared.failARStart('相机没能打开。请允许浏览器使用相机，关掉其他正在用相机的应用后刷新')
-            else if (cameraStatus === 'requesting') shared.status('请在弹出的提示里允许使用相机…')
-            else if (cameraStatus === 'hasStream') shared.status('已允许使用相机，正在打开…')
-            else if (cameraStatus === 'hasVideo') shared.status('相机已打开，正在识别周围环境…')
+            if (cameraStatus === 'failed') shared.failARStart('The camera didn’t open. Allow camera access, close other apps using the camera, then refresh')
+            else if (cameraStatus === 'requesting') shared.status('Allow camera access in the prompt…')
+            else if (cameraStatus === 'hasStream') shared.status('Camera allowed, opening…')
+            else if (cameraStatus === 'hasVideo') shared.status('Camera on, recognizing the surroundings…')
           },
-          onException: error => { console.error(error); shared.failARStart('相机没能启动，请刷新页面重试') },
+          onException: error => { console.error(error); shared.failARStart('The camera didn’t start. Please refresh') },
           onUpdate: ({processCpuResult}) => {
             const reality = processCpuResult?.reality
             const next = reality?.trackingStatus
@@ -185,9 +185,9 @@ export function createPhoneCamera(shared) {
         },
       ])
       const result = window.XR8.run({canvas: shared.canvas})
-      result?.catch?.(error => { console.error(error); shared.failARStart('相机没能启动，请刷新页面重试') })
+      result?.catch?.(error => { console.error(error); shared.failARStart('The camera didn’t start. Please refresh') })
     } catch (error) {
-      console.error(error); shared.failARStart('相机没能启动，请刷新页面重试')
+      console.error(error); shared.failARStart('The camera didn’t start. Please refresh')
     }
   }
 
@@ -222,7 +222,7 @@ export function createPhoneCamera(shared) {
     })
     ctx.restore()
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'; ctx.fillRect(12, 14, 444, 44)
-    ctx.fillStyle = '#1d1d1f'; ctx.font = 'bold 24px Arial'; ctx.fillText('桌面模拟 · 拖动画面模拟手机移动', 22, 45)
+    ctx.fillStyle = '#1d1d1f'; ctx.font = 'bold 24px Arial'; ctx.fillText('Desktop simulation · Drag to move', 22, 45)
     shared.updateSharedFrame()
     shared.captureFreeze()
     requestAnimationFrame(shared.drawSim)
@@ -232,7 +232,7 @@ export function createPhoneCamera(shared) {
     await shared.acquireMicrophone()
     if (shared.terminalMessage) return
     shared.mode = 'simulate'; shared.running = true; shared.$('camera-off').classList.add('hidden'); shared.tracking = 'NORMAL'
-    shared.$('mode-badge').textContent = '· 桌面模拟'
+    shared.$('mode-badge').textContent = '· Desktop simulation'
     shared.$('startup').classList.add('hidden')
     shared.$('clear-phone').disabled = false; shared.$('end-phone').disabled = false
     shared.canvas.width = 800; shared.canvas.height = 1200
@@ -246,7 +246,7 @@ export function createPhoneCamera(shared) {
       shared.sim.drag = {x: event.clientX, y: event.clientY}
     })
     shared.canvas.addEventListener('pointerup', () => { shared.sim.drag = null })
-    shared.pill('模拟运行中', true); shared.status(shared.roomCreator === 'expert' ? '桌面模拟已开始，请确认是否共享画面' : '桌面模拟已开始，把链接发给要帮你看画面的人')
+    shared.pill('Simulation running', true); shared.status(shared.roomCreator === 'expert' ? 'Simulation started. Choose whether to share' : 'Simulation started. Send the link to whoever will help')
     shared.startPeer()
     shared.drawSim()
   }

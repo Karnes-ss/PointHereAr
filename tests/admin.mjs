@@ -79,7 +79,7 @@ async function expectForbiddenSocket(f, query, cookie) {
     ws.on('open', () => { clearTimeout(timer); ws.close(); reject(new Error('Restricted session unexpectedly joined a WebSocket room')) })
   })
   assert.equal(result.status, 403)
-  assert.match(result.body, /请先设置新密码/)
+  assert.match(result.body, /Please set a new password first/)
 }
 
 function assertPrivateMetadata(value) {
@@ -178,12 +178,12 @@ try {
   for (const path of ['/api/share-origin', '/api/admin/users', '/api/admin/rooms', '/api/unknown']) {
     const forbidden = await f.api(path, {method: 'GET', cookie: restrictedCookie})
     assert.equal(forbidden.status, 403)
-    assert.equal(forbidden.body.error, '请先设置新密码')
+    assert.equal(forbidden.body.error, 'Please set a new password first')
   }
   for (const path of ['/api/register', '/api/login']) {
     const forbidden = await f.api(path, {body: testUser(), cookie: restrictedCookie})
     assert.equal(forbidden.status, 403)
-    assert.equal(forbidden.body.error, '请先设置新密码')
+    assert.equal(forbidden.body.error, 'Please set a new password first')
   }
   for (const query of ['role=phone', 'role=expert&create=1', `role=phone&room=${expertJoined.room}`, `role=expert&room=${phoneJoined.room}`]) {
     await expectForbiddenSocket(f, query, restrictedCookie)
@@ -236,9 +236,9 @@ try {
   assert.ok(Number.isFinite(room.createdAt) && typeof room.status === 'string' && room.status.length > 0)
   assert.equal((await f.api(`/api/admin/rooms/${room.code}/end`, {cookie: changed.cookie})).status, 403)
   assert.equal((await f.api(`/api/admin/rooms/${room.code}/end`, {cookie: adminCookie})).status, 200)
-  for (const client of [phoneRoom, peer]) assert.equal((await client.take('ended')).reason, '管理员已结束这个房间')
+  for (const client of [phoneRoom, peer]) assert.equal((await client.take('ended')).reason, 'An admin ended this room')
   const noRecovery = f.socket(`role=phone&room=${room.code}&token=${phoneJoined.token}`)
-  assert.match((await noRecovery.take('error')).message, /不存在|过期/)
+  assert.match((await noRecovery.take('error')).message, /doesn’t exist|expired/)
   assert.equal((await f.api('/api/admin/rooms', {method: 'GET', cookie: adminCookie})).body.rooms.some(row => row.code === room.code), false)
   assert.equal((await f.api(`/api/admin/rooms/${room.code}/end`, {cookie: adminCookie})).status, 404)
   assert.equal((await f.api('/api/admin/users/unknown9999/disable', {cookie: adminCookie})).status, 404)

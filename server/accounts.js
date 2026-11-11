@@ -35,9 +35,9 @@ async function verifyPassword(password, stored) {
 }
 
 export function validateCredentials(username, password) {
-  if (typeof username !== 'string' || !/^[A-Za-z0-9]{4,20}$/.test(username)) throw new AccountError(400, '用户名要 4–20 位字母或数字')
-  if (typeof password !== 'string' || password.length < 8) throw new AccountError(400, '密码至少 8 位')
-  if (password.length > 128) throw new AccountError(400, '密码最多 128 位')
+  if (typeof username !== 'string' || !/^[A-Za-z0-9]{4,20}$/.test(username)) throw new AccountError(400, 'Username must be 4–20 letters or digits')
+  if (typeof password !== 'string' || password.length < 8) throw new AccountError(400, 'Password must be at least 8 characters')
+  if (password.length > 128) throw new AccountError(400, 'Password can be at most 128 characters')
 }
 
 export function createAccounts(file) {
@@ -93,28 +93,28 @@ export function createAccounts(file) {
   }
   function requireUser(username) {
     const user = findUser.get(username)
-    if (!user) throw new AccountError(404, '找不到这个账号')
+    if (!user) throw new AccountError(404, 'Account not found')
     return user
   }
   function unlocked(key) {
     const entry = failures.get(key)
-    if (entry && entry.count >= MAX_FAILURES && entry.until > Date.now()) throw new AccountError(429, '输错次数太多，请 10 分钟后再试')
+    if (entry && entry.count >= MAX_FAILURES && entry.until > Date.now()) throw new AccountError(429, 'Too many attempts. Please try again in 10 minutes')
   }
   function failedLogin(key) {
     const entry = failures.get(key)
     const next = entry && entry.until > Date.now() ? entry.count + 1 : 1
     failures.set(key, {count: next, until: Date.now() + LOCK_MS})
-    throw new AccountError(401, next >= MAX_FAILURES ? '输错次数太多，请 10 分钟后再试' : '用户名或密码不对')
+    throw new AccountError(401, next >= MAX_FAILURES ? 'Too many attempts. Please try again in 10 minutes' : 'Wrong username or password')
   }
   function normalSession(token) {
     const user = token && findSession.get(sha256(token), Date.now())
-    if (!user) throw new AccountError(401, '请先登录')
-    if (user.restricted || user.must_change_password) throw new AccountError(403, '请先设置新密码')
+    if (!user) throw new AccountError(401, 'Please sign in first')
+    if (user.restricted || user.must_change_password) throw new AccountError(403, 'Please set a new password first')
     return user
   }
   function unchangedSession(token, before) {
     const current = normalSession(token)
-    if (current.password_hash !== before.password_hash) throw new AccountError(401, '登录已失效，请重新登录')
+    if (current.password_hash !== before.password_hash) throw new AccountError(401, 'Your session expired. Please sign in again')
     return current
   }
   async function verifyCurrentPassword(token, password, address) {
@@ -136,21 +136,21 @@ export function createAccounts(file) {
   return {
     async register(username, password) {
       validateCredentials(username, password)
-      if (findUser.get(username)) throw new AccountError(409, '这个用户名已经有人用了')
+      if (findUser.get(username)) throw new AccountError(409, 'That username is taken')
       const passwordHash = await hashPassword(password)
       return transaction(() => {
         let result
         try { result = insertUser.run(username, passwordHash, Date.now(), 'user', Date.now()) }
-        catch { throw new AccountError(409, '这个用户名已经有人用了') }
+        catch { throw new AccountError(409, 'That username is taken') }
         return {user: {username, role: 'user'}, token: startSession(Number(result.lastInsertRowid)), mustChangePassword: false}
       })
     },
     async createAdmin(username, password) {
       validateCredentials(username, password)
-      if (findUser.get(username)) throw new AccountError(409, '这个用户名已经有人用了')
+      if (findUser.get(username)) throw new AccountError(409, 'That username is taken')
       const passwordHash = await hashPassword(password)
       try { insertUser.run(username, passwordHash, Date.now(), 'admin', null) }
-      catch { throw new AccountError(409, '这个用户名已经有人用了') }
+      catch { throw new AccountError(409, 'That username is taken') }
       return {username, role: 'admin'}
     },
     async login(username, password, address) {
@@ -164,10 +164,10 @@ export function createAccounts(file) {
       return transaction(() => {
         const current = findUser.get(user.username)
         if (!current || current.password_hash !== user.password_hash) return failedLogin(key)
-        if (current.disabled_at !== null) throw new AccountError(403, '这个账号已停用，请联系管理员')
+        if (current.disabled_at !== null) throw new AccountError(403, 'This account is disabled. Please contact an admin')
         const now = Date.now()
-        if (current.must_change_password && (current.temporary_used_at !== null || current.temporary_expires_at <= now)) throw new AccountError(401, '临时密码已失效，请联系管理员重新生成')
-        if (claimLogin.run(now, now, user.id, user.password_hash, now).changes !== 1) throw new AccountError(401, '用户名或密码不对')
+        if (current.must_change_password && (current.temporary_used_at !== null || current.temporary_expires_at <= now)) throw new AccountError(401, 'The temporary password expired. Ask an admin for a new one')
+        if (claimLogin.run(now, now, user.id, user.password_hash, now).changes !== 1) throw new AccountError(401, 'Wrong username or password')
         failures.delete(key)
         return {user: publicUser(current), token: startSession(user.id, !!current.must_change_password), mustChangePassword: !!current.must_change_password}
       })
@@ -205,13 +205,13 @@ export function createAccounts(file) {
     async setPassword(token, newPassword) {
       validateCredentials('validName', newPassword)
       const before = token && findSession.get(sha256(token), Date.now())
-      if (!before) throw new AccountError(401, '请先登录')
-      if (!before.restricted || !before.must_change_password) throw new AccountError(403, '当前账号不需要设置新密码')
-      if (await verifyPassword(newPassword, before.password_hash)) throw new AccountError(400, '新密码不能和临时密码相同')
+      if (!before) throw new AccountError(401, 'Please sign in first')
+      if (!before.restricted || !before.must_change_password) throw new AccountError(403, 'This account doesn’t need a new password')
+      if (await verifyPassword(newPassword, before.password_hash)) throw new AccountError(400, 'The new password must differ from the temporary one')
       const passwordHash = await hashPassword(newPassword)
       return transaction(() => {
         const current = findSession.get(sha256(token), Date.now())
-        if (!current || current.password_hash !== before.password_hash || !current.restricted || !current.must_change_password) throw new AccountError(401, '登录已失效，请重新登录')
+        if (!current || current.password_hash !== before.password_hash || !current.restricted || !current.must_change_password) throw new AccountError(401, 'Your session expired. Please sign in again')
         db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0, temporary_expires_at = NULL, temporary_used_at = NULL WHERE id = ?').run(passwordHash, current.id)
         deleteSessions.run(current.id)
         return {user: publicUser(current), token: startSession(current.id), mustChangePassword: false}
@@ -220,7 +220,7 @@ export function createAccounts(file) {
     async changePassword(token, currentPassword, newPassword, address) {
       const {user, key} = await verifyCurrentPassword(token, currentPassword, address)
       validateCredentials(user.username, newPassword)
-      if (await verifyPassword(newPassword, user.password_hash)) throw new AccountError(400, '新密码不能和当前密码相同')
+      if (await verifyPassword(newPassword, user.password_hash)) throw new AccountError(400, 'The new password must differ from the current one')
       const passwordHash = await hashPassword(newPassword)
       return transaction(() => {
         unlocked(key)
@@ -236,7 +236,7 @@ export function createAccounts(file) {
       return transaction(() => {
         unlocked(key)
         const current = unchangedSession(token, user)
-        if (current.role === 'admin') throw new AccountError(403, '管理员账号请联系其他管理员处理')
+        if (current.role === 'admin') throw new AccountError(403, 'Admin accounts must be removed by another admin')
         deleteById(current.id)
         failures.delete(key)
         return {userId: current.id}

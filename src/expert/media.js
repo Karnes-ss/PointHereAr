@@ -9,12 +9,12 @@ export function createExpertMedia(shared) {
   shared.micPromise = null
   shared.mediaEpoch = 0
   shared.approvalEpoch = 0
-  shared.retryMedia = mediaRetry(shared.$('retry-media-expert'), restartMedia, () => shared.status('画面和声音没接上，请点“重新连接”再试'))
+  shared.retryMedia = mediaRetry(shared.$('retry-media-expert'), restartMedia, () => shared.status('Video and sound didn’t connect. Click “Reconnect” to try again'))
 
   function stopMedia() {
     shared.retryMedia.clear()
     shared.stopVoicePeers()
-    shared.$('audio-status').textContent = '麦克风已关闭'
+    shared.$('audio-status').textContent = 'Microphone off'
     shared.mediaEpoch++; shared.approvalEpoch++
     shared.peer?.close(); shared.peer = null; shared.rtcConnected = false
     shared.micStream?.getTracks().forEach(track => track.stop()); shared.micStream = null; shared.micPromise = null
@@ -27,7 +27,7 @@ export function createExpertMedia(shared) {
     if (shared.micStream) return
     if (shared.micPromise) return shared.micPromise
     const epoch = shared.mediaEpoch
-    shared.$('audio-status').textContent = '正在打开麦克风…'
+    shared.$('audio-status').textContent = 'Turning on microphone…'
     shared.micPromise = (async () => {
       try {
         const acquired = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
@@ -36,15 +36,15 @@ export function createExpertMedia(shared) {
         await shared.updateVoiceMicrophone()
         shared.$('mute-expert').disabled = false
         shared.$('enable-mic-expert').classList.add('hidden')
-        shared.$('audio-status').textContent = '麦克风已开启'
+        shared.$('audio-status').textContent = 'Microphone on'
         if (shared.peer) {
           shared.peer.addStream(shared.micStream)
-          shared.peer.offer().catch(error => { console.warn(error); shared.status('语音没接上，请稍后再点“开启语音”') })
+          shared.peer.offer().catch(error => { console.warn(error); shared.status('Voice didn’t connect. Click “Turn on voice” again later') })
         }
       } catch {
         if (epoch !== shared.mediaEpoch) return
         shared.$('enable-mic-expert').classList.remove('hidden')
-        shared.$('audio-status').textContent = '没能打开麦克风。请在浏览器里允许使用麦克风，再点“开启语音”'
+        shared.$('audio-status').textContent = 'Couldn’t turn on the microphone. Allow microphone access in the browser, then click “Turn on voice”'
       } finally { if (epoch === shared.mediaEpoch) shared.micPromise = null }
     })()
     return shared.micPromise
@@ -58,8 +58,8 @@ export function createExpertMedia(shared) {
     shared.$('empty-state').classList.add('hidden')
     if (!shared.frozen && !shared.freezeWanted) {
       video.classList.remove('hidden')
-      shared.$('video-status').textContent = '实时画面'
-      shared.status('已看到对方的画面。需要指位置时，点“暂停画面”')
+      shared.$('video-status').textContent = 'Live'
+      shared.status('You can see their view. To point at something, click “Pause”')
     }
     return true
   }
@@ -73,25 +73,25 @@ export function createExpertMedia(shared) {
       if (track.kind === 'audio') {
         const audio = shared.$('remote-audio')
         audio.srcObject = stream || new MediaStream([track])
-        audio.play().catch(() => { shared.$('audio-status').classList.remove('hidden'); shared.$('audio-status').textContent = '声音还没播放，请点一下页面再试' })
+        audio.play().catch(() => { shared.$('audio-status').classList.remove('hidden'); shared.$('audio-status').textContent = 'Sound isn’t playing yet. Click the page to start it' })
       } else if (track.kind === 'video') {
         shared.$('live-video').srcObject = stream || new MediaStream([track])
         shared.$('live-video').play().catch(() => {})
         shared.$('empty-state').classList.add('hidden')
-        if (!shared.frozen && !shared.freezeWanted) shared.status('正在接通对方的画面和声音…')
+        if (!shared.frozen && !shared.freezeWanted) shared.status('Connecting video and sound…')
         shared.showConnectedVideo()
       }
     }, connection => {
       shared.retryMedia.connection(connection)
       if (connection === 'connected') {
         if (!shared.showConnectedVideo() && !shared.frozen && !shared.freezeWanted) {
-          shared.$('video-status').textContent = '正在等对方的画面'
-          shared.status('对方已经连上，正在等画面')
+          shared.$('video-status').textContent = 'Waiting for their video'
+          shared.status('Connected, waiting for video')
         }
       }
       if (connection === 'failed' || connection === 'disconnected') {
         shared.rtcConnected = false
-        if (!shared.frozen) { shared.$('live-video').classList.add('hidden'); shared.$('video-status').textContent = '画面暂时没接上' }
+        if (!shared.frozen) { shared.$('live-video').classList.add('hidden'); shared.$('video-status').textContent = 'Video not connected yet' }
       }
     }, shared.iceServers)
     if (shared.micStream) shared.peer.addStream(shared.micStream)
@@ -100,7 +100,7 @@ export function createExpertMedia(shared) {
   async function restartMedia() {
     if (!shared.approved) return shared.retryMedia.clear()
     const approval = ++shared.approvalEpoch
-    shared.status('正在重新连接画面和声音…')
+    shared.status('Reconnecting video and sound…')
     await shared.acquireMicrophone()
     if (!shared.approved || approval !== shared.approvalEpoch) return
     shared.rtcConnected = false
@@ -122,8 +122,8 @@ export function createExpertMedia(shared) {
       const track = shared.micStream?.getAudioTracks()[0]
       if (!track) return
       track.enabled = !track.enabled
-      shared.$('mute-expert').textContent = track.enabled ? '静音' : '取消静音'
-      shared.$('audio-status').textContent = track.enabled ? '麦克风已开启' : '你已静音'
+      shared.$('mute-expert').textContent = track.enabled ? 'Mute' : 'Unmute'
+      shared.$('audio-status').textContent = track.enabled ? 'Microphone on' : 'You’re muted'
     }
     shared.$('enable-mic-expert').onclick = shared.acquireMicrophone
     shared.$('enable-mic-expert').disabled = false
@@ -133,7 +133,7 @@ export function createExpertMedia(shared) {
     if (shared.rtcConnected) return
     shared.$('relay-frame').src = msg.image
     shared.$('empty-state').classList.add('hidden')
-    if (!shared.frozen) shared.$('video-status').textContent = '网络较慢，画面会卡一些'
+    if (!shared.frozen) shared.$('video-status').textContent = 'Slow network, the picture may stutter'
     if (!shared.frozen) {
       shared.$('live-video').classList.add('hidden')
       shared.$('relay-frame').classList.remove('hidden')

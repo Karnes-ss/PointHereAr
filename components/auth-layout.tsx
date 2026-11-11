@@ -28,7 +28,7 @@ function Demo() {
     <a className="brand auth-brand" href="/"><span className="mark" />PointHereAr</a>
     <div className="auth-story">
       <div className="auth-bars"><i /><i /><i /></div>
-      <div className="auth-caps"><p>对方用手机拍现场</p><p>你暂停画面，点一下要操作的位置</p><p>箭头钉在螺丝上，手机移动也不会跑</p></div>
+      <div className="auth-caps"><p>They film with their phone</p><p>You pause and tap the spot to work on</p><p>The arrow sticks to the screw as the phone moves</p></div>
     </div>
   </div>
 }
@@ -47,6 +47,6 @@ export function Agreement({checked, onChange}: {checked: boolean, onChange: (val
   return <label className="agree">
     <input id="agree" type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />
     <span className="check" aria-hidden="true" />
-    <span>我已阅读并同意<a href="/terms" target="_blank" rel="noreferrer">《用户协议》</a>和<a href="/privacy" target="_blank" rel="noreferrer">《隐私政策》</a></span>
+    <span>I have read and accept the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></span>
   </label>
 }

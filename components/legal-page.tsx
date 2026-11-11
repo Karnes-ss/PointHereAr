@@ -14,7 +14,7 @@ export function LegalPage({title, children}: {title: string, children: ReactNode
     <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a></header>
     <main className="legal">
       <h1>{title}</h1>
-      <p className="legal-date">生效日期：<Fact name="effectiveDate" /></p>
+      <p className="legal-date">Effective date: <Fact name="effectiveDate" /></p>
       {children}
     </main>
   </>

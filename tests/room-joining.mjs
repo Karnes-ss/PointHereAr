@@ -47,7 +47,7 @@ try {
   clients.push(invalid)
   const error = await invalid.next()
   assert.equal(error.type, 'error')
-  assert.match(error.message, /房间不存在|过期/)
+  assert.match(error.message, /doesn’t exist|expired/)
   // A fresh instance of the production protocol prevents previous suite runs' locks leaking in.
   fixture = createRoomServer({accounts: {userFor: token => token === cookie.split('=')[1] ? {username: 'test'} : null}, iceServers: () => []})
   fixtureServer = createServer((req, res) => res.end())
@@ -63,14 +63,14 @@ try {
   const expiredOwner = connect('role=expert&create=1'); clients.push(expiredOwner)
   const expiredCode = (await expiredOwner.next()).room
   fixture.rooms.get(expiredCode).expiresAt = Date.now() - 1
-  assert.equal((await attempt(`role=phone&room=${expiredCode}`)).message, '房间不存在或邀请已过期')
-  for (let i = 0; i < 8; i++) assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, '房间不存在或邀请已过期')
+  assert.equal((await attempt(`role=phone&room=${expiredCode}`)).message, 'The room doesn’t exist or the invite expired')
+  for (let i = 0; i < 8; i++) assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, 'The room doesn’t exist or the invite expired')
   const resetRoom = connect('role=expert&create=1'); clients.push(resetRoom)
   const resetCode = (await resetRoom.next()).room
   assert.equal((await attempt(`role=phone&room=${resetCode}`)).type, 'joined', 'Successful joining resets previous guesses')
-  for (let i = 0; i < 9; i++) assert.equal((await attempt('role=expert&room=ZZZZZZ')).message, '房间不存在或邀请已过期')
-  assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, '尝试次数太多，请稍后再试')
-  assert.equal((await attempt(`role=expert&room=${resetCode}`)).message, '尝试次数太多，请稍后再试', 'Lock blocks valid codes too')
+  for (let i = 0; i < 9; i++) assert.equal((await attempt('role=expert&room=ZZZZZZ')).message, 'The room doesn’t exist or the invite expired')
+  assert.equal((await attempt('role=phone&room=ZZZZZZ')).message, 'Too many attempts. Please try again later')
+  assert.equal((await attempt(`role=expert&room=${resetCode}`)).message, 'Too many attempts. Please try again later', 'Lock blocks valid codes too')
   const unaffected = connect('role=expert&create=1', '127.0.0.3'); clients.push(unaffected)
   assert.equal((await unaffected.next()).type, 'joined', 'Other addresses remain unaffected')
 

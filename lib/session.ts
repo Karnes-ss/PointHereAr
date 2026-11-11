@@ -6,9 +6,9 @@ async function post(path: string, body?: unknown): Promise<{ok?: boolean, user?:
   try {
     response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body ?? {})})
   } catch {
-    return {error: '网络连不上，请检查网络后再试'}
+    return {error: 'Can’t reach the network. Check your connection and try again'}
   }
-  return response.json().catch(() => ({error: '服务器出了点问题，请稍后再试'}))
+  return response.json().catch(() => ({error: 'Something went wrong on the server. Please try again later'}))
 }
 
 export async function currentUser(): Promise<User | null> {

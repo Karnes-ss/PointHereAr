@@ -2,95 +2,95 @@ import {Fact, LegalPage} from '@/components/legal-page'
 import {legal} from '@/components/legal-info'
 
 export default function PrivacyPage() {
-  return <LegalPage title="隐私政策">
-    <p>PointHereAr（下称“本服务”）由 <Fact name="operator" />（地址：<Fact name="operatorAddress" />，下称“我们”）运营。本政策说明你使用本服务时，我们处理哪些信息、为什么处理、保存多久，以及你可以怎样管理这些信息。注册账号、发起房间，或者通过邀请链接加入房间，都适用本政策。</p>
+  return <LegalPage title="Privacy Policy">
+    <p>PointHereAr (“the Service”) is operated by <Fact name="operator" /> (address: <Fact name="operatorAddress" />; “we”). This policy explains what information we handle when you use the Service, why, how long we keep it, and how you can manage it. It applies when you create an account, start a room, or join a room through an invite link.</p>
 
-    <h2>一、简要说明</h2>
+    <h2>1. In short</h2>
     <ul>
-      <li>相机画面和语音只用于当次通话，我们<b>不录制、不保存</b>。</li>
-      <li>账号只需要用户名和密码；密码只保存加密后的散列值，我们也看不到原始密码。</li>
-      <li>我们不投放广告，不使用统计分析或跟踪 Cookie，也不出售你的信息。</li>
-      <li>你可以随时在账号页注销账号，账号信息会立即删除。</li>
+      <li>Camera video and voice are used only for the call itself. We <b>do not record or store</b> them.</li>
+      <li>An account needs only a username and password. We store only a hash of the password and never see the password itself.</li>
+      <li>We show no ads, use no analytics or tracking cookies, and do not sell your information.</li>
+      <li>You can delete your account at any time on the account page, and your account information is removed immediately.</li>
     </ul>
 
-    <h2>二、我们处理的信息</h2>
-    <h3>1. 账号信息（仅限注册用户）</h3>
-    <p>发起房间需要注册账号。我们保存：用户名、密码散列值、账号类型（普通用户或管理员）、注册时间、最近登录时间、账号是否停用。管理员为你重置密码时，还会保存临时密码的散列值、到期时间和是否已经使用。受邀加入房间的人不需要账号，我们不保存其账号信息。</p>
+    <h2>2. Information we handle</h2>
+    <h3>2.1 Account information (registered users only)</h3>
+    <p>Starting a room requires an account. We store your username, a password hash, the account type (user or admin), when you registered, when you last signed in, and whether the account is disabled. If an admin resets your password, we also store a hash of the temporary password, when it expires and whether it has been used. People who join a room through an invite do not need an account, and we store no account information about them.</p>
 
-    <h3>2. 登录状态</h3>
-    <p>登录后，浏览器会保存一个名为 <code>ph_session</code> 的 Cookie，用来让你保持登录，有效期 30 天，退出登录、修改密码或注销账号时失效。服务器只保存这个凭据的散列值和到期时间。这是服务运行必需的 Cookie，没有其他 Cookie。</p>
+    <h3>2.2 Sign-in</h3>
+    <p>After you sign in, your browser keeps a cookie named <code>ph_session</code> that keeps you signed in for 30 days. It stops working when you sign out, change your password or delete your account. The server stores only a hash of this credential and its expiry. It is required for the Service to work; we set no other cookies.</p>
 
-    <h3>3. 房间信息</h3>
-    <p>房间进行期间，服务器在内存中保存：房间码、发起者用户名、各参与者的显示名称（登录用户显示用户名，未登录的观看者显示“观看者 2”这类编号）、是否在线、是否已被同意、谁正在标注。这些信息不写入数据库，房间结束或服务重启后即被删除。房间里的其他参与者能看到成员名单和以上状态。</p>
-    <p>为了网络短暂中断后能自动回到房间，浏览器会在当前标签页的会话存储里保存一个重连凭据，关闭标签页后由浏览器清除。</p>
+    <h3>2.3 Room information</h3>
+    <p>While a room is open, the server keeps in memory the room code, the host’s username, each participant’s display name (signed-in users show their username; guest viewers show a number such as “Viewer 2”), whether they are online, whether they have been allowed in, and who is currently marking. This is not written to a database and is deleted when the room ends or the service restarts. Other people in the room can see the member list and these states.</p>
+    <p>So that a short network drop can rejoin the room automatically, your browser keeps a reconnect credential in this tab’s session storage. The browser clears it when the tab is closed.</p>
 
-    <h3>4. 相机画面、语音和标注</h3>
-    <p>只有在拍摄的一方点了“允许共享”之后，画面和语音才会发给对方；拍摄方可以随时移出观看者或结束房间。</p>
+    <h3>2.4 Camera video, voice and marks</h3>
+    <p>Video and voice are sent to others only after the person filming taps “Allow sharing”. The person filming can remove a viewer or end the room at any time.</p>
     <ul>
-      <li><b>实时画面和语音</b>：优先在双方浏览器之间直接传输。网络条件不允许直连时，会经过中继服务器转发；转发的内容是加密的，中继服务器不能查看。</li>
-      <li><b>暂停时的清晰画面和网络较差时的低清预览图</b>：经我们的服务器转发给房间内已被同意的观看者。服务器只在转发时短暂处理，不保存。</li>
-      <li><b>标注</b>：箭头和线条只保存在拍摄手机的浏览器内存里，清除标注、结束房间或关闭页面后即消失。</li>
+      <li><b>Live video and voice</b> travel directly between browsers whenever possible. When a direct connection is not possible, they pass through a relay server; the relayed content is encrypted and the relay cannot see it.</li>
+      <li><b>Sharp frames taken when the view is paused, and low-resolution previews on slow networks</b>, pass through our server to viewers who have been allowed in. The server handles them only briefly to forward them and does not store them.</li>
+      <li><b>Marks</b> (arrows and lines) exist only in the memory of the filming phone’s browser and disappear when marks are cleared, the room ends or the page is closed.</li>
     </ul>
-    <p>请注意：本服务不录制，但我们无法阻止房间内的其他参与者用截屏、录屏或其他设备记录他们看到和听到的内容。只邀请你信任的人。</p>
+    <p>Please note: the Service does not record, but we cannot stop other people in the room from capturing what they see and hear with screenshots, screen recording or another device. Only invite people you trust.</p>
 
-    <h3>5. 相机和麦克风权限</h3>
-    <p>只有在你点击“打开相机”“开启语音”这类按钮后，页面才会向浏览器申请相机或麦克风权限。你可以拒绝，也可以随时在浏览器设置里撤销。拒绝后，相关功能无法使用，其他功能不受影响。</p>
+    <h3>2.5 Camera and microphone access</h3>
+    <p>A page asks the browser for camera or microphone access only after you tap a button such as “Open camera” or “Turn on voice”. You can refuse, and you can revoke access at any time in your browser settings. Without it, the related features do not work; everything else still does.</p>
 
-    <h3>6. 安全防护信息</h3>
-    <p>为了防止有人猜密码或猜房间码，我们会在服务器内存中按 IP 地址（登录时还结合用户名）记录失败次数，最长保存 10 分钟。服务器和网络服务商可能会记录访问日志（IP 地址、时间、访问的地址），用于排查故障和防范攻击，保留 <Fact name="logRetentionDays" /> 天。</p>
+    <h3>2.6 Security information</h3>
+    <p>To stop password and room-code guessing, the server counts failed attempts in memory by IP address (combined with the username for sign-in) for up to 10 minutes. The server and network providers may keep access logs (IP address, time and requested address) to troubleshoot problems and prevent attacks, for <Fact name="logRetentionDays" /> days.</p>
 
-    <h2>三、我们为什么处理这些信息</h2>
+    <h2>3. Why we handle this information</h2>
     <ul>
-      <li><b>提供服务</b>：账号、登录状态、房间信息、画面和语音的转发，是你使用本服务所必需的。</li>
-      <li><b>保障安全</b>：失败次数限制和访问日志，用于防止滥用和攻击，这是我们的正当利益。</li>
-      <li><b>基于你的同意</b>：共享相机画面和语音，以及使用相机和麦克风，都以你的主动操作和同意为前提，你可以随时撤回。</li>
+      <li><b>To provide the Service</b>: accounts, sign-in, room information and forwarding of video and voice are necessary for you to use the Service.</li>
+      <li><b>To keep it secure</b>: limits on failed attempts and access logs prevent abuse and attacks, which is our legitimate interest.</li>
+      <li><b>With your consent</b>: sharing camera video and voice, and using the camera and microphone, always start with your own action and consent, which you can withdraw at any time.</li>
     </ul>
-    <p>我们不会把这些信息用于广告、画像或自动化决策。</p>
+    <p>We do not use this information for advertising, profiling or automated decisions.</p>
 
-    <h2>四、谁能看到这些信息</h2>
+    <h2>4. Who can see this information</h2>
     <ul>
-      <li><b>房间内的其他参与者</b>：能看到成员名单，以及在被同意后看到画面、听到语音。</li>
-      <li><b>管理员</b>：能看到用户列表（用户名、账号类型、注册时间、最近登录时间、是否停用）和房间列表（房间码、发起者、状态、在线人数），可以停用账号、重置密码、结束房间。管理员看不到画面和语音，也看不到你的密码。</li>
-      <li><b>为我们提供基础设施的服务商</b>：服务器托管服务的提供方（Vultr），只按我们的要求处理数据。网络地址探测和中继转发都由我们自己的服务器完成。</li>
-      <li><b>页面使用的第三方组件</b>：打开相机时，页面会从 jsDelivr 公共网络加载 8th Wall 空间定位组件。jsDelivr 会收到你的 IP 地址和浏览器的常规请求信息，并按其隐私政策处理。</li>
-      <li><b>法律要求</b>：在法律要求或为保护人身安全所必需时，我们可能依法提供必要的信息。</li>
+      <li><b>Other people in the room</b> can see the member list and, once allowed in, see the video and hear the voice.</li>
+      <li><b>Admins</b> can see the user list (username, account type, registration time, last sign-in, whether disabled) and the room list (room code, host, status, number online), and can disable accounts, reset passwords and end rooms. Admins cannot see video, hear voice or see your password.</li>
+      <li><b>Our infrastructure provider</b>: the server hosting provider (Vultr), which handles data only as we instruct. Network address discovery and relaying are done by our own server.</li>
+      <li><b>Third-party components used by the pages</b>: when you open the camera, the page loads the 8th Wall spatial tracking components from the jsDelivr public network. jsDelivr receives your IP address and ordinary browser request information and handles it under its own privacy policy.</li>
+      <li><b>Legal requirements</b>: where the law requires it or it is necessary to protect someone’s safety, we may disclose the necessary information as permitted by law.</li>
     </ul>
 
-    <h2>五、存放地点与跨境传输</h2>
-    <p>我们的服务器位于 <Fact name="serverRegion" />。如果你在其他国家或地区使用本服务，你的信息会传输到那里处理。涉及跨境传输时，我们会按适用法律采取相应的保护措施。</p>
+    <h2>5. Where data is kept and international transfers</h2>
+    <p>Our server is located in <Fact name="serverRegion" />. If you use the Service from another country or region, your information is transferred there to be processed. Where such transfers occur, we take the protective measures required by applicable law.</p>
 
-    <h2>六、保存多久</h2>
+    <h2>6. How long we keep it</h2>
     <table>
-      <thead><tr><th scope="col">信息</th><th scope="col">保存期限</th></tr></thead>
+      <thead><tr><th scope="col">Information</th><th scope="col">Kept for</th></tr></thead>
       <tbody>
-        <tr><td>账号信息</td><td>直到你注销账号；注销后立即删除</td></tr>
-        <tr><td>登录状态</td><td>最长 30 天，退出、改密或注销时立即失效</td></tr>
-        <tr><td>临时密码</td><td>24 小时内有效，且只能使用一次</td></tr>
-        <tr><td>房间信息</td><td>房间结束或服务重启时删除</td></tr>
-        <tr><td>画面、语音和标注</td><td>不保存</td></tr>
-        <tr><td>失败次数记录</td><td>最长 10 分钟</td></tr>
-        <tr><td>访问日志</td><td><Fact name="logRetentionDays" /> 天</td></tr>
+        <tr><td>Account information</td><td>Until you delete your account; deleted immediately afterwards</td></tr>
+        <tr><td>Sign-in</td><td>Up to 30 days; ends immediately when you sign out, change your password or delete your account</td></tr>
+        <tr><td>Temporary password</td><td>Valid for 24 hours and for one sign-in only</td></tr>
+        <tr><td>Room information</td><td>Deleted when the room ends or the service restarts</td></tr>
+        <tr><td>Video, voice and marks</td><td>Not stored</td></tr>
+        <tr><td>Failed-attempt counts</td><td>Up to 10 minutes</td></tr>
+        <tr><td>Access logs</td><td><Fact name="logRetentionDays" /> days</td></tr>
       </tbody>
     </table>
-    <p>如果服务器有备份，备份中的副本会在备份按周期覆盖时一并删除。</p>
+    <p>If the server has backups, copies in them are deleted as the backups are overwritten on their regular cycle.</p>
 
-    <h2>七、你的权利</h2>
-    <p>根据你所在地的法律，你可能有权：查看我们持有的你的信息、要求更正、要求删除、要求导出、反对或限制某些处理、撤回同意，以及向当地数据保护监管机构投诉。</p>
+    <h2>7. Your rights</h2>
+    <p>Depending on the law where you live, you may have the right to access the information we hold about you, have it corrected, deleted or exported, object to or restrict certain processing, withdraw consent, and complain to your local data protection authority.</p>
     <ul>
-      <li><b>修改密码、注销账号</b>：登录后在<a href="/account">账号页</a>自助完成。注销会删除账号和所有登录状态，并结束你发起的房间；管理员账号需联系其他管理员处理。</li>
-      <li><b>其他请求</b>：发邮件到 <Fact name="contactEmail" />。我们会在核实身份后，在法律规定的期限内（一般不超过 30 天）答复。</li>
+      <li><b>Change your password or delete your account</b> yourself on the <a href="/account">account page</a> after signing in. Deleting removes your account and all sign-ins and ends the rooms you started. Admin accounts must be removed by another admin.</li>
+      <li><b>Other requests</b>: email <Fact name="contactEmail" />. After verifying your identity, we reply within the time the law requires (normally within 30 days).</li>
     </ul>
 
-    <h2>八、安全措施</h2>
-    <p>我们通过 HTTPS 加密传输，密码和登录凭据只保存散列值，并限制登录和房间码的试错次数。没有任何系统能保证绝对安全；如果发生可能影响你的安全事件，我们会按法律要求通知你和监管机构。</p>
+    <h2>8. Security</h2>
+    <p>We encrypt traffic with HTTPS, store only hashes of passwords and sign-in credentials, and limit failed sign-in and room-code attempts. No system is perfectly secure; if a security incident may affect you, we will notify you and the authorities as the law requires.</p>
 
-    <h2>九、未成年人</h2>
-    <p>本服务不面向 {legal.minimumAge} 岁以下的人。如果你未满 {legal.minimumAge} 岁，请在监护人同意并陪同下使用。如果我们发现在未获监护人同意的情况下注册了未满 {legal.minimumAge} 岁的账号，会删除该账号。</p>
+    <h2>9. Children</h2>
+    <p>The Service is not intended for anyone under {legal.minimumAge}. If you are under {legal.minimumAge}, use it only with a parent or guardian’s consent and supervision. If we learn that an account was created by someone under {legal.minimumAge} without that consent, we will delete it.</p>
 
-    <h2>十、政策变更</h2>
-    <p>本政策更新时，我们会在本页修改生效日期；如有重大变化，会在首页等显著位置提前告知。</p>
+    <h2>10. Changes to this policy</h2>
+    <p>When this policy changes, we update the effective date on this page. For significant changes, we give advance notice in a prominent place such as the home page.</p>
 
-    <h2>十一、联系我们</h2>
-    <p>对本政策有任何疑问，请联系 <Fact name="operator" />：<Fact name="contactEmail" />。</p>
+    <h2>11. Contact us</h2>
+    <p>For any questions about this policy, contact <Fact name="operator" />: <Fact name="contactEmail" />.</p>
   </LegalPage>
 }

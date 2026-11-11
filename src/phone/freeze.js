@@ -34,8 +34,8 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
       return {id: marker.id, x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, z: projected.z}
     }).filter(arrow => arrow.x >= 0 && arrow.x <= 1 && arrow.y >= 0 && arrow.y <= 1 && (arrow.z === undefined || (arrow.z >= -1 && arrow.z <= 1)))
     sendResult({type: MSG.FROZEN_FRAME, to: request.owner, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: getMode() !== 'ar' || getTracking() === 'NORMAL'})
-    shared.$('freeze-banner').textContent = '对方正在标注，请先别动手机'
-    shared.status('已把画面发给对方，请先别动手机')
+    shared.$('freeze-banner').textContent = 'They’re marking the view. Please hold the phone still'
+    shared.status('Frame sent. Please hold the phone still')
   }
 
   function movedSinceFreeze() {
@@ -46,11 +46,11 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
   }
 
   function requestFreeze(msg) {
-    if (!shared.running) return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: '相机还没打开'})
+    if (!shared.running) return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: 'The camera isn’t on yet'})
     // A hidden page stops drawing frames, so waiting would only time out; tell both sides why right away
     if (document.hidden) {
-      shared.status('刚才对方想暂停画面，但这个页面不在前台。请保持这个页面打开')
-      return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: '对方手机切到了别的应用或锁屏了，请对方回到页面'})
+      shared.status('They tried to pause the view, but this page wasn’t in front. Keep this page open')
+      return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: 'Their phone switched apps or locked. Ask them to return to the page'})
     }
     if (shared.pendingFreeze) clearTimeout(shared.pendingFreeze.timeout)
     const request = {id: msg.id, owner: msg.from}
@@ -58,14 +58,14 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
       if (shared.pendingFreeze !== request) return
       shared.pendingFreeze = null
       shared.$('freeze-banner').classList.add('hidden')
-      const reason = '没拿到相机画面，请重新打开相机再试'
+      const reason = 'Couldn’t get a camera frame. Reopen the camera and try again'
       shared.status(reason)
       sendResult({type: MSG.FREEZE_RESULT, to: request.owner, id: request.id, ok: false, reason})
     }, shared.FREEZE_WAIT_MS)
     shared.pendingFreeze = request
     shared.$('freeze-banner').classList.remove('hidden')
-    shared.$('freeze-banner').textContent = '对方正在标注，请先别动手机'
-    shared.status('正在截取画面，请先别动手机')
+    shared.$('freeze-banner').textContent = 'They’re marking the view. Please hold the phone still'
+    shared.status('Capturing the view. Please hold the phone still')
   }
 
   function discardFreeze(owner) {

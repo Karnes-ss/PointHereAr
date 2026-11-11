@@ -2,72 +2,72 @@ import {Fact, LegalPage} from '@/components/legal-page'
 import {legal} from '@/components/legal-info'
 
 export default function TermsPage() {
-  return <LegalPage title="用户协议">
-    <p>欢迎使用 PointHereAr（下称“本服务”）。本服务由 <Fact name="operator" />（下称“我们”）运营。本协议是你与我们之间关于使用本服务的约定。注册账号、发起房间，或者通过邀请链接加入房间，即表示你已阅读并同意本协议和<a href="/privacy">《隐私政策》</a>。如果你不同意，请不要使用本服务。</p>
+  return <LegalPage title="Terms of Service">
+    <p>Welcome to PointHereAr (“the Service”), operated by <Fact name="operator" /> (“we”). These terms are the agreement between you and us for using the Service. By creating an account, starting a room or joining a room through an invite link, you confirm that you have read and accept these terms and the <a href="/privacy">Privacy Policy</a>. If you do not accept them, please do not use the Service.</p>
 
-    <h2>一、服务内容</h2>
-    <p>本服务让一方用手机浏览器拍摄现场，另一方或几方实时查看画面、语音交流，并在暂停的画面上放箭头、画线，箭头会尽量留在实物上。双方都只需要浏览器。</p>
-    <p>请了解本服务的局限：</p>
+    <h2>1. The Service</h2>
+    <p>The Service lets one person film a scene with a phone browser while one or more others watch live, talk, and place arrows or draw lines on a paused view; the arrows try to stay on the real objects. Everyone only needs a browser.</p>
+    <p>Please be aware of its limits:</p>
     <ul>
-      <li>空间定位依赖手机和环境条件，标注<b>可能偏移</b>，在白墙、反光或缺少细节的表面上尤其明显。</li>
-      <li>画面和语音的质量取决于双方的网络，可能卡顿、延迟或中断。</li>
-      <li>房间保存在服务器内存中，服务重启或维护时，进行中的房间会结束。</li>
+      <li>Spatial tracking depends on the phone and surroundings, so marks <b>may drift</b>, especially on blank walls, reflective or featureless surfaces.</li>
+      <li>Video and voice quality depend on everyone’s network and may stutter, lag or drop.</li>
+      <li>Rooms are kept in server memory; open rooms end when the service restarts or is maintained.</li>
     </ul>
-    <p><b>本服务只是沟通辅助工具，不能代替专业人员到场。</b>涉及电气、燃气、高处作业、医疗、车辆或其他可能危及人身和财产安全的操作，请不要只凭本服务中的指示行事，应遵守相关安全规范，必要时请专业人员处理。</p>
+    <p><b>The Service is a communication aid and does not replace a qualified professional on site.</b> For work involving electricity, gas, heights, medical care, vehicles or anything else that may endanger people or property, do not rely on instructions given through the Service alone; follow the relevant safety rules and call a professional when needed.</p>
 
-    <h2>二、账号</h2>
+    <h2>2. Accounts</h2>
     <ul>
-      <li>发起房间需要注册账号；受邀加入房间不需要账号。</li>
-      <li>你应妥善保管密码，并对你账号下的行为负责。发现账号被他人使用时，请尽快修改密码并联系我们。</li>
-      <li>忘记密码时，可联系管理员重置；你也可以随时在<a href="/account">账号页</a>修改密码或注销账号。</li>
-      <li>用户名不得冒充他人，也不得含有违法、侮辱或误导性内容。</li>
-      <li>你应年满 {legal.minimumAge} 周岁；未满的，应在监护人同意并陪同下使用。</li>
-    </ul>
-
-    <h2>三、共享画面与参与者</h2>
-    <ul>
-      <li>每个观看者加入，都需要拍摄的一方同意后才能看到画面、听到语音。拍摄方可以随时移出观看者或结束房间。</li>
-      <li>同一时间只有一位观看者可以标注；撤销只能撤自己的标注，清除全部标注只有拍摄方和房间发起者可以操作。</li>
-      <li>只把邀请链接发给你信任的人。持有链接的人可以申请加入你的房间。</li>
+      <li>Starting a room requires an account; joining through an invite does not.</li>
+      <li>Keep your password safe; you are responsible for activity under your account. If someone else uses your account, change your password and contact us as soon as possible.</li>
+      <li>If you forget your password, ask an admin to reset it. You can change your password or delete your account at any time on the <a href="/account">account page</a>.</li>
+      <li>Usernames must not impersonate others or contain unlawful, insulting or misleading content.</li>
+      <li>You must be at least {legal.minimumAge} years old, or use the Service with a parent or guardian’s consent and supervision.</li>
     </ul>
 
-    <h2>四、使用规范</h2>
-    <p>使用本服务时，你应遵守适用法律，并且不得：</p>
+    <h2>3. Sharing and participants</h2>
     <ul>
-      <li>在你无权拍摄的场所拍摄，或在未告知、未取得同意的情况下拍摄、传播他人的影像和声音；</li>
-      <li>拍摄或传播证件、银行卡、密码等敏感信息，除非这是你本人的信息且你清楚风险；</li>
-      <li>传播违法、色情、暴力、骚扰、歧视或侵犯他人权利的内容；</li>
-      <li>未经参与者同意，录制、截屏或公开房间内的画面和语音；</li>
-      <li>批量猜测房间码、绕过人数和次数限制、干扰或攻击服务及其他用户；</li>
-      <li>对本服务或其中的第三方组件进行反向工程，法律明确允许的除外；</li>
-      <li>把本服务用于任何违法目的，或转售、出租本服务。</li>
+      <li>Each viewer sees the video and hears the voice only after the person filming allows them in. The person filming can remove a viewer or end the room at any time.</li>
+      <li>Only one viewer can mark at a time; undo only removes your own marks, and only the person filming and the room’s host can clear all marks.</li>
+      <li>Only send invite links to people you trust. Anyone with the link can ask to join your room.</li>
     </ul>
 
-    <h2>五、你的内容</h2>
-    <p>你通过本服务共享的画面、语音和标注，权利仍归你或原权利人所有。你授予我们为传输这些内容所必需的、有限的处理许可，仅用于让房间内的参与者看到和听到。我们不录制、不保存，也不会把这些内容用于其他用途。你应确保自己有权共享这些内容。</p>
-
-    <h2>六、知识产权与第三方组件</h2>
-    <p>本服务的软件、界面和标识的相关权利归我们或相应权利人所有。本服务使用了第三方组件，其中 8th Wall 空间定位组件按其提供方的许可单独授权；这些组件的使用同时受其各自条款约束。</p>
-
-    <h2>七、服务的变更、中断与终止</h2>
+    <h2>4. Acceptable use</h2>
+    <p>When using the Service you must follow applicable law and must not:</p>
     <ul>
-      <li>我们可能调整、暂停或停止本服务的全部或部分功能，并会尽量提前在本服务中告知。</li>
-      <li>如果你违反本协议或法律，我们可以视情况提醒、结束相关房间、停用账号；情节严重的，可能依法向有关部门报告。如你认为处理有误，可联系我们说明。</li>
-      <li>你可以随时停止使用并注销账号。</li>
+      <li>film places you are not entitled to film, or film or share other people’s images or voices without telling them and getting their consent;</li>
+      <li>film or share identity documents, bank cards, passwords or other sensitive information, unless it is your own and you understand the risk;</li>
+      <li>share unlawful, sexual, violent, harassing or discriminatory content, or content that infringes others’ rights;</li>
+      <li>record, screenshot or publish video or voice from a room without the participants’ consent;</li>
+      <li>guess room codes in bulk, get around participant or attempt limits, or interfere with or attack the Service or other users;</li>
+      <li>reverse engineer the Service or its third-party components, except where the law expressly allows it;</li>
+      <li>use the Service for any unlawful purpose, or resell or rent it.</li>
     </ul>
 
-    <h2>八、免责与责任限制</h2>
-    <p>本服务按“现状”提供。在法律允许的最大范围内，我们不保证服务不中断、无错误，也不保证标注位置准确。</p>
-    <p>对于因参与者之间的指导内容、你依据指导采取的操作、你或其他参与者违反本协议，或者网络、设备、第三方服务故障造成的损失，我们不承担责任，但因我们的故意或重大过失造成的除外。</p>
-    <p>本条不排除或限制依照你所在地法律不能排除或限制的责任，也不影响你作为消费者依法享有的权利。</p>
+    <h2>5. Your content</h2>
+    <p>Video, voice and marks you share through the Service remain yours or belong to their original owners. You give us the limited permission needed to transmit them, solely so that people in the room can see and hear them. We do not record or store this content or use it for anything else. You must make sure you are entitled to share it.</p>
 
-    <h2>九、协议变更</h2>
-    <p>我们可能更新本协议，并在本页修改生效日期；如有重大变化，会在首页等显著位置提前告知。变更生效后你继续使用本服务，即表示接受更新后的协议。</p>
+    <h2>6. Intellectual property and third-party components</h2>
+    <p>Rights in the Service’s software, interface and marks belong to us or their respective owners. The Service uses third-party components, including the 8th Wall spatial tracking components, which are licensed separately by their provider; your use of them is also subject to their own terms.</p>
 
-    <h2>十、适用法律与争议解决</h2>
-    <p>本协议适用 <Fact name="governingLaw" /> 的法律。因本协议产生的争议，双方应先友好协商；协商不成的，提交 <Fact name="disputeVenue" /> 有管辖权的法院解决。如果你所在地的法律给予你更有利的保护，这些保护不受影响。</p>
+    <h2>7. Changes, interruptions and termination</h2>
+    <ul>
+      <li>We may change, suspend or discontinue all or part of the Service, and will try to give advance notice in the Service.</li>
+      <li>If you break these terms or the law, we may warn you, end the rooms involved or disable your account, and in serious cases report it to the authorities as permitted by law. If you think a decision is wrong, contact us to explain.</li>
+      <li>You can stop using the Service and delete your account at any time.</li>
+    </ul>
 
-    <h2>十一、联系我们</h2>
-    <p><Fact name="operator" />，<Fact name="operatorAddress" />，邮箱：<Fact name="contactEmail" />。</p>
+    <h2>8. Disclaimers and limitation of liability</h2>
+    <p>The Service is provided “as is”. To the extent permitted by law, we do not guarantee that it will be uninterrupted or error-free, or that marks will be placed accurately.</p>
+    <p>We are not liable for losses caused by guidance exchanged between participants, actions you take based on that guidance, breaches of these terms by you or other participants, or failures of networks, devices or third-party services, except where caused by our intent or gross negligence.</p>
+    <p>Nothing in this section excludes or limits liability that cannot be excluded or limited under the law where you live, and it does not affect your statutory rights as a consumer.</p>
+
+    <h2>9. Changes to these terms</h2>
+    <p>We may update these terms and will change the effective date on this page; for significant changes, we give advance notice in a prominent place such as the home page. If you keep using the Service after a change takes effect, you accept the updated terms.</p>
+
+    <h2>10. Governing law and disputes</h2>
+    <p>These terms are governed by the laws of <Fact name="governingLaw" />. Both sides will first try to resolve any dispute arising from these terms through discussion; if that fails, it will be submitted to the competent court in <Fact name="disputeVenue" />. Any more favorable protection given to you by the law where you live is not affected.</p>
+
+    <h2>11. Contact us</h2>
+    <p><Fact name="operator" />, <Fact name="operatorAddress" />, email: <Fact name="contactEmail" />.</p>
   </LegalPage>
 }

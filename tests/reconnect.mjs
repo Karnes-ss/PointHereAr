@@ -51,7 +51,7 @@ try {
   // Ended rooms cannot be recovered even with the original token.
   phone.send({type: 'end-room'}); await alone.take('ended')
   const ended = connect(`role=expert&room=${p.room}&token=${e.token}`)
-  assert.match((await ended.take('error')).message, /不存在|过期/)
+  assert.match((await ended.take('error')).message, /doesn’t exist|expired/)
   assert.ok(until)
 
   const owner = connect('role=expert&create=1', 'ph_session=test')
@@ -69,7 +69,7 @@ try {
   assert.equal(service.rooms.get(owned.room).phone.lastDisconnectAt, originalDeadline, 'Retries cannot extend the recovery window')
   await new Promise(resolve => setTimeout(resolve, 270))
   const expired = connect(`role=phone&room=${owned.room}&token=${guestJoined.token}`)
-  assert.match((await expired.take('error')).message, /不存在|过期/)
+  assert.match((await expired.take('error')).message, /doesn’t exist|expired/)
   console.log('PASS: 双方凭据、免二次同意、首次邀请过期仍可恢复、恢复窗口不延长、超时及结束后禁止恢复')
 } finally {
   await Promise.all(clients.map(client => client.close()))
@@ -85,11 +85,11 @@ try {
   await phoneContext.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({status: 200, contentType: 'text/javascript', body: 'window.XR8 = {}'}))
   const phone = await phoneContext.newPage(), expert = await expertContext.newPage()
   await phone.goto(`${baseUrl}/phone.html?simulate=1`)
-  await phone.getByRole('button', {name: '桌面模拟'}).click()
+  await phone.getByRole('button', {name: 'Desktop simulation'}).click()
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = await phone.locator('#room-code').textContent()
   await expert.goto(`${baseUrl}/expert.html?room=${code}`)
-  await phone.getByRole('button', {name: '允许共享', exact: true}).click()
+  await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
   async function connected() {
     for (const page of [phone, expert]) await page.waitForFunction(() => document.querySelector('#remote-audio')?.srcObject?.getAudioTracks().some(track => track.readyState === 'live'), {timeout: 15000})
     await expert.waitForFunction(() => {
@@ -98,14 +98,14 @@ try {
     }, {timeout: 15000})
   }
   async function markerCount() {
-    await expert.getByRole('button', {name: '暂停画面'}).click()
-    await expert.getByText('画面已暂停 · 点一下要指的位置').waitFor()
+    await expert.getByRole('button', {name: 'Pause'}).click()
+    await expert.getByText('Paused · Tap the spot to point at').waitFor()
     return JSON.parse(await expert.locator('#annotation-overlay').getAttribute('data-arrows')).length
   }
   await connected()
   assert.equal(await markerCount(), 0)
   await expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
-  await expert.getByText(/画面上共有 1 个标注/).waitFor()
+  await expert.getByText(/1 marks on the view/).waitFor()
   for (const offlineContexts of [[expertContext], [phoneContext], [expertContext, phoneContext]]) {
     assert.equal(await markerCount(), 1)
     for (const offlineContext of offlineContexts) {
@@ -113,13 +113,13 @@ try {
       await offlineContext.pages()[0].evaluate(() => window.dispatchEvent(new Event('offline')))
     }
     // The viewer's own outage says so; the phone's outage is described as the other side being away
-    await expert.locator('#connection-notice').getByText(offlineContexts.includes(expertContext) ? /网络断了，正在重新连接/ : /对方暂时断开了，正在等对方回来/).waitFor()
+    await expert.locator('#connection-notice').getByText(offlineContexts.includes(expertContext) ? /Connection lost\. Reconnecting/ : /They disconnected\. Waiting for them to come back/).waitFor()
     await phone.waitForTimeout(2200)
     for (const offlineContext of offlineContexts) {
       await offlineContext.setOffline(false)
       await offlineContext.pages()[0].evaluate(() => window.dispatchEvent(new Event('online')))
     }
-    await expert.locator('#connection-notice').getByText('已重新连上', {exact: true}).waitFor()
+    await expert.locator('#connection-notice').getByText('Reconnected', {exact: true}).waitFor()
     await connected()
     assert.equal(await phone.locator('#join-request').isHidden(), true)
     assert.equal(await expert.locator('#freeze-stage').isHidden(), true, 'Recovery returns to live video')
@@ -143,13 +143,13 @@ try {
     await viewer.goto(`${baseUrl}/expert.html?create=1`)
     await viewer.locator('#invite-info:not(.hidden)').waitFor()
     const refusedCode = await viewer.locator('#invite-code').textContent()
-    await viewer.getByRole('button', {name: '开启语音'}).click()
+    await viewer.getByRole('button', {name: 'Turn on voice'}).click()
     await viewer.waitForFunction(() => window.__streams.length > 0)
     const camera = await expertContext.newPage()
     await camera.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({status: 200, contentType: 'text/javascript', body: 'window.XR8 = {}'}))
     await camera.goto(`${baseUrl}/phone.html?room=${refusedCode}&simulate=1`)
-    await camera.getByRole('button', {name: '拒绝', exact: true}).click()
-    await viewer.getByText('对方没有同意共享画面', {exact: true}).waitFor()
+    await camera.getByRole('button', {name: 'Decline', exact: true}).click()
+    await viewer.getByText('They declined to share their camera', {exact: true}).waitFor()
     if (gate) await viewer.evaluate(() => window.__releaseMic())
     await viewer.waitForFunction(() => window.__streams.every(stream => stream.getTracks().every(track => track.readyState === 'ended')))
     await viewer.close(); await camera.close()
@@ -160,9 +160,9 @@ try {
   await expert.clock.install()
   await expertContext.setOffline(true)
   await expert.evaluate(() => window.dispatchEvent(new Event('offline')))
-  await expert.locator('#connection-notice').getByText(/正在重新连接/).waitFor()
+  await expert.locator('#connection-notice').getByText(/Reconnecting/).waitFor()
   await expert.clock.fastForward(301_000)
-  await expert.getByText('没能连回来，请重新创建房间', {exact: true}).first().waitFor()
+  await expert.getByText('Couldn’t reconnect. Please create a new room', {exact: true}).first().waitFor()
   await expertContext.setOffline(false)
   await expert.evaluate(() => window.dispatchEvent(new Event('online')))
   await expert.clock.fastForward(20_000)

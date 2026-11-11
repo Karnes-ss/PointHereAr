@@ -16,7 +16,7 @@ export function createPhoneMedia(shared) {
     clearTimeout(c.waitTimer); c.failed = false; updateRetry()
     c.waitTimer = setTimeout(() => {
       c.failed = true; updateRetry()
-      shared.status('有人的画面和声音没接上，请点“重新连接”再试')
+      shared.status('Someone’s video and sound didn’t connect. Tap “Reconnect” to try again')
     }, 15_000)
   }
   shared.retryMedia = {clear() {
@@ -27,7 +27,7 @@ export function createPhoneMedia(shared) {
     for (const c of connections.values()) if (c.failed) {
       waitForMedia(c); shared.send({type: MSG.MEDIA_RETRY, to: c.id})
     }
-    shared.status('正在重新连接画面和声音…')
+    shared.status('Reconnecting video and sound…')
   }
   function connectionFor(id) {
     let c = connections.get(id)
@@ -91,9 +91,9 @@ export function createPhoneMedia(shared) {
   }
   function stopMedia() {
     resetConnection()
-    shared.$('audio-status').textContent = '麦克风已关闭'
+    shared.$('audio-status').textContent = 'Microphone off'
     shared.mediaEpoch++; shared.micPromise = null
-    shared.pill('相机已关闭')
+    shared.pill('Camera off')
     shared.running = false; shared.mode = null
     shared.micStream?.getTracks().forEach(track => track.stop()); shared.micStream = null
     shared.stream?.getTracks().forEach(track => track.stop()); shared.stream = null
@@ -110,7 +110,7 @@ export function createPhoneMedia(shared) {
     if (shared.micStream) return
     if (shared.micPromise) return shared.micPromise
     const epoch = shared.mediaEpoch
-    shared.$('audio-status').textContent = '正在打开麦克风…'
+    shared.$('audio-status').textContent = 'Turning on microphone…'
     shared.micPromise = (async () => {
       try {
         const acquired = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}})
@@ -118,12 +118,12 @@ export function createPhoneMedia(shared) {
         shared.micStream = acquired
         shared.$('mute-phone').disabled = false
         shared.$('retry-mic-phone').classList.add('hidden')
-        shared.$('audio-status').textContent = '麦克风已开启'
+        shared.$('audio-status').textContent = 'Microphone on'
         for (const c of connections.values()) if (c.peer) { c.peer.addStream(acquired); offer(c) }
       } catch {
         if (epoch !== shared.mediaEpoch) return
         shared.$('retry-mic-phone').classList.remove('hidden')
-        shared.$('audio-status').textContent = '没能打开麦克风。请在浏览器里允许使用麦克风，再点“开启麦克风”'
+        shared.$('audio-status').textContent = 'Couldn’t turn on the microphone. Allow microphone access in the browser, then tap “Turn on microphone”'
       } finally { if (epoch === shared.mediaEpoch) shared.micPromise = null }
     })()
     return shared.micPromise
@@ -141,13 +141,13 @@ export function createPhoneMedia(shared) {
       if (track.kind !== 'audio' || c.peer !== peer) return
       c.remoteAudio.srcObject = stream || new MediaStream([track])
       c.remoteAudio.play().catch(() => {
-        if (connections.get(c.id) === c && c.peer === peer) shared.$('audio-status').textContent = '声音还没播放，请点一下屏幕再试'
+        if (connections.get(c.id) === c && c.peer === peer) shared.$('audio-status').textContent = 'Sound isn’t playing yet. Tap the screen to start it'
       })
     }, state => {
       if (connections.get(c.id) !== c || c.peer !== peer) return
       if (state === 'connected') {
         healed(c)
-        shared.status('对方已看到你的画面，可以开始标注了')
+        shared.status('They can see your camera now and can start marking')
       } else if (state === 'failed') { clearTimeout(c.waitTimer); c.failed = true; updateRetry(); recover(c, peer) }
       // A brief drop often heals by itself; look for a new path only if it lasts
       else if (state === 'disconnected') { waitForMedia(c); recover(c, peer, 3000) }

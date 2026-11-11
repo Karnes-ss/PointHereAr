@@ -4,6 +4,8 @@
 
 **技术栈**：Next.js + React + TypeScript 页面；一个 Node.js 服务（`server.js`）同时提供页面、账号接口（SQLite）和 WebSocket 房间；音视频走浏览器之间的 WebRTC；手机端空间定位用 8th Wall + Three.js。
 
+**界面语言**：英文（文档为中文）。
+
 **页面**：首页 `/`，登录注册 `/login`、`/register`，账号管理 `/account`，手机拍现场 `/phone`，查看与标注 `/expert`（手机或电脑），管理员后台 `/admin`。
 
 ## 功能状态

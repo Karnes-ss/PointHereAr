@@ -33,14 +33,14 @@ try {
   await clockPage.clock.install()
   await clockPage.goto(`${baseUrl}/expert.html?create=1`)
   await clockPage.locator('#invite-info:not(.hidden)').waitFor({timeout: 10000})
-  assert.match(await clockPage.locator('#invite-expiry').textContent(), /^还有 1[45]:\d\d 失效。$/)
+  assert.match(await clockPage.locator('#invite-expiry').textContent(), /^Expires in 1[45]:\d\d\.$/)
   await clockPage.clock.fastForward('13:30')
   assert.equal(await clockPage.locator('#invite-expiry').evaluate(element => element.classList.contains('soon')), true)
-  assert.match(await clockPage.locator('#invite-expiry').textContent(), /^还有 [01]:\d\d 失效。$/)
+  assert.match(await clockPage.locator('#invite-expiry').textContent(), /^Expires in [01]:\d\d\.$/)
   await clockPage.clock.fastForward('02:00')
   // Read together because the page's own polling timers use the fake clock too.
   const expired = await clockPage.evaluate(() => ({title: document.querySelector('#lobby-title').textContent, hidden: document.querySelector('#invite-info').classList.contains('hidden'), button: document.querySelector('#create-room').textContent}))
-  assert.deepEqual(expired, {title: '邀请已过期', hidden: true, button: '重新创建房间'})
+  assert.deepEqual(expired, {title: 'Invite expired', hidden: true, button: 'Create a new room'})
   await clockContext.close()
 
   // Consent page: a camera-off frame until the camera starts; a hidden phone page answers a pause at once
@@ -59,17 +59,17 @@ try {
   const phone = await phoneContext.newPage()
   await phone.goto(`${baseUrl}/phone.html?room=${code}&simulate=1`)
   await phone.locator('#join-request:not(.hidden)').waitFor({timeout: 10000})
-  await phone.locator('#camera-off:not(.hidden)').getByText('相机未开启').waitFor()
-  await phone.getByText('同意之前，对方看不到你的任何画面').waitFor()
-  await phone.getByRole('button', {name: '桌面模拟'}).click()
+  await phone.locator('#camera-off:not(.hidden)').getByText('Camera off').waitFor()
+  await phone.getByText('They see nothing until you allow it').waitFor()
+  await phone.getByRole('button', {name: 'Desktop simulation'}).click()
   await phone.locator('#camera-off.hidden').waitFor({state: 'attached'})
-  await phone.getByRole('button', {name: '允许共享'}).click()
-  await expert.getByText('已看到对方的画面。需要指位置时，点“暂停画面”').waitFor({timeout: 20000})
+  await phone.getByRole('button', {name: 'Allow sharing'}).click()
+  await expert.getByText('You can see their view. To point at something, click “Pause”').waitFor({timeout: 20000})
 
   await phone.evaluate(() => Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}))
-  await expert.getByRole('button', {name: '暂停画面'}).click()
-  await expert.getByText('对方手机切到了别的应用或锁屏了，请对方回到页面').waitFor({timeout: 3000})
-  await phone.getByText('刚才对方想暂停画面，但这个页面不在前台。请保持这个页面打开').waitFor()
+  await expert.getByRole('button', {name: 'Pause'}).click()
+  await expert.getByText('Their phone switched apps or locked. Ask them to return to the page').waitFor({timeout: 3000})
+  await phone.getByText('They tried to pause the view, but this page wasn’t in front. Keep this page open').waitFor()
 } finally {
   await browser.close()
 }

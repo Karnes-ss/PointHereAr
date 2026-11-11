@@ -30,25 +30,25 @@ async function handleRoomMessage(connection, msg) {
         shared.roomCode = msg.room
         shared.$('invite-code').textContent = msg.room
         shared.$('session-code').textContent = msg.room
-        shared.lobby('邀请对方加入', '让对方用手机扫码，或把链接发过去。对方核对房间码相同后，点“允许共享”。')
+        shared.lobby('Invite someone', 'Have them scan the QR code with their phone, or send the link. Once the room code matches, they tap “Allow sharing”.')
         shared.showInvite(msg.room)
         if (typeof msg.expiresIn === 'number') shared.startExpiry(msg.expiresIn)
         shared.$('room-input').value = ''
         shared.$('create-room').classList.add('created')
         document.querySelector('.join-existing').open = false
         shared.$('invite-info').classList.remove('hidden')
-        shared.$('create-room').textContent = '重新创建房间'
-        shared.status('房间已创建，等待对方加入')
+        shared.$('create-room').textContent = 'Create a new room'
+        shared.status('Room created. Waiting for them to join')
       } else {
-        shared.lobby(`加入房间 ${msg.room || shared.roomCode}`, '已进入房间，等待对方在手机上点“允许共享”。')
-        shared.status('已进入房间，等待对方允许共享')
+        shared.lobby(`Join room ${msg.room || shared.roomCode}`, 'In the room. Waiting for them to tap “Allow sharing” on their phone.')
+        shared.status('In the room. Waiting for them to allow sharing')
       }
     } else if (msg.type === MSG.INVITATION) {
-      shared.lobby(`${msg.name || '对方'}邀请你帮忙看看`, '已进入房间，等待对方允许共享画面。')
+      shared.lobby(`${msg.name || 'Someone'} invited you to take a look`, 'In the room. Waiting for them to share their camera.')
     } else if (msg.type === MSG.PEER_ARRIVED) {
-      shared.$('peer-status').textContent = '对方已打开链接'
+      shared.$('peer-status').textContent = 'They opened the link'
       shared.$('invite-steps').dataset.step = '3'
-      shared.status('对方已打开链接，等对方在手机上点“允许共享”')
+      shared.status('They opened the link. Waiting for them to tap “Allow sharing”')
     } else if (msg.type === MSG.APPROVED) {
       shared.stopExpiry()
       shared.activated = true
@@ -58,7 +58,7 @@ async function handleRoomMessage(connection, msg) {
       shared.approved = true; shared.peerOnline = true; shared.iceServers = msg.iceServers
       shared.showLive()
       shared.peerStatus(true)
-      shared.status('对方已同意，正在接通画面和声音…')
+      shared.status('Allowed. Connecting video and sound…')
       await shared.acquireMicrophone()
       if (!shared.approved || approval !== shared.approvalEpoch) return
       shared.newPeer()
@@ -70,13 +70,13 @@ async function handleRoomMessage(connection, msg) {
     } else if (msg.type === MSG.ANNOTATION_BUSY) {
       shared.updateAnnotationLock(msg)
       shared.showLive()
-      shared.status(`${msg.name}正在标注，请稍等`)
+      shared.status(`${msg.name} is marking. Please wait`)
     } else if (msg.type === MSG.VIEWER_SIGNAL) {
       await shared.receiveVoiceSignal(msg)
     } else if (msg.type === MSG.MEDIA_RETRY) {
       await shared.restartMedia()
     } else if (msg.type === MSG.REJECTED) {
-      shared.terminalMessage = '对方没有同意共享画面'
+      shared.terminalMessage = 'They declined to share their camera'
       shared.stopMedia()
       shared.status(shared.terminalMessage)
       shared.approved = false; shared.peerStatus(false)
@@ -86,12 +86,12 @@ async function handleRoomMessage(connection, msg) {
       shared.annotationLock = null; shared.updateLockControls()
       shared.approvalEpoch++
       shared.peerOnline = false; shared.approved = false; shared.rtcConnected = false; shared.peerStatus(false); shared.peer?.close(); shared.peer = null
-      shared.$('live-video').srcObject = null; shared.$('video-status').textContent = '还没有画面'
+      shared.$('live-video').srcObject = null; shared.$('video-status').textContent = 'No video yet'
       shared.$('remote-audio').srcObject = null
       shared.$('relay-frame').classList.add('hidden')
       shared.showLive()
-      shared.notice.wait(msg.reconnectUntil, '对方暂时断开了，正在等对方回来…', '对方没有回来，房间已结束')
-      shared.status('对方暂时断开了，正在等待重新连接')
+      shared.notice.wait(msg.reconnectUntil, 'They disconnected. Waiting for them to come back…', 'They didn’t come back. The room has ended')
+      shared.status('They disconnected. Waiting for them to reconnect')
     } else if (msg.type === MSG.SIGNAL) {
       if (!shared.approved || msg.mediaId !== shared.mediaId) return
       if (!shared.peer) return
@@ -100,7 +100,7 @@ async function handleRoomMessage(connection, msg) {
       shared.approved = false; shared.peerOnline = false; shared.peerStatus(false)
       shared.stopMedia()
       shared.notice.clear()
-      shared.terminalMessage = msg.code === END.OWNER_ENDED && shared.isCreator ? '你已结束房间' : shared.friendlyServerText(msg.code, msg.reason)
+      shared.terminalMessage = msg.code === END.OWNER_ENDED && shared.isCreator ? 'You ended the room' : shared.friendlyServerText(msg.code, msg.reason)
       shared.status(shared.terminalMessage)
       shared.loadMyRooms()
     } else if (msg.type === MSG.FROZEN_FRAME) {
@@ -114,34 +114,34 @@ async function handleRoomMessage(connection, msg) {
     } else if (msg.type === MSG.ANNOTATION_RESULT) {
       shared.receiveAnnotationResult(msg)
     } else if (msg.type === MSG.STATUS) shared.status(msg.message)
-    else if (msg.type === MSG.CLEAR) { shared.showLive(); shared.status('对方已清除所有标注') }
+    else if (msg.type === MSG.CLEAR) { shared.showLive(); shared.status('They cleared all marks') }
     else if (msg.type === MSG.ERROR) {
       if (msg.code === ERR.LOGIN_REQUIRED) return location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
       shared.stopMedia()
       shared.terminalMessage = shared.friendlyServerText(msg.code, msg.message)
       if (msg.code === ERR.ROOM_NOT_FOUND) {
-        shared.$('peer-status').textContent = '房间已失效'
+        shared.$('peer-status').textContent = 'Room no longer available'
         shared.$('invite-info').classList.add('hidden')
-        shared.lobby('房间已失效', '邀请超过 15 分钟没人加入，或房间已经关闭。请创建新房间。')
-        shared.$('create-room').textContent = '创建新房间'
+        shared.lobby('Room no longer available', 'No one joined within 15 minutes, or the room was closed. Please create a new room.')
+        shared.$('create-room').textContent = 'Create a new room'
         history.replaceState(null, '', '/expert.html')
-        shared.terminalMessage = '这个房间已经失效了。请创建新房间，再把新链接发给对方'
+        shared.terminalMessage = 'This room is no longer available. Create a new room and send the new link'
       }
       if (msg.code === ERR.ROOM_LIMIT) {
         // The server's count follows MAX_ROOMS_PER_USER; keep it and point at the list below
-        shared.terminalMessage = `${msg.message.split('，')[0]}。可以在下面“我开的房间”里结束不用的，再创建新房间`
+        shared.terminalMessage = `${msg.message.split('. ')[0]}. End one you no longer need under “My rooms” below, then create a new room`
         shared.loadMyRooms()
       }
       shared.status(shared.terminalMessage)
     }
-  } catch (error) { console.error(error); shared.status('出了点问题，请刷新页面再试') }
+  } catch (error) { console.error(error); shared.status('Something went wrong. Please refresh the page') }
 }
 
 function handleRoomState(connection, state, details) {
   if (shared.room !== connection) return
   shared.notice.state(state, details)
   if (state === 'expired') {
-    shared.terminalMessage = '没能连回来，请重新创建房间'
+    shared.terminalMessage = 'Couldn’t reconnect. Please create a new room'
     shared.stopMedia()
     shared.status(shared.terminalMessage)
   }
@@ -155,10 +155,10 @@ function handleRoomState(connection, state, details) {
     shared.peer?.close(); shared.peer = null
     shared.$('mute-expert').disabled = !shared.micStream
     shared.$('enable-mic-expert').classList.remove('hidden')
-    shared.$('audio-status').textContent = '网络断了，接通后会恢复通话'
+    shared.$('audio-status').textContent = 'Connection lost. The call resumes once you’re back'
     shared.$('remote-audio').srcObject = null
     shared.showLive()
-    if (!shared.terminalMessage) shared.status('网络断了，正在重新连接…')
+    if (!shared.terminalMessage) shared.status('Connection lost. Reconnecting…')
   }
 }
 
@@ -185,14 +185,14 @@ shared.terminalMessage = null
 shared.notice = connectionNotice(shared.$('connection-notice'))
 
 shared.serverText = {
-  [ERR.TOO_MANY_ATTEMPTS]: '房间码试错太多次了，请等 10 分钟再加入',
-  [ERR.LOGIN_REQUIRED]: '请先登录，再创建房间',
-  [END.PHONE_ENDED]: '对方已结束共享',
-  [END.ROOM_EXPIRED]: '房间已过期，请创建新房间',
-  [ERR.OWNER_ONLY]: '这个房间是在别的设备上创建的，请重新创建房间',
-  [ERR.ROOM_FULL]: '这个房间人数已满',
-  [END.REMOVED]: '你已被对方移出房间',
-  [END.OWNER_ENDED]: '发起者已结束房间',
+  [ERR.TOO_MANY_ATTEMPTS]: 'Too many wrong room codes. Please wait 10 minutes',
+  [ERR.LOGIN_REQUIRED]: 'Please sign in to create a room',
+  [END.PHONE_ENDED]: 'They ended sharing',
+  [END.ROOM_EXPIRED]: 'The room expired. Please create a new room',
+  [ERR.OWNER_ONLY]: 'This room was created on another device. Please create a new room',
+  [ERR.ROOM_FULL]: 'This room is full',
+  [END.REMOVED]: 'You were removed from the room',
+  [END.OWNER_ENDED]: 'The host ended the room',
 }
 shared.friendlyServerText = (code, message) => shared.serverText[code] || message
 

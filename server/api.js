@@ -8,18 +8,18 @@ function sendJson(res, status, body, headers = {}) {
 }
 
 async function readJson(req) {
-  if (String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json') throw new AccountError(415, '请求格式不对')
+  if (String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json') throw new AccountError(415, 'Invalid request')
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 4096) throw new AccountError(413, '请求内容太长')
+    if (size > 4096) throw new AccountError(413, 'Request too large')
     chunks.push(chunk)
   }
   let body
   try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') }
-  catch { throw new AccountError(400, '请求格式不对') }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new AccountError(400, '请求格式不对')
+  catch { throw new AccountError(400, 'Invalid request') }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new AccountError(400, 'Invalid request')
   return body
 }
 
@@ -31,12 +31,12 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
     const secure = isSecure(req)
     function allowed() {
       const user = accounts.userFor(token)
-      if (user?.mustChangePassword && !['/api/me', '/api/logout', '/api/password'].includes(pathname)) throw new AccountError(403, '请先设置新密码')
+      if (user?.mustChangePassword && !['/api/me', '/api/logout', '/api/password'].includes(pathname)) throw new AccountError(403, 'Please set a new password first')
       return user
     }
     function admin() {
       const user = allowed()
-      if (!user || user.role !== 'admin') throw new AccountError(403, '没有管理权限')
+      if (!user || user.role !== 'admin') throw new AccountError(403, 'Admin access required')
       return user
     }
     function authenticated(result, status = 200) {
@@ -55,42 +55,42 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
         admin()
         if (pathname === '/api/admin/users' && req.method === 'GET') return sendJson(res, 200, {users: accounts.listUsers()})
         if (pathname === '/api/admin/rooms' && req.method === 'GET') return sendJson(res, 200, {rooms: roomServer.listRooms()})
-        if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持这个请求方式'})
+        if (req.method !== 'POST') return sendJson(res, 405, {error: 'Method not allowed'})
         await readJson(req)
         // Recheck after reading the body: the actor may have been disabled or reset meanwhile.
         admin()
         const userAction = pathname.match(/^\/api\/admin\/users\/([^/]+)\/(disable|enable|reset-password)$/)
         if (userAction) {
           let username
-          try { username = decodeURIComponent(userAction[1]) } catch { throw new AccountError(400, '请求格式不对') }
+          try { username = decodeURIComponent(userAction[1]) } catch { throw new AccountError(400, 'Invalid request') }
           if (userAction[2] === 'reset-password') return sendJson(res, 200, await accounts.resetPassword(username, admin))
           accounts.setDisabled(username, userAction[2] === 'disable')
           return sendJson(res, 200, {ok: true})
         }
         const endRoom = pathname.match(/^\/api\/admin\/rooms\/([A-Z2-9]{6})\/end$/)
         if (endRoom) {
-          if (!roomServer.endRoom(endRoom[1], '管理员已结束这个房间')) throw new AccountError(404, '这个房间已经结束了')
+          if (!roomServer.endRoom(endRoom[1], 'An admin ended this room')) throw new AccountError(404, 'This room has already ended')
           return sendJson(res, 200, {ok: true})
         }
-        return sendJson(res, 404, {error: '找不到这个接口'})
+        return sendJson(res, 404, {error: 'Not found'})
       }
       if (pathname === '/api/rooms/mine') {
-        if (req.method !== 'GET') return sendJson(res, 405, {error: '不支持这个请求方式'})
+        if (req.method !== 'GET') return sendJson(res, 405, {error: 'Method not allowed'})
         const user = allowed()
-        if (!user) throw new AccountError(401, '请先登录')
+        if (!user) throw new AccountError(401, 'Please sign in first')
         return sendJson(res, 200, {rooms: roomServer.roomsCreatedBy(user.id)})
       }
       const endOwn = pathname.match(/^\/api\/rooms\/([A-Z2-9]{6})\/end$/)
       if (endOwn) {
-        if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持这个请求方式'})
+        if (req.method !== 'POST') return sendJson(res, 405, {error: 'Method not allowed'})
         await readJson(req)
         const user = allowed()
-        if (!user) throw new AccountError(401, '请先登录')
-        if (!roomServer.endRoomBy(endOwn[1], user.id)) throw new AccountError(404, '找不到这个房间，可能已经结束了')
+        if (!user) throw new AccountError(401, 'Please sign in first')
+        if (!roomServer.endRoomBy(endOwn[1], user.id)) throw new AccountError(404, 'Room not found. It may have ended')
         return sendJson(res, 200, {ok: true})
       }
-      if (!['/api/register', '/api/login', '/api/logout', '/api/password', '/api/account/password', '/api/account/delete'].includes(pathname)) return sendJson(res, 404, {error: '找不到这个接口'})
-      if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持这个请求方式'})
+      if (!['/api/register', '/api/login', '/api/logout', '/api/password', '/api/account/password', '/api/account/delete'].includes(pathname)) return sendJson(res, 404, {error: 'Not found'})
+      if (req.method !== 'POST') return sendJson(res, 405, {error: 'Method not allowed'})
       const body = await readJson(req)
       allowed()
       if (pathname === '/api/logout') {
@@ -111,7 +111,7 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
     } catch (error) {
       if (error instanceof AccountError) return sendJson(res, error.status, {error: error.message})
       console.error(error)
-      return sendJson(res, 500, {error: '服务器出了点问题，请稍后再试'})
+      return sendJson(res, 500, {error: 'Something went wrong on the server. Please try again later'})
     }
   }
 }

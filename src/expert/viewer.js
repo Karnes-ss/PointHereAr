@@ -42,9 +42,9 @@ export function createExpertViewer(shared) {
     if (!document.fullscreenEnabled) shared.fullscreenButton.classList.add('hidden')
     shared.fullscreenButton.onclick = () => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-      else document.documentElement.requestFullscreen().catch(() => shared.status('浏览器没有允许全屏，可以按 F11'))
+      else document.documentElement.requestFullscreen().catch(() => shared.status('The browser blocked full screen. Press F11 instead'))
     }
-    document.addEventListener('fullscreenchange', () => { shared.fullscreenButton.textContent = document.fullscreenElement ? '退出全屏' : '全屏' })
+    document.addEventListener('fullscreenchange', () => { shared.fullscreenButton.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen' })
   }
 
   return {visibleSource, bindExpertViewer}

@@ -60,7 +60,7 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
       shared.$('copy-link').classList.toggle('hidden', shared.roomCreator === 'expert')
       shared.$('copy-link').disabled = shared.roomCreator === 'expert'
       if (shared.roomCreator === 'expert' && !shared.simulationEnabled) shared.$('startup').classList.add('hidden')
-      shared.status(shared.roomCreator === 'expert' ? '已加入房间，请确认是否共享画面' : '房间已创建，把链接发给要帮你看画面的人')
+      shared.status(shared.roomCreator === 'expert' ? 'Joined the room. Choose whether to share your camera' : 'Room created. Send the link to whoever will help')
     } else if (msg.type === MSG.JOIN_REQUEST) {
       shared.showJoinRequest(msg)
     } else if (msg.type === MSG.APPROVED) {
@@ -71,14 +71,14 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
       // A reloaded page is let back in without asking, but the camera only starts on a tap
       if (msg.resumed && !shared.running) {
         shared.$('startup').classList.remove('hidden')
-        shared.status('对方还在房间里，点“打开相机”继续共享画面')
-      } else shared.status('已同意，正在接通画面和声音…')
+        shared.status('They’re still in the room. Tap “Open camera” to keep sharing')
+      } else shared.status('Allowed. Connecting video and sound…')
     } else if (msg.type === MSG.MEDIA_READY) {
       shared.readyViewer(msg)
     } else if (msg.type === MSG.PEER_LEFT) {
       shared.resetConnection(msg.from)
       shared.finishJoinRequest(msg.from)
-      shared.status(msg.left ? '有观看者离开了，房间仍可使用' : '有观看者暂时离开了，房间仍可使用')
+      shared.status(msg.left ? 'A viewer left. The room is still open' : 'A viewer stepped away. The room is still open')
     } else if (msg.type === MSG.SIGNAL) {
       await shared.receiveSignal(msg)
     } else if (msg.type === MSG.PARTICIPANTS) {
@@ -96,7 +96,7 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
     } else if (msg.type === MSG.CLEAR) {
       shared.clearMarkers()
       shared.send({type: MSG.CLEAR})
-      shared.status('标注已清除')
+      shared.status('Marks cleared')
     } else if (msg.type === MSG.ENDED) {
       shared.terminalMessage = shared.friendlyServerText(msg.code, msg.reason)
       shared.notice.clear()
@@ -105,23 +105,23 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
     } else if (msg.type === MSG.ERROR) {
       shared.stopMedia()
       shared.terminalMessage = msg.code === ERR.ROOM_NOT_FOUND
-        ? '这个链接已经失效了，请让对方重新发一个'
+        ? 'This link no longer works. Ask them for a new one'
         : shared.friendlyServerText(msg.code, msg.message)
       if (msg.code === ERR.ROOM_NOT_FOUND) {
-        shared.$('room-code').textContent = '已失效'
+        shared.$('room-code').textContent = 'Expired'
         shared.$('start-ar').disabled = true
-        shared.$('start-ar').textContent = '邀请已失效'
+        shared.$('start-ar').textContent = 'Invite expired'
         shared.$('start-sim').disabled = true
         shared.$('approve-join').disabled = true
       }
       shared.status(shared.terminalMessage)
     }
-  } catch (error) { console.error(error); shared.status('出了点问题，请刷新页面再试') }
+  } catch (error) { console.error(error); shared.status('Something went wrong. Please refresh the page') }
 }, (state, details) => {
   shared.notice.state(state, details)
-  if (state === 'reconnecting') { shared.resetConnection(); shared.status('网络断了，正在重新连接…') }
+  if (state === 'reconnecting') { shared.resetConnection(); shared.status('Connection lost. Reconnecting…') }
   if (state === 'expired') {
-    shared.terminalMessage = '没能连回来，请重新创建房间'
+    shared.terminalMessage = 'Couldn’t reconnect. Please create a new room'
     shared.stopMedia(); shared.status(shared.terminalMessage)
   }
 }, shared.resumeToken) }
@@ -129,11 +129,11 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
 // A computer that cannot open the AR camera would only hold a useless room against the account's
 // limit, so a new room waits for the camera check and computers are sent to the computer flow.
 function suggestComputerRoom() {
-  shared.$('room-code').textContent = '未创建'
-  shared.$('start-ar').textContent = '在电脑上创建房间'
+  shared.$('room-code').textContent = 'Not created'
+  shared.$('start-ar').textContent = 'Create a room on a computer'
   shared.$('start-ar').disabled = false
   shared.$('start-ar').onclick = () => { location.href = '/expert.html?create=1' }
-  shared.status('这台设备打不开 AR 相机，所以没有创建房间。在电脑上请点“在电脑上创建房间”，再用手机扫码加入')
+  shared.status('This device can’t open the AR camera, so no room was created. On a computer, choose “Create a room on a computer” and join by scanning with a phone')
 }
 shared.bindPhoneCamera()
 shared.bindPhoneUi()
@@ -142,5 +142,5 @@ if (shared.resumeCode || shared.simulationEnabled) openRoom()
 else cameraChecked.then(() => {
   if (shared.arReady) openRoom()
   else if (!shared.arCompatible) suggestComputerRoom()
-  else shared.$('room-code').textContent = '未创建'
+  else shared.$('room-code').textContent = 'Not created'
 })

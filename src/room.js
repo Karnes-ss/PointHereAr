@@ -92,18 +92,18 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
 export function connectionNotice(element) {
   let timer, hideTimer, waiting = false
   function clear() { clearInterval(timer); clearTimeout(hideTimer); element.classList.add('hidden'); waiting = false }
-  function failed(text = '没能连回来，请重新创建房间') {
+  function failed(text = 'Couldn’t reconnect. Please create a new room') {
     clear()
     element.textContent = text
     element.classList.remove('hidden')
   }
   // The default wording is for this page's own network; the other side's absence passes its own words
-  function wait(deadline, label = '网络断了，正在重新连接…', expiredText) {
+  function wait(deadline, label = 'Connection lost. Reconnecting…', expiredText) {
     clear(); waiting = true
     const tick = () => {
       const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
       if (!seconds) return failed(expiredText)
-      element.textContent = `${label}（剩余 ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}）`
+      element.textContent = `${label} (${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} left)`
       element.classList.remove('hidden')
     }
     timer = setInterval(tick, 1000); tick()
@@ -111,7 +111,7 @@ export function connectionNotice(element) {
   function recovered() {
     if (!waiting) return
     clear()
-    element.textContent = '已重新连上'
+    element.textContent = 'Reconnected'
     element.classList.remove('hidden')
     hideTimer = setTimeout(clear, 4000)
   }

@@ -12,7 +12,7 @@ export function createExpertLobby(shared) {
   function peerStatus(online) {
     document.body.dataset.stage = online ? 'session' : 'lobby'
     if (!online && document.fullscreenElement) document.exitFullscreen().catch(() => {})
-    shared.$('peer-status').textContent = online ? '对方已加入' : '等待对方加入'
+    shared.$('peer-status').textContent = online ? 'They joined' : 'Waiting for them to join'
     shared.$('peer-status').classList.toggle('good', online)
     shared.$('freeze-btn').disabled = !online
     shared.$('clear-expert').disabled = !online
@@ -29,7 +29,7 @@ export function createExpertLobby(shared) {
       const left = deadline - Date.now()
       if (left <= 0) { shared.stopExpiry(); return shared.inviteExpired() }
       const element = shared.$('invite-expiry')
-      element.textContent = `还有 ${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')} 失效。`
+      element.textContent = `Expires in ${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}.`
       element.classList.toggle('soon', left <= 120_000)
     }
     tick()
@@ -38,16 +38,16 @@ export function createExpertLobby(shared) {
 
   function inviteExpired() {
     shared.$('invite-info').classList.add('hidden')
-    shared.$('peer-status').textContent = '邀请已过期'
-    shared.lobby('邀请已过期', '这个邀请 15 分钟内没人加入，已经失效。请重新创建房间，再把新链接发给对方。')
+    shared.$('peer-status').textContent = 'Invite expired'
+    shared.lobby('Invite expired', 'No one joined within 15 minutes, so this invite expired. Create a new room and send the new link.')
     shared.$('create-room').classList.remove('created')
-    shared.$('create-room').textContent = '重新创建房间'
-    shared.status('邀请已过期，请重新创建房间')
+    shared.$('create-room').textContent = 'Create a new room'
+    shared.status('The invite expired. Please create a new room')
   }
 
   async function showInvite(code) {
     shared.$('invite-steps').dataset.step = '2'
-    shared.$('invite-link').textContent = '正在生成链接…'
+    shared.$('invite-link').textContent = 'Creating link…'
     shared.$('invite-qr').textContent = ''
     try {
       const link = await invitationLink(`/phone.html?room=${code}`)
@@ -59,14 +59,14 @@ export function createExpertLobby(shared) {
     } catch (error) {
       if (shared.roomCode !== code) return
       shared.$('invite-link').textContent = error.message
-      shared.$('invite-qr').textContent = '链接准备好后，这里显示二维码'
+      shared.$('invite-qr').textContent = 'The QR code appears here once the link is ready'
     }
   }
 
   function join(raw, create = false) {
     const code = create ? null : raw.trim().toUpperCase()
     shared.stopExpiry()
-    if (!create && !/^[A-Z2-9]{6}$/.test(code)) return shared.status('房间码是 6 位字母或数字，请检查一下')
+    if (!create && !/^[A-Z2-9]{6}$/.test(code)) return shared.status('A room code is 6 letters or digits. Please check it')
     const ownerToken = !create ? sessionStorage.getItem(`pointhere-expert-${code}`) : null
     shared.isCreator = false; shared.participantId = null
     shared.participants = []; shared.annotationLock = null; shared.activated = false
@@ -79,19 +79,19 @@ export function createExpertLobby(shared) {
     shared.$('invite-info').classList.add('hidden')
     shared.roomCode = code || ''
     shared.$('session-code').textContent = shared.roomCode
-    shared.lobby(create ? '创建房间' : `加入房间 ${code}`, create ? '正在创建房间…' : '正在进入房间…')
-    shared.$('create-room').textContent = '创建房间'
+    shared.lobby(create ? 'Create room' : `Join room ${code}`, create ? 'Creating room…' : 'Entering the room…')
+    shared.$('create-room').textContent = 'Create room'
     shared.$('create-room').classList.remove('created')
     shared.stopMedia()
     shared.$('mute-expert').disabled = true
-    shared.$('mute-expert').textContent = '静音'
+    shared.$('mute-expert').textContent = 'Mute'
     shared.$('enable-mic-expert').classList.remove('hidden')
-    shared.$('audio-status').textContent = '点“开启语音”，就能和对方通话'
+    shared.$('audio-status').textContent = 'Click “Turn on voice” to talk with them'
     if (!create) {
       shared.$('room-input').value = code
       history.replaceState(null, '', `/expert.html?room=${code}${ownerToken ? '&own=1' : ''}`)
     }
-    shared.status(create ? '正在创建房间…' : '正在加入房间…')
+    shared.status(create ? 'Creating room…' : 'Joining the room…')
     const connection = connectRoom('expert', code, msg => shared.handleRoomMessage(connection, msg), (state, details) => shared.handleRoomState(connection, state, details), ownerToken, create)
     shared.room = connection
     return true
@@ -107,8 +107,8 @@ export function createExpertLobby(shared) {
       let link
       try { link = await invitationLink(`/phone.html?room=${code}`) }
       catch (error) { return shared.status(error.message) }
-      try { await navigator.clipboard.writeText(link); shared.status('链接已复制，发给对方，让对方用手机打开') }
-      catch { shared.status(`没能自动复制，请把这个链接发给对方：${link}`) }
+      try { await navigator.clipboard.writeText(link); shared.status('Link copied. Send it so they can open it on their phone') }
+      catch { shared.status(`Couldn’t copy automatically. Send this link: ${link}`) }
     }
     for (const id of ['invite-more-lobby', 'invite-more-session']) shared.$(id).onclick = copyViewerLink
     shared.$('room-input').onkeydown = event => { if (event.key === 'Enter') shared.join(shared.$('room-input').value) }
@@ -119,7 +119,7 @@ export function createExpertLobby(shared) {
       location.href = '/'
     }
     shared.$('end-room').onclick = () => {
-      if (confirm('结束后，房间里的所有人都会退出。确定结束吗？')) shared.send({type: MSG.END_ROOM})
+      if (confirm('Everyone in the room will leave. End the room?')) shared.send({type: MSG.END_ROOM})
     }
     loadMyRooms()
   }
@@ -139,28 +139,28 @@ export function createExpertLobby(shared) {
     const row = document.createElement('li')
     const current = !!shared.room && room.code === shared.roomCode
     const label = document.createElement('span')
-    label.textContent = `${room.code}${current ? '（当前）' : ''}`
+    label.textContent = `${room.code}${current ? ' (current)' : ''}`
     const detail = document.createElement('small')
     const time = new Date(room.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
-    detail.textContent = `${room.createdBy === 'phone' ? '手机发起' : '电脑发起'} · ${room.status} · ${time} 创建`
+    detail.textContent = `${room.createdBy === 'phone' ? 'Started on phone' : 'Started on computer'} · ${room.status} · created ${time}`
     label.append(detail)
     row.append(label)
     if (room.createdBy === 'expert' && !current) {
-      const back = document.createElement('button'); back.className = 'secondary'; back.textContent = '回到房间'
+      const back = document.createElement('button'); back.className = 'secondary'; back.textContent = 'Return to room'
       back.onclick = () => { if (shared.join(room.code)) shared.acquireMicrophone() }
       row.append(back)
     }
-    const end = document.createElement('button'); end.className = 'secondary'; end.textContent = '结束'
-    end.setAttribute('aria-label', `结束房间 ${room.code}`)
+    const end = document.createElement('button'); end.className = 'secondary'; end.textContent = 'End'
+    end.setAttribute('aria-label', `End room ${room.code}`)
     end.onclick = () => endMyRoom(room.code)
     row.append(end)
     return row
   }
   async function endMyRoom(code) {
-    if (!confirm(`结束房间 ${code}？房间里的所有人都会退出。`)) return
+    if (!confirm(`End room ${code}? Everyone in it will leave.`)) return
     const response = await fetch(`/api/rooms/${code}/end`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).catch(() => null)
     const result = response ? await response.json().catch(() => ({})) : {}
-    shared.status(response?.ok ? `房间 ${code} 已结束，可以创建新房间了` : result.error || '网络连不上，请稍后再试')
+    shared.status(response?.ok ? `Room ${code} ended. You can create a new room now` : result.error || 'Can’t reach the network. Please try again later')
     loadMyRooms()
   }
 
@@ -171,8 +171,8 @@ export function createExpertLobby(shared) {
     let link
     try { link = await invitationLink(`/expert.html?room=${shared.roomCode}`) }
     catch (error) { return shared.status(error.message) }
-    try { await navigator.clipboard.writeText(link); shared.status('观看链接已复制，可以邀请其他人一起看') }
-    catch { shared.status(`没能自动复制，请把这个链接发给对方：${link}`) }
+    try { await navigator.clipboard.writeText(link); shared.status('Viewer link copied. Send it to invite others to watch') }
+    catch { shared.status(`Couldn’t copy automatically. Send this link: ${link}`) }
   }
 
   return {updateInviteButtons, lobby, peerStatus, stopExpiry, startExpiry, inviteExpired, showInvite, join, bindExpertLobby, loadMyRooms}

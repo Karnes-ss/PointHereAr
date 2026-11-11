@@ -9,7 +9,7 @@ export default function PhonePage() {
   function joinRoom(event: FormEvent) {
     event.preventDefault()
     const code = roomCode.trim().toUpperCase()
-    if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('房间码是 6 位字母或数字，请检查一下')
+    if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('A room code is 6 letters or digits. Please check it')
     location.href = `/phone.html?room=${code}`
   }
   useEffect(() => {
@@ -27,22 +27,22 @@ export default function PhonePage() {
 
   return <>
     <div id="connection-notice" className="connection-notice glass thick hidden" role="status" aria-live="polite" />
-    <Head><title>打开相机 · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /></Head>
+    <Head><title>Camera · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /></Head>
     <canvas id="camera" />
-    {needsLogin && <div className="startup"><h1>登录后才能创建房间</h1><a className="primary" href="/login?next=/phone.html">去登录</a><form onSubmit={joinRoom}><label htmlFor="phone-join-code">我有房间码</label><div className="join-line"><input id="phone-join-code" className="input" aria-label="房间码" maxLength={6} value={roomCode} onChange={event => setRoomCode(event.target.value)} placeholder="输入 6 位房间码" /><button className="secondary" type="submit">加入房间</button></div>{roomError && <p role="alert">{roomError}</p>}</form></div>}
+    {needsLogin && <div className="startup"><h1>Sign in to create a room</h1><a className="primary" href="/login?next=/phone.html">Sign in</a><form onSubmit={joinRoom}><label htmlFor="phone-join-code">I have a room code</label><div className="join-line"><input id="phone-join-code" className="input" aria-label="Room code" maxLength={6} value={roomCode} onChange={event => setRoomCode(event.target.value)} placeholder="6-character room code" /><button className="secondary" type="submit">Join room</button></div>{roomError && <p role="alert">{roomError}</p>}</form></div>}
     <div className={`phone-shell${needsLogin ? ' hidden' : ''}`}>
-      <header className="topbar"><div className="strip glass"><span className="eyebrow">PointHereAr <span id="mode-badge" /></span><strong id="phone-mode-label">共享现场</strong></div><span className="strip glass"><span id="tracking-pill" className="pill">相机未开启</span></span></header>
-      <details id="phone-viewers" className="member-panel glass"><summary id="phone-viewer-count">0 人在看</summary><div id="phone-viewer-list" /></details>
-      <div id="camera-off" className="camera-off hidden" aria-live="polite"><div className="camera-off-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20" /><path d="M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16" /><path d="M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5" /><path d="M14.12 15.12a3 3 0 1 1-4.24-4.24" /></svg><span>相机未开启</span></div><p>同意之前，对方看不到你的任何画面</p></div>
-      <div id="startup" className="startup"><h1>打开相机，共享现场</h1><p>拍摄需要操作的物品，对方可以看画面、语音沟通并标注位置。</p><button id="start-ar" className="primary" disabled>正在准备相机…</button><button id="start-sim" className="secondary hidden">桌面模拟</button><small id="secure-warning" /></div>
+      <header className="topbar"><div className="strip glass"><span className="eyebrow">PointHereAr <span id="mode-badge" /></span><strong id="phone-mode-label">Share the scene</strong></div><span className="strip glass"><span id="tracking-pill" className="pill">Camera off</span></span></header>
+      <details id="phone-viewers" className="member-panel glass"><summary id="phone-viewer-count">0 watching</summary><div id="phone-viewer-list" /></details>
+      <div id="camera-off" className="camera-off hidden" aria-live="polite"><div className="camera-off-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20" /><path d="M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16" /><path d="M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5" /><path d="M14.12 15.12a3 3 0 1 1-4.24-4.24" /></svg><span>Camera off</span></div><p>They see nothing until you allow it</p></div>
+      <div id="startup" className="startup"><h1>Open the camera and share the scene</h1><p>Film the item you need help with. They can see it, talk with you and mark spots on it.</p><button id="start-ar" className="primary" disabled>Preparing camera…</button><button id="start-sim" className="secondary hidden">Desktop simulation</button><small id="secure-warning" /></div>
       <div className="phone-bottom glass thick">
-        <div className="room-line"><span>房间码<strong id="room-code">生成中</strong></span><button id="copy-link" className="text-button" disabled>复制邀请链接</button></div>
-        <div id="join-request" className="join-request hidden"><span id="join-request-text">对方想看你的画面，允许吗？</span><ul className="perms" aria-label="允许后对方可以"><li>看到你的相机实时画面</li><li>和你语音通话</li><li>在画面上放箭头、画线指出位置</li></ul><div className="button-line"><button id="approve-join" className="primary">允许共享并打开相机</button><button id="reject-join" className="secondary">拒绝</button></div></div>
-        <div id="phone-status">正在创建房间…</div><div id="phone-lock-status" className="hidden" role="status" /><div id="audio-status" className="audio-status">麦克风还没打开</div>
-        <div className="button-line"><button id="retry-media-phone" className="secondary hidden">重新连接</button><button id="retry-mic-phone" className="secondary hidden">开启麦克风</button><button id="mute-phone" className="secondary" disabled>静音</button><button id="clear-phone" className="secondary" disabled>清除标注</button><button id="end-phone" className="end" disabled>结束</button></div>
+        <div className="room-line"><span>Room code<strong id="room-code">Creating</strong></span><button id="copy-link" className="text-button" disabled>Copy invite link</button></div>
+        <div id="join-request" className="join-request hidden"><span id="join-request-text">Someone wants to see your camera. Allow?</span><ul className="perms" aria-label="Once allowed, they can"><li>See your live camera view</li><li>Talk with you</li><li>Place arrows and draw lines to point things out</li></ul><div className="button-line"><button id="approve-join" className="primary">Allow and open camera</button><button id="reject-join" className="secondary">Decline</button></div></div>
+        <div id="phone-status">Creating room…</div><div id="phone-lock-status" className="hidden" role="status" /><div id="audio-status" className="audio-status">Microphone off</div>
+        <div className="button-line"><button id="retry-media-phone" className="secondary hidden">Reconnect</button><button id="retry-mic-phone" className="secondary hidden">Turn on microphone</button><button id="mute-phone" className="secondary" disabled>Mute</button><button id="clear-phone" className="secondary" disabled>Clear marks</button><button id="end-phone" className="end" disabled>End</button></div>
       </div>
       <audio id="remote-audio" autoPlay playsInline />
-      <div id="freeze-banner" className="freeze-banner glass hidden">对方正在标注，请先别动手机</div>
+      <div id="freeze-banner" className="freeze-banner glass hidden">They’re marking the view. Please hold the phone still</div>
     </div>
   </>
 }

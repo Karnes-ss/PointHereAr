@@ -4,7 +4,7 @@ export const legal = {
   operator: '【运营方名称】',
   operatorAddress: '【运营方注册地址】',
   contactEmail: '【联系邮箱】',
-  serverRegion: '【服务器所在国家或地区】',
+  serverRegion: '新加坡',
   governingLaw: '【适用法律的国家或地区】',
   disputeVenue: '【有管辖权的法院所在地】',
   minimumAge: 16,

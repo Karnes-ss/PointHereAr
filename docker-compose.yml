@@ -1,9 +1,18 @@
 # One server: the app behind Caddy (HTTPS on the public IP), and coturn for media relay.
 # Values come from .env beside this file; see .env.example and README “部署”.
+
+# Docker keeps container logs forever by default; cap them (they hold visitors' IP addresses)
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   app:
     build: .
     restart: unless-stopped
+    logging: *logging
     env_file: .env
     environment:
       NODE_ENV: production
@@ -22,6 +31,7 @@ services:
   caddy:
     image: caddy:2.11.7-alpine
     restart: unless-stopped
+    logging: *logging
     depends_on: [app]
     environment:
       PUBLIC_IP: ${PUBLIC_IP}
@@ -37,6 +47,7 @@ services:
   coturn:
     image: coturn/coturn:4.18.0
     restart: unless-stopped
+    logging: *logging
     # Bridge network with a fixed container address: two NAT layers (public IP → host → container),
     # declared to coturn by external-ip so it advertises the public address.
     networks:

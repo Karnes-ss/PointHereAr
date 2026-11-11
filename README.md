@@ -72,8 +72,11 @@ WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN �
 
 一台 Ubuntu 24.04 服务器（当前为新加坡 Vultr，固定公网 IPv4，不使用域名）用 Docker Compose 运行三个容器：应用、Caddy（Let's Encrypt IP 证书，约 6 天一张，自动续期）、coturn（TURN 中继）。云防火墙放行 TCP 22、80、443、3478 和 UDP 3478、49160–49200。Docker 发布的端口会绕过本机 ufw，以云防火墙为准。
 
-1. 安装 Docker：`curl -fsSL https://get.docker.com | sh`。
-2. 拉取代码：`git clone https://github.com/Karnes-ss/PointHereAr.git /opt/pointhere && cd /opt/pointhere`（私有仓库请在 GitHub 添加只读 Deploy key）。
+1. 安装 Docker：`curl -fsSL https://get.docker.com | sh`。内存只有 1GB 时先加 2GB 交换空间，否则构建可能因内存不足失败：`fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab`。
+2. 拉取代码（仓库是私有的，服务器用一把只读的部署密钥）：
+   - 在服务器上生成：`ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" -C pointhere-server`，然后 `cat ~/.ssh/github_deploy.pub`，把这一行发给仓库主人；
+   - 仓库主人在 GitHub 仓库 **Settings → Deploy keys → Add deploy key** 粘贴，**不要勾** Allow write access；
+   - 克隆：`GIT_SSH_COMMAND="ssh -i ~/.ssh/github_deploy" git clone git@github.com:Karnes-ss/PointHereAr.git /opt/pointhere && cd /opt/pointhere && git config core.sshCommand "ssh -i ~/.ssh/github_deploy"`（首次连接 GitHub 时输入 yes）。
 3. 写 `.env`（只需这三项）：
 
    ```bash
@@ -84,11 +87,14 @@ WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN �
 4. 启动：`docker compose up -d --build`；`docker compose logs -f caddy` 看到证书申请成功后，浏览器打开 `https://45.77.32.69` 应显示安全锁。
 5. 创建管理员：`docker compose exec app node scripts/create-admin.mjs <用户名>`。
 6. 每小时检查网站和证书：`crontab -e` 加入 `0 * * * * /opt/pointhere/deploy/check.sh`。证书剩余不足 36 小时（续期失败）或网站打不开时，会推送到 `ALERT_URL`。
-7. 验证 TURN：在任一页面地址后加 `?turn-only=1` 再通话，只走中继仍能接通即正常；也可用 [Trickle ICE](https://webrtc.github.io/samples/src/content/peerconnection/trickle-ice/) 测出 `relay` 候选（用户名和密码需按临时凭据规则生成）。
+7. 验证 TURN：`docker compose exec app node scripts/turn-credential.mjs` 生成一组临时用户名和密码，并打印下面第二项的测试命令。
+   - 在电脑浏览器打开 [Trickle ICE](https://webrtc.github.io/samples/src/content/peerconnection/trickle-ice/)，填 `turn:45.77.32.69:3478` 和这组用户名、密码，点 Gather candidates，出现 `relay` 类型即中继可用；
+   - 在服务器上运行脚本打印的 `turnutils_uclient -y …` 命令，测试“两端都走中继”，结果里丢包接近 0 为正常（见下方网桥风险）；
+   - 实际通话：页面地址后加 `?turn-only=1`（如 `https://45.77.32.69/expert.html?create=1&turn-only=1`，手机打开的邀请链接也加上），只走中继仍能看到画面、听到声音即正常。
 
 更新：`git pull && docker compose up -d --build`。**重启或更新会结束进行中的房间**，请选没人使用的时间。账号数据在 Docker 卷 `app_data`；Vultr 自动备份覆盖整台服务器，单独备份可用 `docker compose cp app:/app/data ./backup`。
 
-coturn 按办法二运行在 Docker 网桥里（公网 IP → 主机 → 容器 172.30.0.10，两层 NAT 由 `external-ip` 声明）。已知风险：两端**都只能走中继**时，中继之间的流量要绕回同一台主机（发夹 NAT），在网桥模式下可能不通。部署后用 `docker compose exec coturn turnutils_uclient -y -u <用户名> -w <密码> 45.77.32.69` 验证；若不通，把 coturn 改为 `network_mode: host`（删掉 networks/ports，`external-ip` 只写公网 IP，`listening-ip`、`relay-ip` 改为公网 IP），这也是 coturn 官方推荐的方式。
+coturn 按办法二运行在 Docker 网桥里（公网 IP → 主机 → 容器 172.30.0.10，两层 NAT 由 `external-ip` 声明）。已知风险：两端**都只能走中继**时，中继之间的流量要绕回同一台主机（发夹 NAT），在网桥模式下可能不通。部署后用第 7 步的 `turnutils_uclient -y` 命令验证；若丢包接近 100%，把 coturn 改为 `network_mode: host`（删掉 networks/ports，`external-ip` 只写公网 IP，`listening-ip`、`relay-ip` 改为公网 IP），这也是 coturn 官方推荐的方式。
 
 ## 验证与文档
 

@@ -94,7 +94,7 @@ WebRTC 跨网络语音与视频需要可用的 TURN 服务；仅靠公共 STUN �
 
 更新：`git pull && docker compose up -d --build`。**重启或更新会结束进行中的房间**，请选没人使用的时间。账号数据在 Docker 卷 `app_data`；Vultr 自动备份覆盖整台服务器，单独备份可用 `docker compose cp app:/app/data ./backup`。
 
-coturn 按办法二运行在 Docker 网桥里（公网 IP → 主机 → 容器 172.30.0.10，两层 NAT 由 `external-ip` 声明）。已知风险：两端**都只能走中继**时，中继之间的流量要绕回同一台主机（发夹 NAT），在网桥模式下可能不通。部署后用第 7 步的 `turnutils_uclient -y` 命令验证；若丢包接近 100%，把 coturn 改为 `network_mode: host`（删掉 networks/ports，`external-ip` 只写公网 IP，`listening-ip`、`relay-ip` 改为公网 IP），这也是 coturn 官方推荐的方式。
+coturn 按办法二运行在 Docker 网桥里（公网 IP → 主机 → 容器 172.30.0.10，两层 NAT 由 `external-ip` 声明）。两端**都只能走中继**时，中继之间的流量要绕回同一台主机（发夹 NAT）；coturn 启动时会把 `external-ip` 的容器地址加入白名单，2026-11-11 在本服务器上用第 7 步的 `turnutils_uclient -y` 实测 20 包全收、丢包 0%。以后若该测试丢包接近 100%，把 coturn 改为 `network_mode: host`（删掉 networks/ports，`external-ip` 只写公网 IP，`listening-ip`、`relay-ip` 改为公网 IP），这也是 coturn 官方推荐的方式。
 
 ## 验证与文档
 

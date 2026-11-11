@@ -34,8 +34,8 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
       return {id: marker.id, x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, z: projected.z}
     }).filter(arrow => arrow.x >= 0 && arrow.x <= 1 && arrow.y >= 0 && arrow.y <= 1 && (arrow.z === undefined || (arrow.z >= -1 && arrow.z <= 1)))
     sendResult({type: MSG.FROZEN_FRAME, to: request.owner, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: getMode() !== 'ar' || getTracking() === 'NORMAL'})
-    shared.$('freeze-banner').textContent = 'They’re marking the view. Please hold the phone still'
-    shared.status('Frame sent. Please hold the phone still')
+    shared.$('freeze-banner').textContent = 'They’re annotating. Hold your phone still'
+    shared.status('Image sent. Hold your phone still')
   }
 
   function movedSinceFreeze() {
@@ -64,8 +64,8 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     }, shared.FREEZE_WAIT_MS)
     shared.pendingFreeze = request
     shared.$('freeze-banner').classList.remove('hidden')
-    shared.$('freeze-banner').textContent = 'They’re marking the view. Please hold the phone still'
-    shared.status('Capturing the view. Please hold the phone still')
+    shared.$('freeze-banner').textContent = 'They’re annotating. Hold your phone still'
+    shared.status('Capturing image. Hold your phone still')
   }
 
   function discardFreeze(owner) {

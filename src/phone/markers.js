@@ -3,7 +3,13 @@ import * as THREE from 'three'
 import {projectStrokeOnPlane} from '../spatial-stroke.js'
 import {dropHeight, reducedMotion} from '../drop.js'
 
+// Marks are sized for the distance they are placed at, so a screw up close and a machine across the
+// room both get a mark of about the same size on screen. The geometry below suits a target 2.2 m
+// away (an arrow about an eighth of the view's height); the size then stays fixed on the object.
+const SIZE_REFERENCE_METERS = 2.2
+
 export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTracking, sendResult}) {
+  const sizeFor = position => Math.min(3, Math.max(0.1, getCamera().position.distanceTo(position) / SIZE_REFERENCE_METERS))
   shared.frozen = undefined
   shared.pendingFreeze = undefined
   shared.ANNOTATION_RECOVERY_MS = 1800
@@ -25,7 +31,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     const queued = shared.pendingAnnotations.splice(0)
     for (const msg of queued) {
       if (recovered) shared.handleAnnotation(msg)
-      else shared.failAnnotation(msg, 'Their phone hasn’t recognized the surroundings yet. Ask them to point at the target and move slowly, then mark again')
+      else shared.failAnnotation(msg, 'Their phone is still detecting the surroundings. Ask them to point at the target and move slowly, then try again')
     }
   }
 
@@ -35,8 +41,8 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       shared.pendingAnnotations.push(msg)
       if (!shared.annotationRecoveryTimer) {
         shared.annotationRecoveryTimer = setTimeout(() => shared.flushPendingAnnotations(false), shared.ANNOTATION_RECOVERY_MS)
-        shared.status('The view shook. The mark is placed once it steadies')
-        sendResult({type: MSG.STATUS, message: 'Their phone shook. The mark is placed once it steadies'})
+        shared.status('The camera shook. The annotation is placed once it steadies')
+        sendResult({type: MSG.STATUS, message: 'Their phone shook. The annotation is placed once it steadies'})
       }
       return
     }
@@ -45,11 +51,11 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
   }
 
   function canAnnotate(msg) {
-    if (!shared.frozen || msg.id !== shared.frozen.id || msg.from !== shared.frozen.owner) return shared.failAnnotation(msg, 'This frame is out of date. Please pause again')
-    if (getMode() === 'ar' && getTracking() !== 'NORMAL') return shared.failAnnotation(msg, 'Their phone didn’t recognize the surroundings. Ask them to scan the target slowly')
+    if (!shared.frozen || msg.id !== shared.frozen.id || msg.from !== shared.frozen.owner) return shared.failAnnotation(msg, 'This image is out of date. Freeze again')
+    if (getMode() === 'ar' && getTracking() !== 'NORMAL') return shared.failAnnotation(msg, 'Their phone can’t detect the surroundings. Ask them to scan the target slowly')
     if (shared.movedSinceFreeze()) {
       shared.$('freeze-banner').classList.add('hidden')
-      return shared.failAnnotation(msg, 'Their phone moved. Pause again and tap')
+      return shared.failAnnotation(msg, 'Their phone moved. Freeze again and tap')
     }
     return true
   }
@@ -61,9 +67,9 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
   function annotate(msg) {
     if (!shared.canAnnotate(msg)) return
     const x = Number(msg.x), y = Number(msg.y)
-    if (!shared.validPoint(x, y)) return shared.failAnnotation(msg, 'That tap missed. Please tap again')
+    if (!shared.validPoint(x, y)) return shared.failAnnotation(msg, 'Invalid position. Tap again')
     const existing = msg.markerId ? shared.markers.find(marker => marker.id === msg.markerId && marker.type === 'arrow') : null
-    if (msg.markerId && !existing) return shared.failAnnotation(msg, 'That arrow is gone. Please pause again')
+    if (msg.markerId && !existing) return shared.failAnnotation(msg, 'That arrow no longer exists. Freeze again')
     const markerId = existing?.id || crypto.randomUUID()
     if (getMode() === 'simulate') {
       const next = {x: x * shared.canvas.width + shared.sim.x, y: y * shared.canvas.height + shared.sim.y}
@@ -78,18 +84,21 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       const aligned = shared.alignedFrozenPoints([[x, y]], msg)
       if (!aligned) return
       const hit = shared.hitAt(...aligned[0])
-      if (!hit?.position) return shared.failAnnotation(msg, 'No surface found here. Try a larger area with some pattern')
+      if (!hit?.position) return shared.failAnnotation(msg, 'No surface found here. Try a larger, textured area')
       const next = new THREE.Vector3(hit.position.x, hit.position.y, hit.position.z)
       const anchor = shared.anchorNear(next)
+      const scale = sizeFor(next)
       if (existing) {
-        shared.actions.push({author: msg.from, type: 'move', markerId, previous: {position: existing.object.position.clone(), basePosition: existing.basePosition.clone(), anchor: existing.anchor, anchorLastSeen: existing.anchorLastSeen}})
+        shared.actions.push({author: msg.from, type: 'move', markerId, previous: {position: existing.object.position.clone(), basePosition: existing.basePosition.clone(), anchor: existing.anchor, anchorLastSeen: existing.anchorLastSeen, scale: existing.object.scale.x}})
         existing.basePosition.copy(next)
         existing.anchor = anchor
         existing.anchorLastSeen = performance.now()
         existing.object.position.copy(next)
+        existing.object.scale.setScalar(scale)
       } else {
         const arrow = shared.makeArrow(shared.nextMarkerNumber++)
         arrow.position.copy(next)
+        arrow.scale.setScalar(scale)
         if (!reducedMotion()) arrow.userData.droppedAt = performance.now()
         getScene().add(arrow)
         shared.markers.push({id: markerId, type: 'arrow', object: arrow, basePosition: next, anchor, anchorLastSeen: performance.now()})
@@ -98,14 +107,14 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     }
     shared.$('freeze-banner').classList.add('hidden')
     const anchored = getMode() === 'ar' ? !!shared.markers.find(marker => marker.id === markerId)?.anchor : null
-    shared.status(anchored === false ? 'Arrow placed, but there’s little detail here, so it may drift as the phone moves' : 'Arrow placed. Move the phone slowly and check it stays in place')
+    shared.status(anchored === false ? 'Arrow placed. This area has little texture, so it may drift' : 'Arrow placed. Move your phone slowly to check it stays in place')
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, count: shared.markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
   }
 
   function drawStroke(msg) {
     if (!shared.canAnnotate(msg)) return
     if (!Array.isArray(msg.points) || msg.points.length < 2 || msg.points.length > 120 || !msg.points.every(point => Array.isArray(point) && shared.validPoint(Number(point[0]), Number(point[1])))) {
-      return shared.failAnnotation(msg, 'That line didn’t work. Please draw again')
+      return shared.failAnnotation(msg, 'Couldn’t read that line. Draw it again')
     }
     const markerId = crypto.randomUUID()
     const points = msg.points.map(point => [Number(point[0]), Number(point[1])])
@@ -117,7 +126,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       if (!aligned) return
       const hits = aligned.map(([x, y]) => shared.hitAt(x, y)?.position).filter(Boolean)
       const projected = projectStrokeOnPlane(aligned, hits, getCamera())
-      if (!projected) return shared.failAnnotation(msg, 'The line couldn’t be placed on the object. Try a larger surface with some pattern')
+      if (!projected) return shared.failAnnotation(msg, 'The line couldn’t be attached to a surface. Try a larger, textured area')
       kept = projected.hitCount
       const group = new THREE.Group()
       const center = projected.points.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(projected.points.length)
@@ -125,7 +134,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       const material = new THREE.MeshBasicMaterial({color: shared.markColor, depthTest: false, depthWrite: false})
       const path = projected.points.map(point => point.clone().sub(center))
       const curve = new THREE.CatmullRomCurve3(path)
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, path.length * 3), 0.006, 5, false), material)
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, path.length * 3), 0.006 * sizeFor(center), 5, false), material)
       mesh.renderOrder = 12
       group.add(mesh)
       const anchor = shared.anchorNear(center)
@@ -135,7 +144,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     shared.actions.push({author: msg.from, type: 'add', markerId})
     shared.$('freeze-banner').classList.add('hidden')
     const anchored = getMode() === 'ar' ? !!shared.markers.find(marker => marker.id === markerId)?.anchor : null
-    shared.status(`Line placed${anchored === false ? ', but there’s little detail here, so it may drift as the phone moves' : ''}`)
+    shared.status(`Line placed${anchored === false ? '. This area has little texture, so it may drift' : ''}`)
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, count: shared.markers.length, id: msg.id, kind: 'stroke', kept, total: points.length, anchored})
   }
 
@@ -153,12 +162,13 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
       if (getMode() === 'simulate') Object.assign(marker, action.previous)
       else {
         marker.object.position.copy(action.previous.position)
+        marker.object.scale.setScalar(action.previous.scale)
         marker.basePosition.copy(action.previous.basePosition)
         marker.anchor = action.previous.anchor
         marker.anchorLastSeen = action.previous.anchorLastSeen
       }
     }
-    shared.status('Undid the last step')
+    shared.status('Undone')
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, kind: 'undo', count: shared.markers.length})
   }
 

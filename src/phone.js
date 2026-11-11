@@ -96,7 +96,7 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
     } else if (msg.type === MSG.CLEAR) {
       shared.clearMarkers()
       shared.send({type: MSG.CLEAR})
-      shared.status('Marks cleared')
+      shared.status('Annotations cleared')
     } else if (msg.type === MSG.ENDED) {
       shared.terminalMessage = shared.friendlyServerText(msg.code, msg.reason)
       shared.notice.clear()

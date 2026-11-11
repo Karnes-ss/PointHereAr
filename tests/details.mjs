@@ -64,10 +64,10 @@ try {
   await phone.getByRole('button', {name: 'Desktop simulation'}).click()
   await phone.locator('#camera-off.hidden').waitFor({state: 'attached'})
   await phone.getByRole('button', {name: 'Allow sharing'}).click()
-  await expert.getByText('You can see their view. To point at something, click “Pause”').waitFor({timeout: 20000})
+  await expert.getByText('You’re connected. Click “Freeze” to point at something').waitFor({timeout: 20000})
 
   await phone.evaluate(() => Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}))
-  await expert.getByRole('button', {name: 'Pause'}).click()
+  await expert.getByRole('button', {name: 'Freeze'}).click()
   await expert.getByText('Their phone switched apps or locked. Ask them to return to the page').waitFor({timeout: 3000})
   await phone.getByText('They tried to pause the view, but this page wasn’t in front. Keep this page open').waitFor()
 } finally {

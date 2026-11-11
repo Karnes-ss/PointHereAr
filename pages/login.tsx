@@ -61,7 +61,7 @@ export default function LoginPage() {
     <div className="or">or</div>
     {joining
       ? <form className="join-form" onSubmit={joinRoom} noValidate>
-        <div className="button-line"><label><input type="radio" name="join-role" checked={joinRole === 'phone'} onChange={() => setJoinRole('phone')} />I’ll film</label><label><input type="radio" name="join-role" checked={joinRole === 'expert'} onChange={() => setJoinRole('expert')} />I’ll watch</label></div>
+        <div className="button-line"><label><input type="radio" name="join-role" checked={joinRole === 'phone'} onChange={() => setJoinRole('phone')} />Share my camera</label><label><input type="radio" name="join-role" checked={joinRole === 'expert'} onChange={() => setJoinRole('expert')} />View & annotate</label></div>
         <div className="join-line"><input id="join-code" className="input" maxLength={6} placeholder="6-character room code" aria-label="Room code" autoComplete="off" value={roomCode} onChange={event => { setRoomCode(event.target.value); setRoomError('') }} autoFocus /><button type="submit" className="secondary">Join room</button></div>
         <p className={roomError ? 'form-error' : 'form-hint'} role={roomError ? 'alert' : undefined}>{roomError || 'Invited? No account needed. Choose your role and enter the room code.'}</p>
       </form>

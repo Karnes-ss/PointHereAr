@@ -120,8 +120,8 @@ async function connected({phone, expert}, changed = false) {
 }
 
 async function freezeCount(expert) {
-  await expert.getByRole('button', {name: 'Pause', exact: true}).click()
-  await expert.getByText('Paused · Tap the spot to point at', {exact: true}).waitFor()
+  await expert.getByRole('button', {name: 'Freeze', exact: true}).click()
+  await expert.getByText('Frozen · Tap where you want to point', {exact: true}).waitFor()
   return JSON.parse(await expert.locator('#annotation-overlay').getAttribute('data-arrows')).length
 }
 
@@ -142,7 +142,7 @@ try {
   await connected(live)
   assert.equal(await freezeCount(live.expert), 0)
   await live.expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
-  await live.expert.getByText(/1 marks on the view/).waitFor()
+  await live.expert.getByText(/\(1 total\)/).waitFor()
 
   // A failure first looks for a new network path on the same connection: no new peer, no button press.
   const peersBefore = await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => window.__pcs.length)))
@@ -221,7 +221,7 @@ try {
   console.log('PASS: 两端同时重试后仅保留一组有效连接，画面语音及原标注恢复，不出现旧请求错误')
 
   const slow = await pair({relay: true, denyMicrophone: true})
-  await slow.expert.getByText('Slow network, the picture may stutter', {exact: true}).waitFor()
+  await slow.expert.getByText('Slow connection, video may be choppy', {exact: true}).waitFor()
   await slow.expert.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 2; canvas.height = 2
@@ -231,7 +231,7 @@ try {
     window.__pcs.at(-1).ontrack({streams: [stream], track: window.__artificialTrack})
   })
   await wait(100)
-  assert.equal(await slow.expert.getByText('You can see their view. To point at something, click “Pause”', {exact: true}).count(), 0, 'An early track event must not claim the video is connected')
+  assert.equal(await slow.expert.getByText('You’re connected. Click “Freeze” to point at something', {exact: true}).count(), 0, 'An early track event must not claim the video is connected')
   assert.notEqual(await slow.expert.locator('#video-status').textContent(), 'Live')
   await slow.expert.evaluate(() => window.__artificialTrack.stop())
   assert.equal(await slow.phone.locator('#retry-media-phone').isHidden(), true)

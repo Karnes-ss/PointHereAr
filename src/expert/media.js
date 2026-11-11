@@ -39,12 +39,12 @@ export function createExpertMedia(shared) {
         shared.$('audio-status').textContent = 'Microphone on'
         if (shared.peer) {
           shared.peer.addStream(shared.micStream)
-          shared.peer.offer().catch(error => { console.warn(error); shared.status('Voice didn’t connect. Click “Turn on voice” again later') })
+          shared.peer.offer().catch(error => { console.warn(error); shared.status('Audio didn’t connect. Click “Join audio” again later') })
         }
       } catch {
         if (epoch !== shared.mediaEpoch) return
         shared.$('enable-mic-expert').classList.remove('hidden')
-        shared.$('audio-status').textContent = 'Couldn’t turn on the microphone. Allow microphone access in the browser, then click “Turn on voice”'
+        shared.$('audio-status').textContent = 'Couldn’t turn on the microphone. Allow microphone access in the browser, then click “Join audio”'
       } finally { if (epoch === shared.mediaEpoch) shared.micPromise = null }
     })()
     return shared.micPromise
@@ -59,7 +59,7 @@ export function createExpertMedia(shared) {
     if (!shared.frozen && !shared.freezeWanted) {
       video.classList.remove('hidden')
       shared.$('video-status').textContent = 'Live'
-      shared.status('You can see their view. To point at something, click “Pause”')
+      shared.status('You’re connected. Click “Freeze” to point at something')
     }
     return true
   }
@@ -133,7 +133,7 @@ export function createExpertMedia(shared) {
     if (shared.rtcConnected) return
     shared.$('relay-frame').src = msg.image
     shared.$('empty-state').classList.add('hidden')
-    if (!shared.frozen) shared.$('video-status').textContent = 'Slow network, the picture may stutter'
+    if (!shared.frozen) shared.$('video-status').textContent = 'Slow connection, video may be choppy'
     if (!shared.frozen) {
       shared.$('live-video').classList.add('hidden')
       shared.$('relay-frame').classList.remove('hidden')

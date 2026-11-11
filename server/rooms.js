@@ -167,7 +167,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     if (previous && previous !== ws) {
       // A page still holding the seat is another tab or device: say why, so it stops instead of
       // reconnecting and taking the seat back. A dead connection never receives this.
-      send(previous, {type: MSG.ENDED, code: END.REPLACED, reason: 'This room is open on another page'})
+      send(previous, {type: MSG.ENDED, code: END.REPLACED, reason: 'This room is open in another tab'})
       previous.close()
       setTimeout(() => previous.terminate(), 1000).unref()
     }
@@ -188,7 +188,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       if (isExpired(room)) { endRoom(room.code, 'The room expired', END.ROOM_EXPIRED); return }
       if (msg.type === MSG.PING) return send(person, {type: MSG.PONG})
       if (ws.role === 'phone') {
-        if (msg.type === MSG.END_ROOM) { endRoom(room.code, 'The camera side ended the session', END.PHONE_ENDED); return }
+        if (msg.type === MSG.END_ROOM) { endRoom(room.code, 'The person sharing ended the session', END.PHONE_ENDED); return }
         if ([MSG.APPROVE, MSG.REJECT, MSG.REMOVE].includes(msg.type)) {
           const viewer = selectViewer(room, msg)
           if (!viewer || viewer.removed) return

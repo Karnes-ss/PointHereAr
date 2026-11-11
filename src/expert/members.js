@@ -10,7 +10,7 @@ export function createExpertMembers(shared) {
     const lock = shared.annotationLock
     const other = lock?.holder && lock.holder !== shared.participantId
     shared.$('freeze-btn').disabled = !shared.peerOnline || shared.freezeWanted || !!other
-    shared.$('annotation-owner').textContent = lock?.holder ? `Marking: ${other ? lock.name : 'you'}` : ''
+    shared.$('annotation-owner').textContent = lock?.holder ? `${other ? `${lock.name} is annotating` : 'You’re annotating'}` : ''
     shared.$('annotation-owner').classList.toggle('hidden', !lock?.holder)
     shared.$('clear-expert').classList.toggle('hidden', !shared.isCreator)
     // The creator ends the room for everyone; leaving is then the quieter choice
@@ -25,8 +25,8 @@ export function createExpertMembers(shared) {
       const name = document.createElement('span'); name.textContent = `${person.name}${person.id === shared.participantId ? ' (you)' : ''}`
       const state = document.createElement('small')
       state.textContent = !person.online ? 'Reconnecting' : !person.approved ? 'Waiting for approval'
-        : shared.annotationLock?.holder === person.id ? 'Marking'
-          : shared.voicePeers?.get(person.id)?.failed ? 'Can’t hear' : person.role === 'phone' ? 'Camera · Online' : 'Online'
+        : shared.annotationLock?.holder === person.id ? 'Annotating'
+          : shared.voicePeers?.get(person.id)?.failed ? 'No audio' : person.role === 'phone' ? 'Camera · Online' : 'Online'
       name.append(state); row.append(name); return row
     }))
   }
@@ -43,7 +43,7 @@ export function createExpertMembers(shared) {
     if (previous?.holder === shared.participantId && msg.holder !== shared.participantId
       && (!releasedLocally || msg.holder !== null) && (shared.frozen || shared.freezeWanted)) {
       shared.showLive()
-      shared.status(msg.holder ? `${msg.name} is marking. Please wait` : 'Marking ended. Pause again when needed')
+      shared.status(msg.holder ? `${msg.name} is annotating. Please wait` : 'Annotating ended. Freeze again when needed')
     }
     if (msg.holder === shared.participantId && !shared.frozen && !shared.freezeWanted) releaseAnnotation()
     updateLockControls(); renderMembers()

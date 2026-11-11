@@ -28,7 +28,7 @@ function Demo() {
     <a className="brand auth-brand" href="/"><span className="mark" />PointHereAr</a>
     <div className="auth-story">
       <div className="auth-bars"><i /><i /><i /></div>
-      <div className="auth-caps"><p>They film with their phone</p><p>You pause and tap the spot to work on</p><p>The arrow sticks to the screw as the phone moves</p></div>
+      <div className="auth-caps"><p>They share their camera</p><p>You freeze the image and tap the spot</p><p>The arrow stays on the screw as the phone moves</p></div>
     </div>
   </div>
 }

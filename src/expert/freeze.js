@@ -20,7 +20,7 @@ export function createExpertFreeze(shared) {
     shared.$('live-video').classList.toggle('hidden', !shared.rtcConnected)
     shared.$('relay-frame').classList.toggle('hidden', shared.rtcConnected)
     shared.$('live-btn').disabled = true
-    shared.$('video-status').textContent = shared.rtcConnected ? 'Live' : 'Slow network, the picture may stutter'
+    shared.$('video-status').textContent = shared.rtcConnected ? 'Live' : 'Slow connection, video may be choppy'
     shared.updateLockControls()
   }
 
@@ -46,7 +46,7 @@ export function createExpertFreeze(shared) {
     relay.classList.add('hidden')
     shared.$('live-btn').disabled = false
     shared.$('freeze-sync').classList.remove('hidden')
-    shared.$('video-status').textContent = 'Paused · Getting a sharp frame…'
+    shared.$('video-status').textContent = 'Frozen · Loading a sharper image…'
     requestAnimationFrame(shared.syncOverlay)
     return true
   }
@@ -75,10 +75,10 @@ export function createExpertFreeze(shared) {
     shared.$('relay-frame').classList.add('hidden')
     shared.$('live-btn').disabled = false
     shared.$('freeze-sync').classList.add('hidden')
-    shared.$('video-status').textContent = 'Paused · Tap the spot to point at'
+    shared.$('video-status').textContent = 'Frozen · Tap where you want to point'
     shared.status(msg.trackingReady === false
-      ? 'Paused, but their phone hasn’t recognized the surroundings yet. Ask them to point at the target and move slowly, then mark it'
-      : shared.tool === 'arrow' ? 'Tap to place an arrow, drag an arrow to adjust. Ask them to hold the phone still' : 'Press and drag to draw. Ask them to hold the phone still')
+      ? 'Frozen, but their phone is still detecting the surroundings. Ask them to point at the target and move slowly, then try again'
+      : shared.tool === 'arrow' ? 'Tap to place an arrow or drag one to move it. Ask them to hold their phone still' : 'Drag to draw. Ask them to hold their phone still')
     requestAnimationFrame(shared.syncOverlay)
     if (shared.queuedGesture) {
       const image = shared.$('freeze-image')
@@ -91,7 +91,7 @@ export function createExpertFreeze(shared) {
       if (!alignment) {
         shared.queuedGesture = null
         shared.drawOverlay()
-        shared.status('The view changed and that tap couldn’t be matched. Please tap again on the current view')
+        shared.status('The image changed and your tap couldn’t be matched. Tap again')
       } else {
         if (shared.queuedGesture.type === 'arrow') {
           [shared.queuedGesture.x, shared.queuedGesture.y] = shiftPoint([shared.queuedGesture.x, shared.queuedGesture.y], alignment)
@@ -101,7 +101,7 @@ export function createExpertFreeze(shared) {
           : shared.queuedGesture.points.some(([x, y]) => x < 0 || x > 1 || y < 0 || y > 1)) {
           shared.queuedGesture = null
           shared.drawOverlay()
-          shared.status('That spot is no longer in view. Please tap again')
+          shared.status('That spot is out of view. Tap again')
         } else {
           shared.drawOverlay()
           shared.submitGesture(shared.queuedGesture, shared.frozenId)

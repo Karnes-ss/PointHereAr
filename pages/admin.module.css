@@ -1,7 +1,7 @@
 .main{max-width:1240px;margin:0 auto;padding:48px 32px 80px}
 .nav :global(.brand){flex:none}
 .nav :global(.who){min-width:0;gap:10px}
-.nav :global(.who)>span{min-width:0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav :global(.who)>a{min-width:0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav :global(.nav-button){flex:none;white-space:nowrap}
 .heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:32px}
 .heading h1{margin:0 0 10px;font-size:32px;font-weight:600;letter-spacing:-.03em}

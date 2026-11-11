@@ -150,7 +150,7 @@ try {
   await guestPage.getByRole('heading', {name: `${alice.username} invited you to take a look`}).waitFor()
   await guestPage.goto(`${baseUrl}/login`)
   await guestPage.getByRole('button', {name: 'Join with a room code'}).click()
-  await guestPage.getByLabel('I’ll watch').check()
+  await guestPage.getByLabel('View & annotate').check()
   await guestPage.getByLabel('Room code').fill(pageCameraRoom.room)
   await guestPage.getByRole('button', {name: 'Join room', exact: true}).click()
   await guestPage.waitForURL(/expert\.html\?room=/)

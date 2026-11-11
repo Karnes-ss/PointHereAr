@@ -72,7 +72,7 @@ export function createExpertOverlay(shared) {
     shared.$('draw-tool').classList.toggle('selected', next === 'draw')
     shared.$('arrow-tool').setAttribute('aria-pressed', String(next === 'arrow'))
     shared.$('draw-tool').setAttribute('aria-pressed', String(next === 'draw'))
-    if (shared.frozen) shared.status(next === 'arrow' ? 'Tap to place an arrow, drag an arrow to adjust' : 'Press and drag to draw')
+    if (shared.frozen) shared.status(next === 'arrow' ? 'Tap to place an arrow or drag one to move it' : 'Drag to draw')
   }
 
   function submitGesture(completed, id) {
@@ -85,7 +85,7 @@ export function createExpertOverlay(shared) {
       const points = completed.points.length <= 120 ? completed.points :
         Array.from({length: 120}, (_, index) => completed.points[Math.round(index * (completed.points.length - 1) / 119)])
       shared.send({type: MSG.DRAW_STROKE, id, points})
-      shared.status('Placing the line on the object…')
+      shared.status('Placing the line…')
     }
   }
 
@@ -95,11 +95,11 @@ export function createExpertOverlay(shared) {
     } else {
       const last = completed.points.at(-1)
       if (Math.hypot((point.x - last[0]) * shared.overlay.width, (point.y - last[1]) * shared.overlay.height) >= 2) completed.points.push([point.x, point.y])
-      if (completed.points.length < 2) { shared.status('Press and drag to draw a line'); shared.drawOverlay(); return }
+      if (completed.points.length < 2) { shared.status('Drag to draw a line'); shared.drawOverlay(); return }
     }
     if (!shared.frozenId) {
       shared.queuedGesture = completed
-      shared.status('Spot saved. It’s placed when the sharp frame arrives')
+      shared.status('Got it. The annotation is placed when the sharper image is ready')
     } else shared.submitGesture(completed, shared.frozenId)
     shared.drawOverlay()
   }
@@ -108,8 +108,8 @@ export function createExpertOverlay(shared) {
     shared.overlay.onpointerdown = event => {
       if (event.pointerType === 'touch') return
       if (!shared.frozen) return
-      if (shared.queuedGesture) return shared.status('The last mark is still being placed. Please wait')
-      if (!shared.frozenId && !shared.freezeWanted) return shared.status('The paused view isn’t ready. Click “Pause” again')
+      if (shared.queuedGesture) return shared.status('Still placing the last annotation. Please wait')
+      if (!shared.frozenId && !shared.freezeWanted) return shared.status('The frozen image isn’t ready. Click “Freeze” again')
       event.preventDefault()
       shared.overlay.setPointerCapture(event.pointerId)
       const point = shared.pointOnOverlay(event)
@@ -150,19 +150,19 @@ export function createExpertOverlay(shared) {
       shared.showLive(false)
       const previewReady = shared.showInstantPreview()
       shared.requestFrozenFrame()
-      shared.status(previewReady ? 'Paused. Getting a sharp frame…' : 'Getting the view…')
+      shared.status(previewReady ? 'Frozen. Loading a sharper image…' : 'Getting the view…')
     }
     shared.$('live-btn').onclick = () => { shared.showLive(); shared.status('Back to live') }
-    shared.$('clear-expert').onclick = () => { shared.send({type: MSG.CLEAR}); shared.showLive(); shared.status('Clearing all marks…') }
+    shared.$('clear-expert').onclick = () => { shared.send({type: MSG.CLEAR}); shared.showLive(); shared.status('Clearing all annotations…') }
   }
 
   function receiveAnnotationResult(msg) {
     shared.queuedGesture = null
     shared.drawOverlay()
-    if (msg.ok && msg.kind === 'undo') shared.status(`Undone. ${msg.count} marks left`)
-    else if (msg.ok && msg.kind === 'stroke') shared.status(`Line placed. ${msg.anchored === false ? 'There’s little detail here, so it may drift as the phone moves.' : 'Keep drawing if you like.'}`)
-    else if (msg.ok && msg.action === 'moved') shared.status(msg.anchored === false ? 'Arrow moved, but there’s little detail here, so it may drift as the phone moves.' : 'Arrow moved. Ask them to move the phone and check it stays in place.')
-    else shared.status(msg.ok ? `Placed. ${msg.count} marks on the view. ${msg.anchored === false ? 'There’s little detail here, so it may drift as the phone moves.' : 'Ask them to move the phone and check the arrow stays in place.'}` : msg.reason)
+    if (msg.ok && msg.kind === 'undo') shared.status(`Undone (${msg.count} left)`)
+    else if (msg.ok && msg.kind === 'stroke') shared.status(`Line placed. ${msg.anchored === false ? 'This area has little texture, so it may drift as the phone moves.' : 'Keep drawing if you like.'}`)
+    else if (msg.ok && msg.action === 'moved') shared.status(msg.anchored === false ? 'Arrow moved. This area has little texture, so it may drift as the phone moves.' : 'Arrow moved. Ask them to move their phone to check it stays in place.')
+    else shared.status(msg.ok ? `Arrow placed (${msg.count} total). ${msg.anchored === false ? 'This area has little texture, so it may drift as the phone moves.' : 'Ask them to move their phone to check it stays in place.'}` : msg.reason)
     if (msg.ok && msg.kind === 'stroke' && shared.frozen) shared.requestFrozenFrame()
     else if (msg.ok) shared.showLive()
   }

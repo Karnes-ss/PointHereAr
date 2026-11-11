@@ -147,7 +147,7 @@ export function createPhoneMedia(shared) {
       if (connections.get(c.id) !== c || c.peer !== peer) return
       if (state === 'connected') {
         healed(c)
-        shared.status('They can see your camera now and can start marking')
+        shared.status('They can see your camera and can start annotating')
       } else if (state === 'failed') { clearTimeout(c.waitTimer); c.failed = true; updateRetry(); recover(c, peer) }
       // A brief drop often heals by itself; look for a new path only if it lasts
       else if (state === 'disconnected') { waitForMedia(c); recover(c, peer, 3000) }

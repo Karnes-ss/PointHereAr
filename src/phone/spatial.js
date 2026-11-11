@@ -18,14 +18,14 @@ export function createPhoneSpatial(shared, {getCamera, getMode, getTracking}) {
       const still = getCamera().position.distanceTo(shared.frozen.pose.position) < shared.UNTEXTURED_MOVE_METERS
         && getCamera().quaternion.angleTo(shared.frozen.pose.quaternion) < THREE.MathUtils.degToRad(shared.UNTEXTURED_TURN_DEGREES)
       if (!still) {
-        shared.failAnnotation(msg, 'The paused frame no longer matches the view. Pause again, ideally on something with pattern or detail')
+        shared.failAnnotation(msg, 'The frozen image no longer matches the camera. Freeze again, ideally on a textured area')
         return null
       }
       return points
     }
     const shifted = points.map(point => shiftPoint(point, alignment))
     if (!shifted.every(([x, y]) => shared.validPoint(x, y))) {
-      shared.failAnnotation(msg, 'That spot is no longer in view. Please pause again')
+      shared.failAnnotation(msg, 'That spot is out of view. Freeze again')
       return null
     }
     return shifted
@@ -46,11 +46,11 @@ export function createPhoneSpatial(shared, {getCamera, getMode, getTracking}) {
     const now = performance.now()
     if (getTracking() !== 'NORMAL') {
       if (shared.markers.length && now - shared.lastNormalTrackingAt < shared.TRACKING_GRACE_MS) {
-        shared.pill('Unsteady · Marks held in place')
+        shared.pill('Unstable · Annotations paused')
         return
       }
       shared.markers.forEach(marker => { marker.object.visible = false })
-      shared.pill('Recognizing surroundings · Move the phone slowly')
+      shared.pill('Detecting surroundings · Move slowly')
       return
     }
     shared.lastNormalTrackingAt = now
@@ -77,7 +77,7 @@ export function createPhoneSpatial(shared, {getCamera, getMode, getTracking}) {
         if (now - marker.anchorLastSeen > 1200) missing = true
       }
     }
-    shared.pill(missing ? 'Surroundings recognized · Check the marks' : unanchored ? 'Surroundings recognized · Some marks may drift' : shared.markers.length ? 'Surroundings recognized · Adjusting marks' : 'Surroundings recognized', !missing && !unanchored)
+    shared.pill(missing ? 'Tracking · Check annotations' : unanchored ? 'Tracking · Some annotations may drift' : shared.markers.length ? 'Tracking · Adjusting annotations' : 'Tracking', !missing && !unanchored)
   }
 
   return {alignedFrozenPoints, hitAt, anchorNear, updateSpatialMarkers}

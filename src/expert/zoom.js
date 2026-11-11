@@ -73,8 +73,8 @@ export function createExpertZoom(shared) {
         return
       }
       if (shared.touchNavigation) return
-      if (shared.queuedGesture) return shared.status('The last mark is still being placed. Please wait')
-      if (!shared.frozenId && !shared.freezeWanted) return shared.status('The paused view isn’t ready. Click “Pause” again')
+      if (shared.queuedGesture) return shared.status('Still placing the last annotation. Please wait')
+      if (!shared.frozenId && !shared.freezeWanted) return shared.status('The frozen image isn’t ready. Click “Freeze” again')
       const point = shared.pointOnOverlay(event)
       const existing = shared.tool === 'arrow' && shared.frozenArrows.find(arrow => Math.hypot((arrow.x - point.x) * shared.overlay.width, (arrow.y - point.y) * shared.overlay.height) < 32)
       shared.touchAction = {pointerId: event.pointerId, x: event.clientX, y: event.clientY, started: performance.now(), moved: 0, panX: shared.view.x, panY: shared.view.y,

@@ -32,7 +32,7 @@ export function createPhoneUi(shared) {
       button.textContent = 'This phone can’t open the AR camera'
     } else if (shared.arReady) {
       button.disabled = false
-      button.textContent = 'Allow and open camera'
+      button.textContent = 'Allow & open camera'
     } else {
       button.disabled = true
       button.textContent = 'Preparing camera…'
@@ -73,7 +73,7 @@ export function createPhoneUi(shared) {
       try { await navigator.clipboard.writeText(link); shared.status('Link copied. Send it to whoever will help') }
       catch { shared.status(`Couldn’t copy automatically. Send this link: ${link}`) }
     }
-    shared.$('clear-phone').onclick = () => { shared.clearMarkers(); shared.send({type: MSG.CLEAR}); shared.status('Marks cleared') }
+    shared.$('clear-phone').onclick = () => { shared.clearMarkers(); shared.send({type: MSG.CLEAR}); shared.status('Annotations cleared') }
     shared.$('end-phone').onclick = () => {
       shared.send({type: MSG.END_ROOM})
       shared.room.close()
@@ -111,7 +111,7 @@ export function createPhoneUi(shared) {
       const row = document.createElement('div'); row.className = 'member-row'; row.dataset.participantId = person.id
       const name = document.createElement('span'); name.textContent = person.name
       const state = document.createElement('small')
-      state.textContent = shared.annotationLock?.holder === person.id ? 'Marking' : !person.online ? 'Reconnecting' : person.approved ? 'Online' : 'Waiting for approval'
+      state.textContent = shared.annotationLock?.holder === person.id ? 'Annotating' : !person.online ? 'Reconnecting' : person.approved ? 'Online' : 'Waiting for approval'
       name.append(state)
       const remove = document.createElement('button'); remove.className = 'secondary'; remove.textContent = 'Remove'
       remove.setAttribute('aria-label', `Remove ${person.name}`)
@@ -134,7 +134,7 @@ export function createPhoneUi(shared) {
     if (shared.frozen && shared.frozen.owner !== msg.holder) shared.discardFreeze(shared.frozen.owner)
     if (shared.pendingFreeze && shared.pendingFreeze.owner !== msg.holder) shared.discardFreeze(shared.pendingFreeze.owner)
     const status = shared.$('phone-lock-status')
-    status.textContent = msg.holder ? `${msg.name} is marking. Please hold the phone still` : ''
+    status.textContent = msg.holder ? `${msg.name} is annotating. Hold your phone still` : ''
     status.classList.toggle('hidden', !msg.holder)
     renderMembers()
   }

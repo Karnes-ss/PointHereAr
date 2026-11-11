@@ -34,7 +34,7 @@ export default function PrivacyPage() {
     <p>Please note: the Service does not record, but we cannot stop other people in the room from capturing what they see and hear with screenshots, screen recording or another device. Only invite people you trust.</p>
 
     <h3>2.5 Camera and microphone access</h3>
-    <p>A page asks the browser for camera or microphone access only after you tap a button such as “Open camera” or “Turn on voice”. You can refuse, and you can revoke access at any time in your browser settings. Without it, the related features do not work; everything else still does.</p>
+    <p>A page asks the browser for camera or microphone access only after you tap a button such as “Open camera” or “Join audio”. You can refuse, and you can revoke access at any time in your browser settings. Without it, the related features do not work; everything else still does.</p>
 
     <h3>2.6 Security information</h3>
     <p>To stop password and room-code guessing, the server counts failed attempts in memory by IP address (combined with the username for sign-in) for up to 10 minutes. The server and network providers may keep access logs (IP address, time and requested address) to troubleshoot problems and prevent attacks, for <Fact name="logRetentionDays" /> days.</p>

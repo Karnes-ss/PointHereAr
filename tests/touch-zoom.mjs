@@ -139,7 +139,7 @@ try {
   console.log('PASS: 双指缩放和平移不误标注，放大及平移后的箭头坐标与原图一致')
 
   await reset()
-  await page.getByRole('button', {name: 'Pen', exact: true}).click()
+  await page.getByRole('button', {name: 'Draw', exact: true}).click()
   const path = [[0.4, 0.5], [0.43, 0.52], [0.46, 0.54], [0.49, 0.56], [0.52, 0.58]]
   const plainStroke = await draw(path)
   await noAnnotation(() => pinch(2), 'A pinch in pen mode must not send a stroke')

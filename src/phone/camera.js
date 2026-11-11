@@ -161,7 +161,7 @@ export function createPhoneCamera(shared) {
             if (cameraStatus === 'failed') shared.failARStart('The camera didn’t open. Allow camera access, close other apps using the camera, then refresh')
             else if (cameraStatus === 'requesting') shared.status('Allow camera access in the prompt…')
             else if (cameraStatus === 'hasStream') shared.status('Camera allowed, opening…')
-            else if (cameraStatus === 'hasVideo') shared.status('Camera on, recognizing the surroundings…')
+            else if (cameraStatus === 'hasVideo') shared.status('Camera on. Detecting surroundings…')
           },
           onException: error => { console.error(error); shared.failARStart('The camera didn’t start. Please refresh') },
           onUpdate: ({processCpuResult}) => {

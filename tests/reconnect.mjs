@@ -98,14 +98,14 @@ try {
     }, {timeout: 15000})
   }
   async function markerCount() {
-    await expert.getByRole('button', {name: 'Pause'}).click()
-    await expert.getByText('Paused · Tap the spot to point at').waitFor()
+    await expert.getByRole('button', {name: 'Freeze'}).click()
+    await expert.getByText('Frozen · Tap where you want to point').waitFor()
     return JSON.parse(await expert.locator('#annotation-overlay').getAttribute('data-arrows')).length
   }
   await connected()
   assert.equal(await markerCount(), 0)
   await expert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
-  await expert.getByText(/1 marks on the view/).waitFor()
+  await expert.getByText(/\(1 total\)/).waitFor()
   for (const offlineContexts of [[expertContext], [phoneContext], [expertContext, phoneContext]]) {
     assert.equal(await markerCount(), 1)
     for (const offlineContext of offlineContexts) {
@@ -143,7 +143,7 @@ try {
     await viewer.goto(`${baseUrl}/expert.html?create=1`)
     await viewer.locator('#invite-info:not(.hidden)').waitFor()
     const refusedCode = await viewer.locator('#invite-code').textContent()
-    await viewer.getByRole('button', {name: 'Turn on voice'}).click()
+    await viewer.getByRole('button', {name: 'Join audio'}).click()
     await viewer.waitForFunction(() => window.__streams.length > 0)
     const camera = await expertContext.newPage()
     await camera.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({status: 200, contentType: 'text/javascript', body: 'window.XR8 = {}'}))

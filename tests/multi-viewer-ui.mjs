@@ -35,8 +35,8 @@ async function live(page) {
   })
 }
 async function freeze(page) {
-  await page.getByRole('button', {name: 'Pause', exact: true}).click()
-  await page.getByText('Paused · Tap the spot to point at', {exact: true}).waitFor()
+  await page.getByRole('button', {name: 'Freeze', exact: true}).click()
+  await page.getByText('Frozen · Tap where you want to point', {exact: true}).waitFor()
   return JSON.parse(await page.locator('#annotation-overlay').getAttribute('data-arrows'))
 }
 async function release(page) { await page.waitForFunction(() => window.__roomMessages.filter(msg => msg.type === 'annotation-lock').at(-1)?.holder === null) }
@@ -62,9 +62,9 @@ try {
   assert.equal(await phone.evaluate(() => window.__pcs.length), 2)
 
   await freeze(a)
-  await phone.getByText('Viewer 1 is marking. Please hold the phone still', {exact: true}).waitFor()
+  await phone.getByText('Viewer 1 is annotating. Hold your phone still', {exact: true}).waitFor()
   await a.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
-  await a.getByText(/1 marks on the view/).waitFor()
+  await a.getByText(/\(1 total\)/).waitFor()
   await b.waitForFunction(() => {
     const v = document.querySelector('#live-video'), c = document.createElement('canvas')
     c.width = 320; c.height = 480
@@ -78,9 +78,9 @@ try {
   const arrows = await freeze(b)
   assert.equal(arrows.length, 1)
   await b.locator('#annotation-overlay').click({position: {x: 200, y: 200}})
-  await b.getByText(/2 marks on the view/).waitFor()
+  await b.getByText(/\(2 total\)/).waitFor()
   await a.getByRole('button', {name: 'Undo', exact: true}).click()
-  await a.getByText(/Undone\. 1 marks left/).waitFor()
+  await a.getByText(/Undone \(1 left\)/).waitFor()
   await a.getByRole('button', {name: 'Undo', exact: true}).click()
   await a.getByText('Nothing to undo', {exact: true}).waitFor()
   const remaining = await freeze(b)

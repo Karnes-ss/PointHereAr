@@ -70,7 +70,7 @@ async function handleRoomMessage(connection, msg) {
     } else if (msg.type === MSG.ANNOTATION_BUSY) {
       shared.updateAnnotationLock(msg)
       shared.showLive()
-      shared.status(`${msg.name} is marking. Please wait`)
+      shared.status(`${msg.name} is annotating. Please wait`)
     } else if (msg.type === MSG.VIEWER_SIGNAL) {
       await shared.receiveVoiceSignal(msg)
     } else if (msg.type === MSG.MEDIA_RETRY) {
@@ -114,7 +114,7 @@ async function handleRoomMessage(connection, msg) {
     } else if (msg.type === MSG.ANNOTATION_RESULT) {
       shared.receiveAnnotationResult(msg)
     } else if (msg.type === MSG.STATUS) shared.status(msg.message)
-    else if (msg.type === MSG.CLEAR) { shared.showLive(); shared.status('They cleared all marks') }
+    else if (msg.type === MSG.CLEAR) { shared.showLive(); shared.status('They cleared all annotations') }
     else if (msg.type === MSG.ERROR) {
       if (msg.code === ERR.LOGIN_REQUIRED) return location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
       shared.stopMedia()

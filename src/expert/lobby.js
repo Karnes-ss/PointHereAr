@@ -86,7 +86,7 @@ export function createExpertLobby(shared) {
     shared.$('mute-expert').disabled = true
     shared.$('mute-expert').textContent = 'Mute'
     shared.$('enable-mic-expert').classList.remove('hidden')
-    shared.$('audio-status').textContent = 'Click “Turn on voice” to talk with them'
+    shared.$('audio-status').textContent = 'Click “Join audio” to talk with them'
     if (!create) {
       shared.$('room-input').value = code
       history.replaceState(null, '', `/expert.html?room=${code}${ownerToken ? '&own=1' : ''}`)

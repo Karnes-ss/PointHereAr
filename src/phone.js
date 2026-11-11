@@ -49,7 +49,7 @@ shared.notice = connectionNotice(shared.$('connection-notice'))
 window.THREE = THREE
 shared.simScene.src = '/sim-scene.jpg'
 shared.bindPhoneMedia()
-shared.room = connectRoom('phone', shared.resumeCode, async msg => {
+const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, async msg => {
   try {
     if (msg.type === MSG.JOINED) {
       shared.code = msg.room
@@ -124,7 +124,23 @@ shared.room = connectRoom('phone', shared.resumeCode, async msg => {
     shared.terminalMessage = '没能连回来，请重新创建房间'
     shared.stopMedia(); shared.status(shared.terminalMessage)
   }
-}, shared.resumeToken)
+}, shared.resumeToken) }
+
+// A computer that cannot open the AR camera would only hold a useless room against the account's
+// limit, so a new room waits for the camera check and computers are sent to the computer flow.
+function suggestComputerRoom() {
+  shared.$('room-code').textContent = '未创建'
+  shared.$('start-ar').textContent = '在电脑上创建房间'
+  shared.$('start-ar').disabled = false
+  shared.$('start-ar').onclick = () => { location.href = '/expert.html?create=1' }
+  shared.status('这台设备打不开 AR 相机，所以没有创建房间。在电脑上请点“在电脑上创建房间”，再用手机扫码加入')
+}
 shared.bindPhoneCamera()
 shared.bindPhoneUi()
-shared.prepareAR()
+const cameraChecked = shared.prepareAR()
+if (shared.resumeCode || shared.simulationEnabled) openRoom()
+else cameraChecked.then(() => {
+  if (shared.arReady) openRoom()
+  else if (!shared.arCompatible) suggestComputerRoom()
+  else shared.$('room-code').textContent = '未创建'
+})

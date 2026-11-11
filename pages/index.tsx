@@ -20,7 +20,6 @@ export default function HomePage() {
         <li><b>你暂停画面，点一下</b>在暂停的画面上放箭头，或画一条线。</li>
         <li><b>标注留在实物附近</b>箭头靠周围的细节记住位置，对着白墙时容易偏。</li>
       </ol>
-      <p className="hint">演示版本 · 空间定位效果请以手机实测为准</p>
     </main>
   </>
 }

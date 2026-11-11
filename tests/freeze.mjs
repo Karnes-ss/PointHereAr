@@ -77,6 +77,8 @@ try {
 
   await phone.goto(`${baseUrl}/phone.html`)
   await phone.getByRole('button', {name: '打开相机'}).click()
+  // The room is created once the camera check passes, alongside the button becoming usable
+  await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = (await phone.locator('#room-code').textContent()).trim()
   await expert.goto(`${baseUrl}/expert.html?room=${code}`)
   await phone.getByRole('button', {name: '允许共享'}).click()

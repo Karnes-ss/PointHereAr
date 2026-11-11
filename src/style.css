@@ -68,7 +68,6 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .home-steps{width:100%;margin:64px 0 0;padding:28px 0 0;list-style:none;border-top:1px solid var(--hair);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;text-align:left}
 .home-steps li{display:grid;gap:6px;font-size:15px;line-height:1.6;color:var(--gray)}
 .home-steps b{font-size:19px;font-weight:600;color:var(--ink)}
-.home .hint{margin:40px 0 0;font-size:13px;color:var(--gray-2)}
 @media(max-width:720px){.home{padding-top:64px}.home-steps{grid-template-columns:minmax(0,1fr);gap:20px}}
 
 /* Top bar: signed-in name and sign-out */
@@ -159,6 +158,10 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .legal th,.legal td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .legal th{color:var(--ink);font-weight:600}
 .legal .legal-date{font-size:14px;color:var(--gray-2)}
+/* Shown only inside WeChat's built-in browser (components/wechat-notice.tsx) */
+.wechat-notice{position:fixed;z-index:1000;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#fff3c4;color:var(--ink);font-size:15px;line-height:1.5}
+.wechat-notice span{flex:1}
+.wechat-notice button{flex:none;padding:6px 0;color:#0066cc;font-size:14px}
 /* Unfilled operator facts from components/legal-info.ts */
 .legal-gap{background:#fff3c4;color:var(--ink);padding:0 2px}
 

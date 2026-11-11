@@ -283,6 +283,9 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .startup p{margin:0 0 16px;font-size:15px;line-height:1.6;color:var(--gray)}
 .startup button{display:flex;width:100%;min-height:50px;margin-top:10px}
 .startup small{display:block;margin-top:12px;font-size:13px;color:var(--end)}
+/* Room-code row on the signed-out card: the field takes the width, the button only its text */
+.startup .join-line .input{flex:1;min-width:0;letter-spacing:.12em;text-transform:uppercase}
+.startup .join-line button{width:auto;flex:none;margin-top:0;padding:0 22px}
 .phone-bottom{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:450px;margin:auto;padding:14px 16px 16px}
 .room-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--gray)}
 .room-line strong{margin-left:6px;font-size:20px;font-weight:600;letter-spacing:.12em;color:var(--ink)}

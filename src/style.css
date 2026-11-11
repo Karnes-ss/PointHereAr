@@ -74,6 +74,9 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .who{display:flex;align-items:center;gap:18px;color:var(--gray)}
 .nav-button{padding:6px 0;font-size:14px;color:var(--ink);opacity:.8}
 .nav-button:hover{opacity:1}
+/* Admin-only entry, set apart from the username so "admin" and the dashboard don't read alike */
+.site-nav a.nav-pill{opacity:1;padding:5px 12px;border-radius:980px;background:var(--ink);color:#fff;font-weight:500}
+.site-nav a.nav-pill:hover{background:#3a3a3c}
 
 /* Sign in and register: a looping demo on the left (a 560 x 800 board scaled to cover), a white card on gray at the right */
 .auth{min-height:100dvh;display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);background:var(--canvas)}

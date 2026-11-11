@@ -9,7 +9,7 @@ export default function HomePage() {
 
   return <>
     <Head><title>PointHereAr · Remote guidance in the browser</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
-    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a>{user === null && <a href="/login">Sign in</a>}{user && <span className="who">{user.role === 'admin' && <a href="/admin">Admin</a>}<a href="/account">{user.username}</a><button type="button" className="nav-button" onClick={signOut}>Sign out</button></span>}</header>
+    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a>{user === null && <a href="/login">Sign in</a>}{user && <span className="who">{user.role === 'admin' && <a className="nav-pill" href="/admin">Dashboard</a>}<a href="/account">{user.username}</a><button type="button" className="nav-button" onClick={signOut}>Sign out</button></span>}</header>
     <main className="home">
       <h1>See their view.<br />Point right at it.</h1>
       <p className="home-intro">They share their phone camera; you freeze the image and tap. <b>Arrows stay anchored to real objects</b> as the phone moves.</p>

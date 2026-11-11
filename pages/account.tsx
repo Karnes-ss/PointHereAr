@@ -85,6 +85,6 @@ export default function AccountPage() {
         <button className="end block" type="submit" disabled={disabled || !acknowledged || !deletePassword}>{busy === 'delete' ? 'Deleting…' : 'Delete account'}</button>
       </form>}
     </section>
-    <p className="auth-links"><a href="/">Back to home</a>{user?.role === 'admin' && <> · <a href="/admin">Admin</a></>}</p>
+    <p className="auth-links"><a href="/">Back to home</a>{user?.role === 'admin' && <> · <a href="/admin">Dashboard</a></>}</p>
   </AuthLayout>
 }

@@ -113,13 +113,13 @@ export default function AdminPage() {
   const signOut = async () => { await logout(); location.href = '/' }
 
   return <>
-    <Head><title>Admin · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
+    <Head><title>Dashboard · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
     <header className={`site-nav ${styles.nav}`}><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a>{user && <span className="who"><a href="/">Home</a><a href="/account" title={user.username}>{user.username}</a><button type="button" className="nav-button" onClick={signOut}>Sign out</button></span>}</header>
     <main className={styles.main}>
-      <div className={styles.heading}><div><h1>Admin</h1><p>Manage accounts and rooms.</p></div>{user && <button type="button" className="secondary" onClick={() => void refresh()} disabled={loading || !!busy}>Refresh</button>}</div>
+      <div className={styles.heading}><div><h1>Dashboard</h1><p>Manage accounts and rooms.</p></div>{user && <button type="button" className="secondary" onClick={() => void refresh()} disabled={loading || !!busy}>Refresh</button>}</div>
       {!user ? <p role="status">Checking admin access…</p> : <>
         <div className={styles.tabs} role="tablist" aria-label="Manage">
-          <button type="button" id="users-tab" role="tab" aria-selected={tab === 'users'} aria-controls="users-panel" onClick={() => setTab('users')} disabled={!!busy}>User</button>
+          <button type="button" id="users-tab" role="tab" aria-selected={tab === 'users'} aria-controls="users-panel" onClick={() => setTab('users')} disabled={!!busy}>Users</button>
           <button type="button" id="rooms-tab" role="tab" aria-selected={tab === 'rooms'} aria-controls="rooms-panel" onClick={() => setTab('rooms')} disabled={!!busy}>Rooms</button>
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}

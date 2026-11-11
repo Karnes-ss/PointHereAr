@@ -45,6 +45,12 @@ try {
   await adminPage.waitForURL(`${baseUrl}/admin`)
   await row(adminPage, account.username).getByRole('button', {name: `Disable ${account.username}`, exact: true}).waitFor()
 
+  // Admins reach the dashboard from the home page.
+  await adminPage.goto(`${baseUrl}/`)
+  await adminPage.getByRole('link', {name: 'Dashboard', exact: true}).click()
+  await adminPage.waitForURL(`${baseUrl}/admin`)
+  await adminPage.getByRole('heading', {name: 'Dashboard', exact: true}).waitFor()
+
   // Management pages expose metadata only, and narrow screens scroll the table rather than the page.
   for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}, {width: 320, height: 844}]) {
     await adminPage.setViewportSize(viewport)

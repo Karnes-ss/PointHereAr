@@ -32,12 +32,30 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     room.lock = null
     control(room.phone, {type: MSG.RELEASE_ANNOTATION, from: holder}); broadcastLock(room)
   }
-  function approvePair(room, viewer, resumed = false) {
+  function approvePair(room, viewer, resumed = false, auto = false) {
     if (!online(room.phone) || !online(viewer)) return
-    viewer.approved = viewer.approvedOnce = room.activated = true
-    viewer.rejected = false
-    const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(viewer.id), resumed}
+    viewer.approved = viewer.approvedOnce = room.activated = room.consented = true
+    viewer.rejected = viewer.declined = false
+    if (viewer.userId !== null) { room.approvedUserIds.add(viewer.userId); room.declinedUserIds.delete(viewer.userId) }
+    const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(viewer.id), resumed, auto}
     send(room.phone, message); send(viewer, message)
+  }
+  // Once the phone has agreed to share, later viewers come straight in unless it asked to approve each one.
+  // An account it already let in comes back without asking; anyone it turned down is always asked.
+  function admitsWithoutAsking(room, viewer) {
+    const account = viewer.userId !== null
+    if (viewer.declined || (account && room.declinedUserIds.has(viewer.userId))) return false
+    return (room.consented && !room.askEach) || (account && room.approvedUserIds.has(viewer.userId))
+  }
+  function admit(room, viewer) {
+    if (viewer.approvedOnce) approvePair(room, viewer, true)
+    else if (admitsWithoutAsking(room, viewer)) approvePair(room, viewer, false, true)
+    else requestApproval(room, viewer)
+  }
+  function admitWaiting(room) {
+    for (const viewer of activeViewers(room)) {
+      if (online(viewer) && !viewer.approvedOnce && admitsWithoutAsking(room, viewer)) approvePair(room, viewer, false, true)
+    }
   }
   function requestApproval(room, viewer) {
     if (!online(room.phone) || !online(viewer)) return
@@ -87,7 +105,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     if (!['phone', 'expert'].includes(role) || (role === 'expert' && !create && !/^[A-Z2-9]{6}$/.test(room || ''))) { socket.destroy(); return }
     wss.handleUpgrade(req, socket, head, ws => {
       Object.assign(ws, {role, create, requestedRoom: room, ownerToken: url.searchParams.get('token'), user,
-        address: clientAddress(req)})
+        typedName: url.searchParams.get('name') || '', address: clientAddress(req)})
       wss.emit('connection', ws)
     })
   }
@@ -141,6 +159,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
         // decides afresh what to share, so every viewer asks again.
         Object.assign(person, {token: randomBytes(24).toString('base64url'), userId: ws.user?.id ?? null, name: ws.user?.username || 'Camera'})
         for (const viewer of room.viewers.values()) viewer.approved = viewer.approvedOnce = false
+        room.consented = false; room.approvedUserIds.clear()
       }
       if (!person) room.phone = person = participant(room, 'phone', ws.user)
     } else {
@@ -153,7 +172,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       if (!person || person.rejected || (!person.approvedOnce && !online(person))) {
         if (activeViewers(room).length >= maxViewers) return fail(ws, ERR.ROOM_FULL, 'This room is full')
         if (!person) {
-          person = participant(room, 'expert', ws.user); room.viewers.set(person.id, person)
+          person = participant(room, 'expert', ws.user, ws.typedName); room.viewers.set(person.id, person)
           if (owner) room.creatorViewerId = person.id
         }
         person.rejected = false
@@ -174,12 +193,10 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     send(person, {type: MSG.JOINED, room: room.code, participantId: person.id, name: person.name, token: person.token,
       createdBy: room.createdBy, isCreator: person.role === room.createdBy && (person.role === 'phone' || person.id === room.creatorViewerId),
       pending: true, peerOnline: ws.role === 'phone' ? activeViewers(room).some(online) : online(room.phone),
-      reconnectWindowMs: reconnectLifetimeMs, expiresIn: room.activated ? null : Math.max(0, room.expiresAt - now())})
+      reconnectWindowMs: reconnectLifetimeMs, expiresIn: room.activated ? null : Math.max(0, room.expiresAt - now()),
+      ...(ws.role === 'phone' ? {askEach: room.askEach} : {})})
     if (room.createdBy === 'phone' && ws.role === 'expert') send(person, {type: MSG.INVITATION, name: room.ownerName})
-    for (const viewer of ws.role === 'phone' ? activeViewers(room) : [person]) {
-      if (viewer.approvedOnce) approvePair(room, viewer, true)
-      else requestApproval(room, viewer)
-    }
+    for (const viewer of ws.role === 'phone' ? activeViewers(room) : [person]) admit(room, viewer)
     broadcastMembers(room); control(person, lockMessage(room))
     ws.on('message', data => {
       let msg
@@ -189,10 +206,15 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       if (msg.type === MSG.PING) return send(person, {type: MSG.PONG})
       if (ws.role === 'phone') {
         if (msg.type === MSG.END_ROOM) { endRoom(room.code, 'The person sharing ended the session', END.PHONE_ENDED); return }
+        if (msg.type === MSG.JOIN_POLICY) {
+          room.askEach = msg.askEach === true
+          if (!room.askEach) admitWaiting(room)
+          return
+        }
         if ([MSG.APPROVE, MSG.REJECT, MSG.REMOVE].includes(msg.type)) {
           const viewer = selectViewer(room, msg)
           if (!viewer || viewer.removed) return
-          if (msg.type === MSG.APPROVE) approvePair(room, viewer)
+          if (msg.type === MSG.APPROVE) { approvePair(room, viewer); admitWaiting(room) }
           else {
             releaseLock(room, viewer.id); viewer.approved = viewer.approvedOnce = false; viewer.lastDisconnectAt = now()
             if (msg.type === MSG.REMOVE) {
@@ -200,7 +222,11 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
               if (viewer.userId !== null) room.removedUserIds.add(viewer.userId)
               if (viewer.id === room.creatorViewerId) room.creatorViewerId = null
               send(viewer, {type: MSG.ENDED, code: END.REMOVED, reason: 'You were removed from the room'})
-            } else { viewer.rejected = true; send(viewer, {type: MSG.REJECTED}) }
+            } else {
+              viewer.rejected = viewer.declined = true
+              if (viewer.userId !== null) { room.declinedUserIds.add(viewer.userId); room.approvedUserIds.delete(viewer.userId) }
+              send(viewer, {type: MSG.REJECTED})
+            }
             viewer.ws?.close(); viewer.ws = null
           }
           broadcastMembers(room); return

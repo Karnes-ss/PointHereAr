@@ -3,6 +3,7 @@ import {WebSocket} from 'ws'
 import {launchBrowser} from './helpers/browser.mjs'
 import {testUser} from './helpers/account.mjs'
 import {safeNext} from '../lib/session.ts'
+import {openViewer} from './helpers/viewer.mjs'
 
 for (const value of [null, [], 'https://evil.example', '//evil.example', '//pointhere.invalid/path', '/\\evil.example', '/\t/evil.example', '/\n/evil.example', '/\r/evil.example']) {
   assert.equal(safeNext(value), '/', `Unsafe redirect: ${JSON.stringify(value)}`)
@@ -145,7 +146,7 @@ try {
   await guestPage.getByLabel('Room code').fill(pageViewerRoom.room)
   await guestPage.getByRole('button', {name: 'Join room', exact: true}).click()
   await guestPage.locator('#room-code').getByText(pageViewerRoom.room).waitFor()
-  await guestPage.goto(`${baseUrl}/expert.html?room=${pageCameraRoom.room}`)
+  await openViewer(guestPage, `${baseUrl}/expert.html?room=${pageCameraRoom.room}`)
   await guestPage.getByText('Joining as a guest').waitFor()
   await guestPage.getByRole('heading', {name: `${alice.username} invited you to take a look`}).waitFor()
   await guestPage.goto(`${baseUrl}/login`)

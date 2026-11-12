@@ -28,6 +28,7 @@
     "test:server-guards": "node tests/server-guards.mjs",
     "test:account-self": "node tests/account-self.mjs",
     "test:multi-viewer": "node tests/multi-viewer.mjs",
+    "test:join-consent": "node tests/join-consent.mjs",
     "test:multi-viewer-ui": "node tests/multi-viewer-ui.mjs",
     "test:viewer-session": "node tests/viewer-session.mjs",
     "test:realtime": "node tests/realtime.mjs",

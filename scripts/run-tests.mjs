@@ -14,7 +14,7 @@ const {scripts} = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const names = Object.keys(scripts).filter(name => name.startsWith('test:'))
 for (const name of only) if (!names.includes(`test:${name}`)) throw new Error(`未知测试：${name}`)
 // Keep pure functions first, socket/API fixtures second, browser suites last.
-const first = ['anchors', 'alignment', 'stroke', 'ice', 'realtime', 'room-lifecycle', 'invite', 'rooms', 'admin', 'multi-viewer', 'server-guards']
+const first = ['anchors', 'alignment', 'stroke', 'ice', 'realtime', 'room-lifecycle', 'invite', 'rooms', 'admin', 'multi-viewer', 'join-consent', 'server-guards']
 const ordered = [...first.map(name => `test:${name}`), ...names.filter(name => !first.includes(name.slice(5)))]
   .filter(name => names.includes(name) && (!only.length || only.includes(name.slice(5))))
 if (production) {

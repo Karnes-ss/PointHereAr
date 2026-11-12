@@ -34,6 +34,7 @@ export const MSG = Object.freeze({
   ANNOTATION_LOCK: 'annotation-lock',
   ANNOTATION_BUSY: 'annotation-busy',
   VIEWER_SIGNAL: 'viewer-signal',
+  JOIN_POLICY: 'join-policy',
 })
 
 export const ERR = Object.freeze({

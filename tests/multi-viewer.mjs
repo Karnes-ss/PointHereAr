@@ -32,6 +32,8 @@ function drain(...peers) { peers.forEach(peer => { peer.messages.length = 0 }) }
 try {
   const phone = connect('role=phone', true), p = await phone.take('joined')
   assert.equal(p.participantId, 'phone'); assert.equal(p.isCreator, true)
+  // This suite covers asking for every viewer; first-consent admission has its own suite (join-consent)
+  phone.send({type: 'join-policy', askEach: true})
   const viewers = [], joined = []
   for (let i = 0; i < 3; i++) {
     const viewer = connect(`role=expert&room=${p.room}`), info = await viewer.take('joined')
@@ -154,7 +156,7 @@ try {
   owner.send({type: 'clear', from: 'fake'})
   assert.equal((await camera.take('clear')).from, oj.participantId)
   const other = connect(`role=expert&room=${oj.room}`), otherJoined = await other.take('joined')
-  await approve(camera, other, otherJoined)
+  assert.equal((await other.take('approved')).auto, true); await camera.take('approved')
   other.send({type: 'end-room'}); await barrier(other, camera)
   assert.equal(service.rooms.has(oj.room), true, 'Only the phone and the creator end a room')
   await owner.close(); await camera.take('peer-left')

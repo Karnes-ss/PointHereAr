@@ -57,6 +57,8 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
       sessionStorage.setItem(`pointhere-room-${shared.code}`, msg.token)
       history.replaceState(null, '', `/phone.html?room=${shared.code}${shared.forceRelay ? '&relay=1' : ''}${shared.simulationEnabled ? '&simulate=1' : ''}`)
       shared.$('room-code').textContent = shared.code
+      shared.consented = false
+      shared.$('ask-each').checked = msg.askEach === true
       shared.$('copy-link').classList.toggle('hidden', shared.roomCreator === 'expert')
       shared.$('copy-link').disabled = shared.roomCreator === 'expert'
       if (shared.roomCreator === 'expert' && !shared.simulationEnabled) shared.$('startup').classList.add('hidden')
@@ -65,14 +67,16 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
       shared.showJoinRequest(msg)
     } else if (msg.type === MSG.APPROVED) {
       shared.notice.recovered()
+      shared.consented = true
       shared.approveViewer(msg)
       shared.finishJoinRequest(msg.participantId)
       shared.$('camera-off').classList.add('hidden')
-      // A reloaded page is let back in without asking, but the camera only starts on a tap
-      if (msg.resumed && !shared.running) {
+      if (msg.auto) shared.joinedToast(msg.name)
+      // A reloaded page lets viewers back in without asking, but the camera only starts on a tap
+      if ((msg.resumed || msg.auto) && !shared.running) {
         shared.$('startup').classList.remove('hidden')
         shared.status('They’re still in the room. Tap “Open camera” to keep sharing')
-      } else shared.status('Allowed. Connecting video and sound…')
+      } else if (!msg.auto) shared.status('Allowed. Connecting video and sound…')
     } else if (msg.type === MSG.MEDIA_READY) {
       shared.readyViewer(msg)
     } else if (msg.type === MSG.PEER_LEFT) {

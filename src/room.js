@@ -1,5 +1,5 @@
 import {MSG} from './protocol.js'
-export function connectRoom(role, room, onMessage, onState, token, create = false) {
+export function connectRoom(role, room, onMessage, onState, token, create = false, name = '') {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   let ws, stopped = false, deadline = null, attempt = 0, windowMs = 5 * 60_000
   let retryTimer, countdownTimer, heartbeatTimer, lastSeen = 0
@@ -34,6 +34,7 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
     if (room) query.set('room', room)
     if (token) query.set('token', token)
     if (create) query.set('create', '1')
+    if (name) query.set('name', name)
     const socket = ws = new WebSocket(`${protocol}//${location.host}/ws?${query}`)
     socket.onopen = () => {
       if (socket !== ws || stopped) return socket.close()

@@ -211,7 +211,7 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .my-rooms li>span{flex:1;min-width:0;font-weight:600;letter-spacing:.06em}
 .my-rooms small{display:block;margin-top:2px;font-size:13px;font-weight:400;letter-spacing:0;color:var(--gray)}
 .my-rooms .secondary{min-height:36px;padding:0 16px;font-size:14px}
-.join-line input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid var(--gray-2);border-radius:0;background:var(--paper);font-size:17px;letter-spacing:.12em;text-transform:uppercase}
+.join-line input{flex:1;min-width:0;width:0;height:48px;padding:0 14px;border:1px solid var(--gray-2);border-radius:0;background:var(--paper);font-size:17px;letter-spacing:.12em;text-transform:uppercase}
 .join-line input:focus{outline:3px solid rgba(29,29,31,.1);border-color:var(--ink)}
 .join-line .secondary{min-height:48px}
 .status-bar{width:min(640px,100% - 32px);padding:14px 44px 18px;background:var(--paper);border-top:1px solid var(--line);display:grid;gap:8px}
@@ -320,6 +320,7 @@ button:disabled{cursor:not-allowed;opacity:.4}
   .phone-bottom{left:auto;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom));width:min(340px,44vw);max-width:none;margin:0;overflow-y:auto;pointer-events:auto}
   .freeze-banner{left:calc(12px + env(safe-area-inset-left));right:calc(min(340px,44vw) + 24px + env(safe-area-inset-right));top:calc(72px + env(safe-area-inset-top))}
   .startup{max-height:calc(100dvh - 24px);overflow-y:auto}
+  .join-toast{position:static;margin-bottom:10px}
 }
 
 .connection-notice{position:fixed!important;z-index:20;top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:12px 14px;font-size:14px;line-height:1.5;text-align:center;pointer-events:none}
@@ -332,6 +333,16 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .member-row span{flex:1;min-width:0;overflow-wrap:anywhere}
 .member-row small{display:block;font-size:12px;opacity:.75;margin-top:3px}
 .member-row button{min-height:30px;padding:0 12px;font-size:13px}
+.ask-each{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);font-size:13px;cursor:pointer}
+.ask-each input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+/* Floats just above the sheet, clear of the top bar and the open viewer list */
+.join-toast{position:absolute;left:0;bottom:calc(100% + 10px);max-width:100%;padding:9px 14px;background:rgba(29,29,31,.88);color:#fff;font-size:14px;font-weight:600;overflow-wrap:anywhere;pointer-events:none}
+.join-later{margin:10px 0 0;font-size:13px;opacity:.75}
+.guest-name{margin-top:20px}
+.guest-name label{display:block;font-size:14px;font-weight:600}
+.guest-name .join-line input{letter-spacing:normal;text-transform:none}
+.guest-name small{display:block;margin-top:8px;font-size:13px;color:var(--gray)}
+[data-naming] .create-room,[data-naming] .join-existing,[data-naming] .my-rooms,[data-naming] #peer-status{display:none}
 #phone-lock-status{font-size:14px;color:var(--accent,#2f5cff);margin-top:6px}
 .phone-page .freeze-banner{top:calc(122px + env(safe-area-inset-top))}
 #phone-viewers[open] ~ .freeze-banner{display:none}

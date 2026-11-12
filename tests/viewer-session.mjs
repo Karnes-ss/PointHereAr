@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const base = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
@@ -62,10 +63,11 @@ try {
   await a.waitForFunction(() => typeof window.__copied === 'string')
   assert.equal(await a.evaluate(() => window.__copied), `https://share.example.test/expert.html?room=${code}`)
   // own=1 without a credential is also a new viewer, never a client-side ownership gate.
-  await b.goto(`${base}/expert.html?room=${code}&own=1`)
-  await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
-  await c.goto(`${base}/expert.html?room=${code}`)
-  await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
+  // The camera agreed when the creator joined, so viewers on the shared link come straight in and the phone is told
+  await openViewer(b, `${base}/expert.html?room=${code}&own=1`)
+  await phone.locator('#join-toast').getByText('Viewer 2 joined', {exact: true}).waitFor()
+  await openViewer(c, `${base}/expert.html?room=${code}`)
+  await phone.locator('#join-toast').getByText('Viewer 3 joined', {exact: true}).waitFor()
   for (const page of [a, b, c]) {
     await live(page)
     await page.getByText('3 watching', {exact: true}).waitFor()
@@ -89,7 +91,7 @@ try {
   await phone.waitForFunction(() => [...document.querySelectorAll('audio[data-viewer-id]')].filter(element => element.srcObject?.getAudioTracks()[0]?.readyState === 'live').length === 3)
   assert.equal(await a.locator('#clear-expert').isVisible(), true)
   for (const page of [b, c]) assert.equal(await page.locator('#clear-expert').isHidden(), true)
-  console.log('PASS: 同一链接三观看者逐人审批、创建者邀请/清除、无凭据加入和三角音频连接')
+  console.log('PASS: 同一链接三观看者（首位同意后其余自动进入并提示）、创建者邀请/清除、无凭据加入和三角音频连接')
 
   await freeze(a)
   for (const page of [b, c]) await page.locator('#annotation-owner').getByText(`${owner.username} is annotating`, {exact: true}).waitFor()

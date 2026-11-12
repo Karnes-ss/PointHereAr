@@ -42,6 +42,10 @@ export function createPhoneUi(shared) {
   function bindPhoneUi() {
     shared.$('start-ar').onclick = shared.startAR
     shared.$('start-sim').onclick = shared.startSim
+    shared.$('ask-each').onchange = event => {
+      shared.send({type: MSG.JOIN_POLICY, askEach: event.target.checked})
+      renderJoinRequest()
+    }
     if (shared.simulationEnabled) shared.$('start-sim').classList.remove('hidden')
     shared.$('approve-join').onclick = () => {
       if (!shared.running && !shared.simulationEnabled && !shared.arReady) return
@@ -94,10 +98,19 @@ export function createPhoneUi(shared) {
     const request = shared.joinRequests[0]
     if (!request) return shared.$('join-request').classList.add('hidden')
     shared.$('join-request-text').textContent = `${request.name || 'Someone'} wants to see your camera. Allow?`
+    shared.$('join-request-later').classList.toggle('hidden', shared.consented || shared.$('ask-each').checked)
     shared.$('join-request').classList.remove('hidden')
     // Invited and asked before the camera is on: say plainly that nothing is being shared yet
     shared.$('camera-off').classList.toggle('hidden', shared.running)
     shared.updateApprovalButton()
+  }
+  let toastTimer
+  function joinedToast(name) {
+    const toast = shared.$('join-toast')
+    toast.textContent = `${name} joined`
+    toast.classList.remove('hidden')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 4000)
   }
   function finishJoinRequest(id) {
     shared.joinRequests = shared.joinRequests.filter(request => request.participantId !== id)
@@ -139,5 +152,5 @@ export function createPhoneUi(shared) {
     renderMembers()
   }
 
-  return {showJoinRequest, finishJoinRequest, clearJoinRequests, updateParticipants, updateLock, status, pill, updateApprovalButton, bindPhoneUi}
+  return {showJoinRequest, finishJoinRequest, joinedToast, clearJoinRequests, updateParticipants, updateLock, status, pill, updateApprovalButton, bindPhoneUi}
 }

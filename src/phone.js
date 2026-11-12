@@ -118,6 +118,10 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
         shared.$('start-sim').disabled = true
         shared.$('approve-join').disabled = true
       }
+      if ([ERR.ROLE_TAKEN, ERR.OWNER_ONLY].includes(msg.code) && shared.resumeCode) {
+        suggestWatchingRoom()
+        cameraChecked.then(suggestWatchingRoom)
+      }
       shared.status(shared.terminalMessage)
     }
   } catch (error) { console.error(error); shared.status('Something went wrong. Please refresh the page') }
@@ -130,6 +134,13 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
   }
 }, shared.resumeToken) }
 
+function suggestWatchingRoom() {
+  shared.$('startup').classList.remove('hidden')
+  shared.$('start-ar').textContent = 'Watch this room instead'
+  shared.$('start-ar').disabled = false
+  shared.$('start-ar').onclick = () => { location.href = `/expert.html?room=${shared.resumeCode}` }
+  shared.status(shared.terminalMessage)
+}
 // A computer that cannot open the AR camera would only hold a useless room against the account's
 // limit, so a new room waits for the camera check and computers are sent to the computer flow.
 function suggestComputerRoom() {

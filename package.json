@@ -33,6 +33,8 @@
     "test:viewer-session": "node tests/viewer-session.mjs",
     "test:realtime": "node tests/realtime.mjs",
     "test:room-lifecycle": "node tests/room-lifecycle.mjs",
+    "test:room-code": "node tests/room-code.mjs",
+    "test:room-code-ui": "node tests/room-code-ui.mjs",
     "test:ice": "node tests/ice-servers.mjs"
   },
   "dependencies": {

@@ -1,17 +1,10 @@
-import {useEffect, useState, type FormEvent} from 'react'
+import {useEffect, useState} from 'react'
+import {RoomCodeForm} from '@/components/room-code-form'
 import {currentUser, passwordUrl} from '@/lib/session'
 import Head from 'next/head'
 
 export default function PhonePage() {
   const [needsLogin, setNeedsLogin] = useState(false)
-  const [roomCode, setRoomCode] = useState('')
-  const [roomError, setRoomError] = useState('')
-  function joinRoom(event: FormEvent) {
-    event.preventDefault()
-    const code = roomCode.trim().toUpperCase()
-    if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('A room code is 6 letters or digits. Please check it')
-    location.href = `/phone.html?room=${code}`
-  }
   useEffect(() => {
     let active = true
     document.body.classList.add('phone-page')
@@ -29,7 +22,7 @@ export default function PhonePage() {
     <div id="connection-notice" className="connection-notice glass thick hidden" role="status" aria-live="polite" />
     <Head><title>Camera · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /></Head>
     <canvas id="camera" />
-    {needsLogin && <div className="startup"><h1>Sign in to create a room</h1><a className="primary" href="/login?next=/phone.html">Sign in</a><form onSubmit={joinRoom}><label htmlFor="phone-join-code">I have a room code</label><div className="join-line"><input id="phone-join-code" className="input" aria-label="Room code" maxLength={6} value={roomCode} onChange={event => setRoomCode(event.target.value)} placeholder="6-character room code" /><button className="secondary" type="submit">Join room</button></div>{roomError && <p role="alert">{roomError}</p>}</form></div>}
+    {needsLogin && <div className="startup"><h1>Sign in to create a room</h1><a className="primary" href="/login?next=/phone.html">Sign in</a><RoomCodeForm label="I have a room code" /></div>}
     <div className={`phone-shell${needsLogin ? ' hidden' : ''}`}>
       <header className="topbar"><div className="strip glass"><span className="eyebrow">PointHereAr <span id="mode-badge" /></span><strong id="phone-mode-label">Live camera</strong></div><span className="strip glass"><span id="tracking-pill" className="pill">Camera off</span></span></header>
       <details id="phone-viewers" className="member-panel glass"><summary id="phone-viewer-count">0 watching</summary><div id="phone-viewer-list" /><label className="ask-each"><input id="ask-each" type="checkbox" />Ask before new viewers join</label></details>

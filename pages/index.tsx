@@ -3,10 +3,19 @@ import Head from 'next/head'
 import qrcode from 'qrcode-generator'
 import {currentUser, logout, type User} from '@/lib/session'
 import {invitationLink} from '@/src/share-link.js'
+import {RoomCodeForm} from '@/components/room-code-form'
+
+function HomeActions({isComputer}: {isComputer: boolean}) {
+  return <div className="home-actions">{isComputer
+    ? <><a key="room" className="primary" href="/expert.html?create=1">Create room</a><a key="camera" className="secondary" href="/phone.html">Share my camera</a></>
+    : <><a key="camera" className="primary" href="/phone.html">Share my camera</a><a key="room" className="secondary" href="/expert.html?create=1">Create room</a></>}</div>
+}
 
 export default function HomePage() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [qrSvg, setQrSvg] = useState<string | null>(null)
+  const [isComputer, setIsComputer] = useState(false)
+  useEffect(() => { setIsComputer(!matchMedia('(pointer: coarse)').matches) }, [])
   useEffect(() => { currentUser().then(setUser) }, [])
   useEffect(() => {
     let active = true
@@ -44,8 +53,9 @@ export default function HomePage() {
             <div>
               <h1>See their view.<br />Point right at it.</h1>
               <p className="home-intro">They share their phone camera; you freeze the image and tap. <b>Arrows stay anchored to real objects</b> as the phone moves.</p>
-              <div className="home-actions"><a className="primary" href="/phone.html">Share my camera</a><a className="secondary" href="/expert.html?create=1">Create room</a></div>
+              <HomeActions isComputer={isComputer} />
               <p className="home-hint">On a phone, share your camera. On a computer, create a room and send the invite link to a phone.</p>
+              <RoomCodeForm label="Have a room code?" />
             </div>
             <div className="home-visual">
               <div className="home-duo">
@@ -146,7 +156,7 @@ export default function HomePage() {
 
           <div className="home-cta">
             <h2>Ready to point at it?</h2>
-            <div className="home-actions"><a className="primary" href="/phone.html">Share my camera</a><a className="secondary" href="/expert.html?create=1">Create room</a></div>
+            <HomeActions isComputer={isComputer} />
           </div>
         </div>
       </main>

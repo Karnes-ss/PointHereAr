@@ -186,6 +186,27 @@ button:disabled{cursor:not-allowed;opacity:.4}
 }
 
 
+/* Room-code entry shared by the home page and the signed-out camera page. */
+.home .room-code-form,.startup .room-code-form{min-width:0;margin-top:24px;text-align:left}
+.home .room-code-form label,.startup .room-code-form label{display:block;font-size:16px;font-weight:500}
+.home .room-code-line,.startup .room-code-line{display:flex;gap:10px;margin-top:10px;min-width:0}
+.home .room-code-line .input,.startup .room-code-line .input{flex:1;min-width:0;width:0;letter-spacing:.12em;text-transform:uppercase}
+.home .room-code-line button,.startup .room-code-line button{flex:none}
+.home .room-code-choice h2,.startup .room-code-choice h2{margin:0;font-size:22px;line-height:1.3;font-weight:600;letter-spacing:0}
+.home .room-code-choice p,.startup .room-code-choice p{margin:10px 0 0;font-size:18px;line-height:1.5;color:var(--gray)}
+.home .room-code-actions,.startup .room-code-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.home .room-code-change,.startup .room-code-change{margin-top:16px;padding:0;font-size:16px;text-decoration:underline}
+.home .room-code-error,.startup .room-code-error{margin:10px 0 0;font-size:16px;line-height:1.5;color:var(--end);overflow-wrap:anywhere}
+.home .room-code-form{max-width:100%}
+.home .room-code-line .input{box-sizing:border-box}
+.home .room-code-choice h2{font-size:24px;line-height:1.3;letter-spacing:0}
+.home .room-code-choice p{font-size:18px}
+.startup .room-code-line button{width:auto;min-height:50px;margin:0}
+.startup .room-code-choice p{margin:10px 0 0;font-size:18px}
+.startup .room-code-actions{gap:0}
+.startup .room-code-change{width:auto;min-height:0;margin-top:16px;font-size:16px}
+.startup .room-code-error{margin:10px 0 0;color:var(--end);font-size:16px}
+
 /* Top bar: signed-in name and sign-out */
 .who{display:flex;align-items:center;gap:18px;color:var(--gray)}
 .nav-button{padding:6px 0;font-size:14px;color:var(--ink);opacity:.8}

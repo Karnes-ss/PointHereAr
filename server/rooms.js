@@ -289,6 +289,18 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       broadcastMembers(room)
     })
   })
+  function lookupRoom(code, address, user) {
+    sweep()
+    if (roomAttempts.blocked(address)) return {error: ERR.TOO_MANY_ATTEMPTS}
+    const room = rooms.get(code)
+    if (!room || isExpired(room)) {
+      if (room) endRoom(code, 'The room expired', END.ROOM_EXPIRED)
+      return {error: roomAttempts.fail(address) ? ERR.TOO_MANY_ATTEMPTS : ERR.ROOM_NOT_FOUND}
+    }
+    roomAttempts.reset(address)
+    const taken = online(room.phone) || (room.createdBy === 'phone' && room.createdById !== user?.id)
+    return {room: room.code, camera: taken ? 'taken' : 'open'}
+  }
   function listRooms() {
     return [...rooms.values()].map(room => ({code: room.code, ownerName: room.ownerName, status: roomStatus(room), createdAt: room.createdAt,
       phoneOnline: online(room.phone), viewersOnline: activeViewers(room).filter(online).length, viewerCount: activeViewers(room).length}))
@@ -308,6 +320,6 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     }
     return count
   }
-  return {rooms, upgrade, listRooms, endRoom, endRoomsCreatedBy, roomsCreatedBy, endRoomBy, sweep,
+  return {rooms, upgrade, lookupRoom, listRooms, endRoom, endRoomsCreatedBy, roomsCreatedBy, endRoomBy, sweep,
     close() { clearInterval(cleanup); for (const client of wss.clients) client.terminate(); wss.close() }}
 }

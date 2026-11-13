@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [joining, setJoining] = useState(false)
   const [roomCode, setRoomCode] = useState('')
   const [roomError, setRoomError] = useState('')
-  const [joinRole, setJoinRole] = useState('phone')
+  const [joinRole, setJoinRole] = useState('')
 
   useEffect(() => {
     if (!router.isReady) return
@@ -38,6 +38,7 @@ export default function LoginPage() {
     event.preventDefault()
     const code = roomCode.trim().toUpperCase()
     if (!/^[A-Z2-9]{6}$/.test(code)) return setRoomError('A room code is 6 letters or digits. Please check it')
+    if (!joinRole) return setRoomError('Choose whether to share your camera or view & annotate')
     location.href = `/${joinRole}.html?room=${code}`
   }
 

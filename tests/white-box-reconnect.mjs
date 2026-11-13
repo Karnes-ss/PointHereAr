@@ -100,7 +100,7 @@ test('WR05: rejected async callback is logged', async t => {
   assert.equal(warn.mock.callCount(), 1)
 })
 
-test('WR06: synchronous callback should use the same error handling', {todo: 'Synchronous onMessage exceptions escape Promise.resolve'}, t => {
+test('WR06: synchronous callback should use the same error handling', t => {
   t.mock.method(console, 'warn', () => {})
   const f = fixture(t, () => { throw new Error('callback failed') })
   assert.doesNotThrow(() => f.sockets[0].message({type: 'status'}))

@@ -36,12 +36,12 @@ async function check(id, title, tab, action) {
 try {
   await check('BB01', '未登录首页展示相机和建房入口', page, async () => {
     await goto(page, '/')
-    await page.getByRole('link', {name: 'Share my camera', exact: true}).waitFor()
-    await page.getByRole('link', {name: 'Create room', exact: true}).waitFor()
+    await page.locator('#home-hero').getByRole('link', {name: 'Share my camera', exact: true}).waitFor()
+    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).waitFor()
     await page.getByRole('link', {name: 'Sign in', exact: true}).waitFor()
   })
   await check('BB02', '未登录建房跳转登录并保留返回地址', page, async () => {
-    await page.getByRole('link', {name: 'Create room', exact: true}).click()
+    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
     await page.waitForURL(/\/login\?next=/)
     assert.match(new URL(page.url()).searchParams.get('next'), /expert/)
   })
@@ -97,7 +97,7 @@ try {
   })
   let code
   await check('BB11', '登录用户建房显示六位邀请房号', page, async () => {
-    await page.getByRole('link', {name: 'Create room', exact: true}).click()
+    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
     await page.locator('#invite-info').waitFor({state: 'visible'})
     code = (await page.locator('#invite-code').innerText()).trim()
     assert.match(code, /^[A-Z2-9]{6}$/)
@@ -105,6 +105,7 @@ try {
   })
   await check('BB12', '无效房号显示无法加入原因', visitor, async () => {
     await goto(visitor, '/expert?room=ZZZZZZ')
+    await visitor.locator('#guest-name-form').getByRole('button', {name: 'Join', exact: true}).click()
     await visitor.getByRole('heading', {name: 'Room no longer available', exact: true}).waitFor()
     await visitor.getByText('This room is no longer available. Create a new room and send the new link', {exact: true}).waitFor()
   })
@@ -121,7 +122,7 @@ try {
   })
   await check('BB15', '390px 首页无横向溢出', visitor, async () => {
     await goto(visitor, '/')
-    await visitor.getByRole('link', {name: 'Create room', exact: true}).waitFor()
+    await visitor.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).waitFor()
     assert.ok(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
   })
   await check('BB16', '390px 注册表单无横向溢出', visitor, async () => {

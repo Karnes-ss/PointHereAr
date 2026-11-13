@@ -50,7 +50,7 @@ export function createExpertLobby(shared) {
     shared.$('invite-link').textContent = 'Creating link…'
     shared.$('invite-qr').textContent = ''
     try {
-      const link = await invitationLink(`/phone.html?room=${code}`)
+      const link = await invitationLink(`/join?room=${code}`)
       if (shared.roomCode !== code) return
       const qr = qrcode(0, 'M')
       qr.addData(link); qr.make()
@@ -105,7 +105,7 @@ export function createExpertLobby(shared) {
     shared.$('copy-phone-link').onclick = async () => {
       const code = shared.$('invite-code').textContent
       let link
-      try { link = await invitationLink(`/phone.html?room=${code}`) }
+      try { link = await invitationLink(`/join?room=${code}`) }
       catch (error) { return shared.status(error.message) }
       try { await navigator.clipboard.writeText(link); shared.status('Link copied. Send it so they can open it on their phone') }
       catch { shared.status(`Couldn’t copy automatically. Send this link: ${link}`) }
@@ -145,9 +145,12 @@ export function createExpertLobby(shared) {
     detail.textContent = `${room.createdBy === 'phone' ? 'Started on phone' : 'Started on computer'} · ${room.status} · created ${time}`
     label.append(detail)
     row.append(label)
-    if (room.createdBy === 'expert' && !current) {
+    if (!current) {
       const back = document.createElement('button'); back.className = 'secondary'; back.textContent = 'Return to room'
-      back.onclick = () => { if (shared.join(room.code)) shared.acquireMicrophone() }
+      back.onclick = () => {
+        if (room.createdBy === 'phone') location.href = `/phone.html?room=${room.code}`
+        else if (shared.join(room.code)) shared.acquireMicrophone()
+      }
       row.append(back)
     }
     const end = document.createElement('button'); end.className = 'secondary'; end.textContent = 'End'

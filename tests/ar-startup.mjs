@@ -57,6 +57,40 @@ try {
   assert.equal(await stalled.getByRole('button', {name: 'Refresh and retry'}).isEnabled(), true)
   console.log('PASS: 不兼容设备明确提示，AR 引擎无响应时超时并提供重试')
 
+  const slowSdk = await context.newPage()
+  await slowSdk.clock.install()
+  let requested
+  const sdkRequested = new Promise(resolve => { requested = resolve })
+  await slowSdk.route('https://cdn.jsdelivr.net/npm/@8thwall/**', () => { requested() })
+  await slowSdk.goto(`${baseUrl}/phone.html`, {waitUntil: 'domcontentloaded'})
+  await sdkRequested
+  await slowSdk.clock.runFor(31_000)
+  await slowSdk.getByText('Camera components didn’t load. Check your connection and refresh', {exact: true}).waitFor()
+  assert.equal(await slowSdk.getByRole('button', {name: 'Refresh and retry', exact: true}).isEnabled(), true)
+  assert.equal(await slowSdk.locator('#room-code').textContent(), 'Not created')
+  await slowSdk.close()
+  console.log('PASS: SDK 下载挂起时超时提供重试，不会一直停留在建房中')
+
+  const host = await context.newPage()
+  await host.goto(`${baseUrl}/expert.html?create=1`)
+  await host.locator('#invite-info:not(.hidden)').waitFor()
+  const code = await host.locator('#invite-code').textContent()
+  const invited = await browser.newContext({viewport: {width: 320, height: 568}, isMobile: true, hasTouch: true})
+  const failedPhone = await invited.newPage()
+  let failDownload
+  const download = new Promise(resolve => { failDownload = resolve })
+  await failedPhone.route('https://cdn.jsdelivr.net/npm/@8thwall/**', async route => { await download; await route.abort() })
+  await failedPhone.goto(`${baseUrl}/phone.html?room=${code}`, {waitUntil: 'domcontentloaded'})
+  await failedPhone.locator('#room-code').getByText(code, {exact: true}).waitFor()
+  await failedPhone.locator('#join-request:not(.hidden)').waitFor()
+  failDownload()
+  await failedPhone.getByRole('button', {name: 'Camera unavailable', exact: true}).waitFor()
+  await failedPhone.getByRole('button', {name: 'Refresh camera', exact: true}).click({trial: true})
+  assert.equal(await failedPhone.locator('#approve-join').isDisabled(), true)
+  await failedPhone.screenshot({path: 'test-results/invited-camera-load-failure-320.png'})
+  await invited.close()
+  console.log('PASS: 受邀手机 SDK 失败后底部提供可点击的重试按钮，不会继续提示正在准备')
+
   // WeChat's built-in browser gets a hint to open the page in a real browser; others do not
   const wechat = await browser.newContext({userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.50'})
   const wechatPage = await wechat.newPage()

@@ -35,7 +35,7 @@ test('N05: process restart retains SQLite login but terminates browser room reco
   await page.getByRole('heading', {name: 'Room no longer available', exact: true}).waitFor()
 })
 
-test('N08-ws: oversized message closes only offending connection, app and other room survive', {timeout: 20000}, async t => {
+for (const malformed of ['oversized', 'invalid-utf8']) test(`N08-ws/${malformed}: closes only offending connection, app and other room survive`, {timeout: 20000}, async t => {
   const app = await appProcess(t)
   const owner = await api(app.base, '/api/register', null, {username: 'PayloadUser', password})
   const peers = [], connect = query => { const p = roomSocket(app.base.replace(/^http/, 'ws'), query, owner.cookie); peers.push(p); return p }
@@ -45,13 +45,14 @@ test('N08-ws: oversized message closes only offending connection, app and other 
   const viewer = connect(`role=expert&room=${p.room}`); await viewer.take('joined')
   viewer.ws.on('error', () => {})
   const closed = once(viewer.ws, 'close')
-  viewer.ws.send('x'.repeat(2000001))
+  if (malformed === 'oversized') viewer.ws.send('x'.repeat(2000001))
+  else viewer.ws.send(Buffer.from([0xc3, 0x28]), {binary: false})
   const [code] = await closed
   await sleep(300)
-  console.log('oversize close code:', code, 'application exit:', app.child.exitCode)
+  console.log(malformed, 'close code:', code, 'application exit:', app.child.exitCode)
   if (app.child.exitCode !== null) console.log(app.output)
   assert.equal(app.child.exitCode, null, 'Oversize input must not terminate application')
-  assert.equal(code, 1009)
+  assert.equal(code, malformed === 'oversized' ? 1009 : 1007)
   assert.equal((await api(app.base, '/api/health')).status, 200)
   other.send({type: 'ping'}); await other.take('pong')
 })

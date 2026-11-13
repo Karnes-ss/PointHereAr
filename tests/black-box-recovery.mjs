@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {randomBytes} from 'node:crypto'
 import {mkdir} from 'node:fs/promises'
 import {launchBrowser} from './helpers/browser.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:5173'
 const output = process.env.TEST_EVIDENCE_DIR || 'test-results/black-box-recovery'
@@ -108,7 +109,7 @@ test('BU11: pending signup disables resubmission and sends one request', () => s
 
 test('BU12: local invitation cannot falsely report a shareable link', () => scenario('BU12', async page => {
   await fill(page); await submit(page); await page.waitForURL(`${base}/`)
-  await page.getByRole('link', {name: 'Create room', exact: true}).click()
+    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
   await page.locator('#invite-info').waitFor({state: 'visible'})
   await page.getByRole('button', {name: 'Copy link', exact: true}).click()
   await page.getByText(/No address a phone can open yet/).first().waitFor()
@@ -128,7 +129,7 @@ test('BU13: empty, short and illegal room codes fail before navigation', () => s
 
 test('BU14: cancel room ending preserves it; confirm invalidates invitation', () => scenario('BU14', async (page, context) => {
   await fill(page); await submit(page); await page.waitForURL(`${base}/`)
-  await page.getByRole('link', {name: 'Create room', exact: true}).click()
+    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
   await page.locator('#invite-info').waitFor({state: 'visible'})
   const code = (await page.locator('#invite-code').innerText()).trim()
   const end = page.getByRole('button', {name: `End room ${code}`, exact: true})
@@ -143,7 +144,7 @@ test('BU14: cancel room ending preserves it; confirm invalidates invitation', ()
   const visitor = await browser.newContext()
   try {
     const tab = await visitor.newPage()
-    await tab.goto(`${base}/expert?room=${code}`, {waitUntil: 'domcontentloaded'})
+    await openViewer(tab, `${base}/expert?room=${code}`)
     await tab.getByRole('heading', {name: 'Room no longer available', exact: true}).waitFor()
   } finally { await visitor.close() }
   // Ending the current room must not leave its invitation presented as active.

@@ -42,7 +42,8 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     if (!shared.frozen?.pose) return true
     if (getMode() === 'simulate') return Math.hypot(shared.sim.x - shared.frozen.pose.x, shared.sim.y - shared.frozen.pose.y) > 40
     if (!getCamera()) return true
-    return getCamera().position.distanceTo(shared.frozen.pose.position) > shared.FREEZE_MOVE_METERS || getCamera().quaternion.angleTo(shared.frozen.pose.quaternion) > THREE.MathUtils.degToRad(shared.FREEZE_TURN_DEGREES)
+    // Quaternion angle calculation can round an exact boundary slightly upward.
+    return getCamera().position.distanceTo(shared.frozen.pose.position) > shared.FREEZE_MOVE_METERS || getCamera().quaternion.angleTo(shared.frozen.pose.quaternion) > THREE.MathUtils.degToRad(shared.FREEZE_TURN_DEGREES) + 1e-12
   }
 
   function requestFreeze(msg) {

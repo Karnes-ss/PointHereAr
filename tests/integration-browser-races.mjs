@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:5173'
 const output = process.env.TEST_EVIDENCE_DIR || 'test-results/integration-browser'
@@ -47,8 +48,9 @@ async function session(t) {
   await phone.getByRole('button', {name: 'Desktop simulation', exact: true}).click()
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const room = (await phone.locator('#room-code').innerText()).trim()
+  await send(phone, {type: 'join-policy', askEach: true})
   async function join(page) {
-    await page.goto(`${base}/expert?room=${room}`)
+    await openViewer(page, `${base}/expert?room=${room}`)
     await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
     await page.waitForFunction(() => document.querySelector('#live-video').videoWidth > 0)
   }

@@ -8,16 +8,21 @@ const browser = await launchBrowser({
   headless: true,
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 })
-const context = await browser.newContext({permissions: ['camera', 'microphone']})
+const context = await browser.newContext({permissions: ['camera', 'microphone'], viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true})
 await signInContext(context, baseUrl)
 const fakeEngine = `
   window.XRExtras = {
-    FullWindowCanvas: {pipelineModule: () => ({})},
+    // Match the real SDK's DOM side effects; a no-op misses controls moving offscreen.
+    FullWindowCanvas: {pipelineModule: () => ({onAttach({canvas}) {
+      Object.assign(document.body.style, {width: '100%', height: '100%', margin: '0px', padding: '0px', display: 'block'})
+      document.body.appendChild(canvas)
+      Object.assign(canvas.style, {width: '100%', height: '100%', display: 'block'})
+    }})},
     Loading: {pipelineModule: () => ({})},
     RuntimeError: {pipelineModule: () => ({})},
     PauseOnHidden: {pipelineModule: () => ({})},
   }
-  let pipeline
+  let pipeline, modules
   window.XR8 = {
     GlTextureRenderer: {pipelineModule: () => ({})},
     Threejs: {
@@ -25,8 +30,9 @@ const fakeEngine = `
       xrScene: () => ({camera: new window.THREE.PerspectiveCamera(60, 4 / 3, .01, 100), scene: new window.THREE.Scene()}),
     },
     XrController: {configure() {}, pipelineModule: () => ({}), updateCameraProjectionMatrix() {}},
-    addCameraPipelineModules(modules) { pipeline = modules.find(item => item.name === 'remote-guidance') },
+    addCameraPipelineModules(items) { modules = items; pipeline = modules.find(item => item.name === 'remote-guidance') },
     run({canvas}) {
+      modules.forEach(module => module.onAttach?.({canvas}))
       canvas.width = 640; canvas.height = 480
       pipeline.onStart()
       const ctx = canvas.getContext('2d')
@@ -82,6 +88,8 @@ try {
   console.log('PASS: 受邀手机页面重新加载后提示并可一键重新打开相机，画面恢复')
 
   const phoneFirst = await cameraPage(`${baseUrl}/phone.html`)
+  await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
+  assert.equal(await phoneFirst.getByRole('button', {name: 'End', exact: true}).isEnabled(), true, 'A created room can be ended before opening the camera')
   await phoneFirst.getByRole('button', {name: 'Open camera'}).click()
   await phoneFirst.getByText('Microphone on').waitFor()
   await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
@@ -93,6 +101,31 @@ try {
   await phoneFirst.getByRole('button', {name: 'Allow sharing', exact: true}).click()
   await connected(invitedExpert, phoneFirst)
   console.log('PASS: 相机端先建房，标注端加入并开启双向语音、视频')
+
+  for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}, {width: 320, height: 568}]) {
+    await phoneFirst.setViewportSize(viewport)
+    for (const selector of ['#mute-phone', '#clear-phone', '#end-phone', '#copy-link']) {
+      const button = phoneFirst.locator(selector)
+      const box = await button.boundingBox()
+      assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height,
+        `${selector} must remain inside ${viewport.width}x${viewport.height} after the SDK moves the canvas`)
+      await button.click({trial: true})
+    }
+    await phoneFirst.locator('#clear-phone').click()
+    await phoneFirst.getByText('Annotations cleared', {exact: true}).waitFor()
+  }
+  await phoneFirst.screenshot({path: 'test-results/phone-ar-controls-320.png'})
+  await phoneFirst.locator('#mute-phone').click()
+  await phoneFirst.getByText('You’re muted', {exact: true}).waitFor()
+  console.log('PASS: SDK 改写 body 并移动画布后，手机横竖屏按钮仍在屏幕内且可点击')
+
+  await phoneFirst.goto(`${baseUrl}/expert.html`)
+  const row = phoneFirst.locator('#my-rooms-list li').filter({hasText: secondCode})
+  await row.getByRole('button', {name: 'Return to room', exact: true}).click()
+  await phoneFirst.waitForURL(`${baseUrl}/phone.html?room=${secondCode}`)
+  await phoneFirst.getByRole('button', {name: 'Open camera', exact: true}).click()
+  await connected(invitedExpert, phoneFirst)
+  console.log('PASS: 手机创建的房间可从“我的房间”返回并恢复摄像头连接')
 } finally {
   await browser.close()
 }

@@ -111,7 +111,7 @@ test('WA03: freeze movement thresholds and owner-specific cancellation', t => {
   freeze.discardFreeze('missing')
 })
 
-test('WA04: exact 8-degree rotation should remain within freeze tolerance', {todo: 'Quaternion angle rounding exceeds the threshold by about 1.4e-15 radians'}, () => {
+test('WA04: exact 8-degree rotation should remain within freeze tolerance', () => {
   const camera = new THREE.PerspectiveCamera()
   const shared = {frozen: {pose: {position: camera.position.clone(), quaternion: camera.quaternion.clone()}}}
   const freeze = createPhoneFreeze(shared, {getMode: () => 'ar', getCamera: () => camera})

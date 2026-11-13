@@ -415,9 +415,11 @@ button:disabled{cursor:not-allowed;opacity:.4}
 
 /* Phone: the camera fills the screen; bars and sheets are light glass */
 .phone-page{width:100vw;height:100dvh;overflow:hidden;background:#111}
-.phone-page #__next{height:100%;position:relative}
-.phone-page #camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;touch-action:none}
-.phone-shell{position:relative;z-index:2;width:100%;height:100%;pointer-events:none}
+.phone-page #__next{height:100dvh;position:relative}
+.phone-page #camera{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:cover;touch-action:none}
+/* FullWindowCanvas moves the canvas to body and rewrites body height. Keep controls
+   attached to the viewport, independent of the SDK's document layout. */
+.phone-shell{position:fixed;inset:0;z-index:2;width:100%;height:100dvh;pointer-events:none}
 .phone-shell button,.phone-shell a{pointer-events:auto}
 .topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 0}
 .topbar>div.strip{flex-direction:column;align-items:flex-start;gap:2px}

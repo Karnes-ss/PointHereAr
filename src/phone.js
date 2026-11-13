@@ -57,6 +57,7 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
       sessionStorage.setItem(`pointhere-room-${shared.code}`, msg.token)
       history.replaceState(null, '', `/phone.html?room=${shared.code}${shared.forceRelay ? '&relay=1' : ''}${shared.simulationEnabled ? '&simulate=1' : ''}`)
       shared.$('room-code').textContent = shared.code
+      shared.$('end-phone').disabled = false
       shared.consented = false
       shared.$('ask-each').checked = msg.askEach === true
       shared.$('copy-link').classList.toggle('hidden', shared.roomCreator === 'expert')

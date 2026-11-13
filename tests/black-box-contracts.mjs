@@ -132,6 +132,7 @@ test('BC-ROOM-RACES: last seat, annotation contention, removal, end while discon
   let room
   try {
     const phone = connect('role=phone', account.cookie), p = await phone.take('joined'); room = p.room
+    phone.send({type: 'join-policy', askEach: true}); await barrier(phone)
     const viewers = []
     for (let i = 0; i < 2; i++) {
       const peer = connect(`role=expert&room=${room}`), info = await peer.take('joined')

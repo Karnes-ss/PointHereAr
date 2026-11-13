@@ -141,7 +141,10 @@ export function createAccounts(file) {
       return transaction(() => {
         let result
         try { result = insertUser.run(username, passwordHash, Date.now(), 'user', Date.now()) }
-        catch { throw new AccountError(409, 'That username is taken') }
+        catch (error) {
+          if (error.code === 'ERR_SQLITE_ERROR' && error.errcode === 2067) throw new AccountError(409, 'That username is taken')
+          throw error
+        }
         return {user: {username, role: 'user'}, token: startSession(Number(result.lastInsertRowid)), mustChangePassword: false}
       })
     },
@@ -150,7 +153,10 @@ export function createAccounts(file) {
       if (findUser.get(username)) throw new AccountError(409, 'That username is taken')
       const passwordHash = await hashPassword(password)
       try { insertUser.run(username, passwordHash, Date.now(), 'admin', null) }
-      catch { throw new AccountError(409, 'That username is taken') }
+      catch (error) {
+        if (error.code === 'ERR_SQLITE_ERROR' && error.errcode === 2067) throw new AccountError(409, 'That username is taken')
+        throw error
+      }
       return {username, role: 'admin'}
     },
     async login(username, password, address) {

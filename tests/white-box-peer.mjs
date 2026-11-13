@@ -125,7 +125,7 @@ for (const method of ['createOffer', 'setRemoteDescription', 'addIceCandidate'])
   })
 }
 
-test('WP05: client should ignore JSON null messages', {todo: 'Known defect: connectRoom reads message.type without checking null'}, t => {
+test('WP05: client should ignore invalid room message shapes', t => {
   let room
   t.after(() => room?.close())
   for (const [name, value] of Object.entries({location: {protocol: 'https:', host: 'example.org'}, window: {addEventListener() {}, removeEventListener() {}}})) {
@@ -140,6 +140,6 @@ test('WP05: client should ignore JSON null messages', {todo: 'Known defect: conn
   const received = []
   room = connectRoom('phone', null, message => received.push(message), () => {})
   assert.doesNotThrow(() => socket.onmessage({data: 'not json'}))
-  assert.doesNotThrow(() => socket.onmessage({data: 'null'}))
+  for (const data of ['null', '[]', '0', '"status"', '{}', '{"type":null}']) assert.doesNotThrow(() => socket.onmessage({data}))
   assert.deepEqual(received, [])
 })

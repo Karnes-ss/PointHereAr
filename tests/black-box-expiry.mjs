@@ -69,6 +69,8 @@ test('BT02: activated room accepts a new viewer after original invitation lifeti
   const a = socket(`role=expert&room=${joined.room}`), info = await a.take('joined')
   await phone.take('join-request'); phone.send({type: 'approve', participantId: info.participantId})
   await a.take('approved'); await phone.take('approved')
+  phone.send({type: 'join-policy', askEach: true})
+  phone.send({type: 'ping'}); await phone.take('pong')
   await delay(4300)
   const b = socket(`role=expert&room=${joined.room}`), added = await b.take('joined')
   assert.equal((await phone.take('join-request')).participantId, added.participantId)
@@ -92,6 +94,8 @@ test('BT03: temporary password works before expiry and fails after expiry', asyn
 
 test('BT04: real idle timer releases annotation ownership without a client command', async () => {
   const user = await account(), phone = socket('role=phone', user.cookie), joined = await phone.take('joined'), viewers = []
+  phone.send({type: 'join-policy', askEach: true})
+  phone.send({type: 'ping'}); await phone.take('pong')
   for (let i = 0; i < 2; i++) {
     const c = socket(`role=expert&room=${joined.room}`), info = await c.take('joined')
     await phone.take('join-request'); phone.send({type: 'approve', participantId: info.participantId})

@@ -8,6 +8,7 @@ for (const operation of ['end', 'delete']) test(`N03-${operation}: terminal HTTP
   await f.accounts.createAdmin('AdminRace', password)
   const admin = await f.api('/api/login', null, {username: 'AdminRace', password})
   const {phone, viewer, p, v} = await pair(f, owner.cookie)
+  phone.send({type: 'join-policy', askEach: true}); await barrier(phone)
   const pending = f.socket(`role=expert&room=${p.room}`), pj = await pending.take('joined')
   await phone.take('join-request')
   const recovered = f.socket(`role=expert&room=${p.room}&token=${v.token}`)
@@ -123,6 +124,7 @@ test('N08-http: 4096-byte limit rejects request without changing session', async
 
 test('N07: paused real TCP reader does not block two peers or controls', {timeout: 25000}, async t => {
   const f = await fixture(t), owner = await register(f), {phone, viewer, p, v} = await pair(f, owner.cookie)
+  phone.send({type: 'join-policy', askEach: true}); await barrier(phone)
   const fast = []
   for (let i = 0; i < 2; i++) {
     const peer = f.socket(`role=expert&room=${p.room}`), joined = await peer.take('joined')

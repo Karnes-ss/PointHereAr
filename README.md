@@ -112,7 +112,7 @@ Everything is configured with environment variables. For local development, put 
 ## Testing
 
 ```bash
-npm test                              # starts its own test server and runs all 27 suites
+npm test                              # starts its own test server and runs all registered suites
 npm test -- --only=rooms,invite       # run selected suites (names without "test:")
 npm run build && npm test -- --prod   # run against a production build
 npx tsc --noEmit -p .                 # type check
@@ -178,6 +178,7 @@ The project documents are written in Chinese.
 | [Black-box supplement](docs/黑盒测试补充报告-2026-11-12.md) | Additional cases and results |
 | [Black-box cases and device checks](docs/黑盒补充用例与真机验收.md) | Supplemental cases and physical-device acceptance |
 | [White-box report](docs/白盒测试报告-2026-11-12.md) | White-box coverage and results |
+| [Mobile fixes and regression checks](docs/testing/2026-11-13-mobile-fixes.md) | Camera controls, room re-entry, invitation roles and robustness fixes |
 
 ## Known limitations
 

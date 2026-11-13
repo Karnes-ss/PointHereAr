@@ -157,6 +157,7 @@ export function createExpertOverlay(shared) {
   }
 
   function receiveAnnotationResult(msg) {
+    if (msg.id && msg.id !== shared.frozenId) return
     shared.queuedGesture = null
     shared.drawOverlay()
     if (msg.ok && msg.kind === 'undo') shared.status(`Undone (${msg.count} left)`)

@@ -122,6 +122,9 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
   const selectViewer = (room, msg) => room.viewers.get(msg.participantId)
   const targetViewer = (room, msg) => room.viewers.get(msg.to)
   wss.on('connection', ws => {
+    // Protocol errors (including maxPayload/invalid UTF-8) belong to this socket;
+    // an unhandled EventEmitter error would otherwise bring down every room.
+    ws.on('error', () => ws.close())
     sweep()
     if (roomAttempts.blocked(ws.address)) return fail(ws, ERR.TOO_MANY_ATTEMPTS, 'Too many attempts. Please try again later')
     const creating = ws.create || (ws.role === 'phone' && !ws.requestedRoom)

@@ -5,6 +5,7 @@ import {randomBytes} from 'node:crypto'
 import {mkdir} from 'node:fs/promises'
 import {launchBrowser} from './helpers/browser.mjs'
 import {roomSocket} from './helpers/socket.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const base = process.env.BASE_URL
 if (!base || !process.env.DATABASE_FILE) throw new Error('Use npm test -- --prod --only=black-box-workflows (isolated database required)')
@@ -162,7 +163,7 @@ test('BW07: clearing annotations empties undo history and a new annotation still
   const guest = await browser.newContext({permissions: ['microphone', 'camera']})
   try {
     const viewer = await guest.newPage(); viewer.setDefaultTimeout(15000)
-    await viewer.goto(`${base}/expert?room=${code}`, {waitUntil: 'domcontentloaded'})
+    await openViewer(viewer, `${base}/expert?room=${code}`)
     await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
     await viewer.getByText('You’re connected. Click “Freeze” to point at something', {exact: true}).waitFor()
     await viewer.getByRole('button', {name: 'Undo', exact: true}).click()

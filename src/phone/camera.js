@@ -11,6 +11,7 @@ export function createPhoneCamera(shared) {
   shared.camera = undefined
   shared.tracking = 'Camera off'
   shared.arReady = false
+  shared.arPreparationFailed = false
   shared.arCompatible = true
   shared.arStartupTimer = null
   shared.arAttemptFailed = false
@@ -42,6 +43,7 @@ export function createPhoneCamera(shared) {
     shared.$('start-ar').disabled = false
     shared.$('start-ar').textContent = 'Refresh and retry'
     shared.$('start-ar').onclick = () => location.reload()
+    shared.$('retry-camera').classList.remove('hidden')
     shared.$('approve-join').disabled = true
     shared.pill('Camera didn’t open')
     shared.status(message)
@@ -75,7 +77,12 @@ export function createPhoneCamera(shared) {
       const script = document.createElement('script')
       script.src = url; script.crossOrigin = 'anonymous'
       if (preloadSlam) script.dataset.preloadChunks = 'slam'
-      script.onload = resolve; script.onerror = () => reject(new Error(`Couldn’t load ${url}`))
+      const timer = setTimeout(() => {
+        script.remove()
+        reject(new Error('Camera components took too long to load'))
+      }, 30000)
+      script.onload = () => { clearTimeout(timer); resolve() }
+      script.onerror = () => { clearTimeout(timer); reject(new Error(`Couldn’t load ${url}`)) }
       document.head.append(script)
     })
   }
@@ -108,9 +115,14 @@ export function createPhoneCamera(shared) {
       }
       if (!shared.terminalMessage) shared.updateApprovalButton()
     } catch (error) {
-      shared.$('start-ar').textContent = 'Camera unavailable'
-      if (shared.peerOnline) shared.$('approve-join').textContent = 'Camera unavailable'
-      if (!shared.running && !shared.terminalMessage) { console.error(error); shared.status('Camera components didn’t load. Check your connection and refresh') }
+      if (shared.running || shared.terminalMessage) return
+      shared.arPreparationFailed = true
+      shared.$('retry-camera').classList.remove('hidden')
+      shared.$('start-ar').textContent = 'Refresh and retry'
+      shared.$('start-ar').disabled = false
+      shared.$('start-ar').onclick = () => location.reload()
+      shared.updateApprovalButton()
+      console.error(error); shared.status('Camera components didn’t load. Check your connection and refresh')
     }
   }
 

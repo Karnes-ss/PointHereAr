@@ -27,6 +27,9 @@ export function createPhoneUi(shared) {
     if (shared.running || shared.simulationEnabled) {
       button.disabled = false
       button.textContent = 'Allow sharing'
+    } else if (shared.arPreparationFailed) {
+      button.disabled = true
+      button.textContent = 'Camera unavailable'
     } else if (!shared.arCompatible) {
       button.disabled = true
       button.textContent = 'This phone can’t open the AR camera'
@@ -41,6 +44,7 @@ export function createPhoneUi(shared) {
 
   function bindPhoneUi() {
     shared.$('start-ar').onclick = shared.startAR
+    shared.$('retry-camera').onclick = () => location.reload()
     shared.$('start-sim').onclick = shared.startSim
     shared.$('ask-each').onchange = event => {
       shared.send({type: MSG.JOIN_POLICY, askEach: event.target.checked})

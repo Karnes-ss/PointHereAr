@@ -16,6 +16,7 @@
     "test:accounts": "node tests/accounts.mjs",
     "test:rooms": "node tests/room-joining.mjs",
     "test:camera": "node tests/invited-camera.mjs",
+    "test:room-entry": "node tests/room-entry.mjs",
     "test:ar-startup": "node tests/ar-startup.mjs",
     "test:reconnect": "node tests/reconnect.mjs",
     "test:touch-zoom": "node tests/touch-zoom.mjs",

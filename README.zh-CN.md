@@ -112,7 +112,7 @@ NODE_ENV=production npm start   # PowerShell：$env:NODE_ENV='production'; npm s
 ## 测试
 
 ```bash
-npm test                          # 启动独立测试服务，依次运行全部 27 组测试
+npm test                          # 启动独立测试服务，依次运行全部已注册测试组
 npm test -- --only=rooms,invite   # 只运行指定的几组（名称不带 test:）
 npm run build && npm test -- --prod   # 用生产构建运行
 npx tsc --noEmit -p .             # 类型检查

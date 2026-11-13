@@ -54,6 +54,7 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
       if (socket !== ws || stopped) return
       let message
       try { message = JSON.parse(event.data) } catch { return }
+      if (!message || typeof message !== 'object' || Array.isArray(message) || typeof message.type !== 'string') return
       lastSeen = Date.now()
       if (message.type === MSG.PONG) return
       const recovering = deadline !== null
@@ -66,7 +67,8 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
         onState(recovering ? 'reconnected' : 'connected')
       }
       if ([MSG.ENDED, MSG.REJECTED, MSG.ERROR].includes(message.type)) close()
-      Promise.resolve(onMessage(message)).catch(error => console.warn('Room message failed', error))
+      try { Promise.resolve(onMessage(message)).catch(error => console.warn('Room message failed', error)) }
+      catch (error) { console.warn('Room message failed', error) }
       if (recovering && message.type === MSG.ERROR) onState('expired')
     }
   }

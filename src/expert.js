@@ -30,7 +30,7 @@ async function handleRoomMessage(connection, msg) {
         shared.roomCode = msg.room
         shared.$('invite-code').textContent = msg.room
         shared.$('session-code').textContent = msg.room
-        shared.lobby('Invite someone', 'Have them scan the QR code with their phone, or send the link. Once the room code matches, they tap “Allow sharing”.')
+        shared.lobby('Invite someone', 'Send the link or QR code. They choose whether to share their camera or just watch. Camera sharing starts only after they allow it.')
         shared.showInvite(msg.room)
         if (typeof msg.expiresIn === 'number') shared.startExpiry(msg.expiresIn)
         shared.$('room-input').value = ''
@@ -101,6 +101,11 @@ async function handleRoomMessage(connection, msg) {
       shared.stopMedia()
       shared.notice.clear()
       shared.terminalMessage = msg.code === END.OWNER_ENDED && shared.isCreator ? 'You ended the room' : shared.friendlyServerText(msg.code, msg.reason)
+      shared.stopExpiry()
+      shared.$('invite-info').classList.add('hidden')
+      shared.$('create-room').classList.remove('created')
+      shared.$('create-room').textContent = 'Create a new room'
+      shared.lobby('Room ended', shared.terminalMessage)
       shared.status(shared.terminalMessage)
       shared.loadMyRooms()
     } else if (msg.type === MSG.FROZEN_FRAME) {

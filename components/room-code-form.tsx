@@ -1,6 +1,6 @@
-import {useId, useState, type FormEvent} from 'react'
+import {useEffect, useId, useState, type FormEvent} from 'react'
 
-export function RoomCodeForm({label}: {label: string}) {
+export function RoomCodeForm({label, invitedRoom}: {label: string, invitedRoom?: string}) {
   const id = useId()
   const [code, setCode] = useState('')
   const [choice, setChoice] = useState<string | null>(null)
@@ -10,13 +10,22 @@ export function RoomCodeForm({label}: {label: string}) {
   async function join(event: FormEvent) {
     event.preventDefault()
     if (busy) return
+    await checkRoom(code)
+  }
+  useEffect(() => {
+    if (invitedRoom !== undefined) {
+      setCode(invitedRoom)
+      void checkRoom(invitedRoom)
+    }
+  }, [invitedRoom])
+  async function checkRoom(raw: string) {
     setError(''); setBusy(true)
     try {
-      const response = await fetch(`/api/rooms/${encodeURIComponent(code)}/lookup`, {cache: 'no-store'})
+      const response = await fetch(`/api/rooms/${encodeURIComponent(raw)}/lookup`, {cache: 'no-store'})
       const result = await response.json()
       if (!response.ok) { setError(result.error || 'Couldn’t check the room. Please try again'); return }
       if (!/^[A-Z2-9]{6}$/.test(result.room) || !['taken', 'open'].includes(result.camera)) throw new Error('Invalid room lookup')
-      if (result.camera === 'open' && matchMedia('(pointer: coarse)').matches) setChoice(result.room)
+      if (result.camera === 'open' && (invitedRoom !== undefined || matchMedia('(pointer: coarse)').matches)) setChoice(result.room)
       else enter('expert', result.room)
     } catch {
       setError('Couldn’t check the room. Please try again')

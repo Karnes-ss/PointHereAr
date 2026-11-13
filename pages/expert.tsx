@@ -37,16 +37,16 @@ export default function ExpertPage() {
     <main className="lobby">
       <section className="inv">
         <div className="inv-head"><h1 id="lobby-title">Remote view</h1><span id="peer-status" className="pill">No room yet</span></div>
-        <p id="lobby-sub" className="sub">Create a room and send the QR code or link. They share their phone camera, and you annotate what they see.</p>
+        <p id="lobby-sub" className="sub">Create a room and send the QR code or link. Invitees choose whether to share their camera or watch.</p>
         <form id="guest-name-form" className="guest-name hidden"><label htmlFor="guest-name">Your name</label><div className="join-line"><input id="guest-name" maxLength={20} autoComplete="nickname" placeholder="e.g. Alex" /><button type="submit" className="primary">Join</button></div><small>Everyone in the room sees this name. Leave it blank to join as “Viewer”.</small></form>
         <div id="invite-info" className="invite-info hidden">
-          <div className="qr"><div id="invite-qr" className="qr-box" role="img" aria-label="QR code for the camera invite link" /><span>Scan with a phone camera</span></div>
+          <div className="qr"><div id="invite-qr" className="qr-box" role="img" aria-label="QR code for the room invite link" /><span>Scan to join the room</span></div>
           <div>
             <div className="lbl">Room code</div>
             <strong id="invite-code" className="code" />
-            <div className="lbl">Camera invite link</div>
+            <div className="lbl">Room invite link</div>
             <div className="linkrow"><span id="invite-link" className="link-box">Creating link…</span><button id="copy-phone-link" className="primary">Copy link</button></div>
-            <span className="invite-hint">They open the link on their phone, check the room code, and tap “Allow sharing”</span>
+            <span className="invite-hint">They open the link and choose “Share my camera” or “Just watch”</span>
             <button id="invite-more-lobby" className="secondary hidden">Invite others to watch</button>
           </div>
           <ol id="invite-steps" className="steps" data-step="2"><li>Room created</li><li>They open the link</li><li>Full screen once allowed</li></ol>

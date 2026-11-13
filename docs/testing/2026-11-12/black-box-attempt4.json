@@ -1,0 +1,127 @@
+{
+  "baseUrl": "http://127.0.0.1:5187",
+  "username": "bbmwcx9d9z",
+  "browser": "156.0.8078.4",
+  "method": "Playwright headless public UI (not computer use)",
+  "results": [
+    {
+      "id": "BB01",
+      "title": "未登录首页展示相机和建房入口",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:43.415Z",
+      "finishedAt": "2026-11-12T02:21:47.356Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB01.png"
+    },
+    {
+      "id": "BB02",
+      "title": "未登录建房跳转登录并保留返回地址",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:47.356Z",
+      "finishedAt": "2026-11-12T02:21:47.561Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB02.png"
+    },
+    {
+      "id": "BB03",
+      "title": "空登录表单给出必填提示",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:47.561Z",
+      "finishedAt": "2026-11-12T02:21:47.710Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB03.png"
+    },
+    {
+      "id": "BB04",
+      "title": "注册拒绝不一致的两次密码",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:47.710Z",
+      "finishedAt": "2026-11-12T02:21:47.911Z",
+      "url": "http://127.0.0.1:5187/register",
+      "screenshot": "BB04.png"
+    },
+    {
+      "id": "BB05",
+      "title": "注册要求接受条款",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:47.911Z",
+      "finishedAt": "2026-11-12T02:21:48.076Z",
+      "url": "http://127.0.0.1:5187/register",
+      "screenshot": "BB05.png"
+    },
+    {
+      "id": "BB06",
+      "title": "通过注册表单创建账号并登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:48.076Z",
+      "finishedAt": "2026-11-12T02:21:48.221Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB06.png"
+    },
+    {
+      "id": "BB07",
+      "title": "退出后恢复未登录导航",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:48.221Z",
+      "finishedAt": "2026-11-12T02:21:48.322Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB07.png"
+    },
+    {
+      "id": "BB08",
+      "title": "错误密码登录失败",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:48.322Z",
+      "finishedAt": "2026-11-12T02:21:48.561Z",
+      "url": "http://127.0.0.1:5187/login",
+      "screenshot": "BB08.png"
+    },
+    {
+      "id": "BB09",
+      "title": "正确密码重新登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:48.561Z",
+      "finishedAt": "2026-11-12T02:21:48.673Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB09.png"
+    },
+    {
+      "id": "BB10",
+      "title": "普通账号不能进入管理员后台",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:48.673Z",
+      "finishedAt": "2026-11-12T02:21:48.756Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB10.png"
+    },
+    {
+      "id": "BB11",
+      "title": "登录用户建房显示六位邀请房号",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:48.756Z",
+      "finishedAt": "2026-11-12T02:21:48.994Z",
+      "url": "http://127.0.0.1:5187/expert.html?room=GLS5U9&own=1",
+      "screenshot": "BB11.png"
+    },
+    {
+      "id": "BB12",
+      "title": "无效房号显示无法加入原因",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:48.994Z",
+      "finishedAt": "2026-11-12T02:21:49.394Z",
+      "url": "http://127.0.0.1:5187/expert.html",
+      "screenshot": "BB12.png"
+    },
+    {
+      "id": "BB13",
+      "title": "受邀相机访客免登录且共享前相机关闭",
+      "status": "FAIL",
+      "startedAt": "2026-11-12T02:21:49.394Z",
+      "finishedAt": "2026-11-12T02:21:49.471Z",
+      "url": "http://127.0.0.1:5187/phone?room=GLS5U9",
+      "error": "locator.waitFor: Error: strict mode violation: getByText('Camera off', { exact: true }) resolved to 2 elements:\n    1) <span class=\"pill\" id=\"tracking-pill\">Camera off</span> aka locator('#tracking-pill')\n    2) <span>Camera off</span> aka locator('#camera-off').getByText('Camera off')\n\nCall log:\n\u001b[2m  - waiting for getByText('Camera off', { exact: true }) to be visible\u001b[22m\n",
+      "visibleText": "PointHereAr\nLive camera\nCamera off\n0 watching\nCamera off\n\nThey see nothing until you allow it\n\nRoom codeGLS5U9\nbbmwcx9d9z wants to see your camera. Allow?\nSee your live camera view\nTalk with you\nPoint things out with arrows and lines\nPreparing camera…\nDecline\nIf you allow it, they can see your camera and talk with you\nMicrophone off\nMute\nClear all\nEnd"
+    }
+  ],
+  "pageErrors": []
+}

@@ -1,0 +1,78 @@
+
+> point-here-ar@0.1.0 test:white-box
+> node --test tests/white-box-boundaries.mjs tests/white-box-structure.mjs tests/white-box-peer.mjs tests/white-box-spatial-state.mjs
+
+✔ WB01: redirect validation rejects off-site and control-character paths (0.8916ms)
+✔ WB02: forwarded headers only affect client identity and HTTPS when proxy is trusted (0.2021ms)
+✔ WB03: tenth failed room guess locks one address, expiry and reset release it (0.1813ms)
+✔ WB04: invitation and phone reconnect have separate expiry conditions (0.5239ms)
+✔ WB05: participant filtering and room status follow approval and connection state (0.2675ms)
+✔ WB06: feature indexing rejects invalid coordinates and anchors cap nearby references (0.2573ms)
+✔ WB07: anchor correction accepts 0.6m but rejects larger jumps and disagreement (0.6312ms)
+✔ WB08: frame alignment rejects missing frames and nonfinite target coordinates (0.1761ms)
+✔ WB09: session helpers handle failed transport and invalid JSON (0.6043ms)
+✔ WB10: drop animation respects boundary times and reduced-motion preference (0.2234ms)
+✔ WP01/0: queued ICE drains once in order before answering (1.7498ms)
+✔ WP01/1: queued ICE drains once in order before answering (0.2822ms)
+✔ WP01/3: queued ICE drains once in order before answering (0.2455ms)
+✔ WP02: offer options, stream tracks and operations after close (0.3641ms)
+✔ WP03/createOffer: closing during awaited operation stops continuation (0.284ms)
+✔ WP03/setLocalDescription: closing during awaited operation stops continuation (0.5872ms)
+✔ WP03/setRemoteDescription: closing during awaited operation stops continuation (0.1028ms)
+✔ WP03/addIceCandidate: closing during awaited operation stops continuation (0.0814ms)
+✔ WP03/createAnswer: closing during awaited operation stops continuation (0.0879ms)
+✔ WP04/createOffer: failures propagate while open and are suppressed after close (0.4625ms)
+✔ WP04/setRemoteDescription: failures propagate while open and are suppressed after close (0.1541ms)
+✔ WP04/addIceCandidate: failures propagate while open and are suppressed after close (0.1069ms)
+✖ WP05: client should ignore JSON null messages (9.9055ms) # Known defect: connectRoom reads message.type without checking null
+✔ WA01: tracking grace, stale features, jump limit and marker loop combinations (1.454ms)
+✔ WA02: hit-test priority and empty-result fallback (0.2695ms)
+✔ WA03: freeze movement thresholds and owner-specific cancellation (0.5249ms)
+(node:38780) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WS01: sliding failure window, lazy expiry and prune over zero/one/many entries (0.4919ms)
+✔ WS02: expiry equality and viewer-state combinations (0.6722ms)
+✔ WS03: sweep deletes multiple rooms/seats during iteration and honors lock equality (1.1447ms)
+✔ WS04: grayscale loop handles one/multiple pixels and source dimension precedence (4.9837ms)
+✔ WS05: stroke guards, open depth interval, even median and empty/single/multiple points (0.9416ms)
+✔ WS06: cookie parsing loop, malformed encoding and credential boundaries (0.5241ms)
+✔ WS07: invitation origin local/public and fetch/configuration failures (0.6508ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 110.6654
+
+✖ failing tests:
+
+test at tests\white-box-peer.mjs:93:1
+✖ WP05: client should ignore JSON null messages (9.9055ms) # Known defect: connectRoom reads message.type without checking null
+  AssertionError [ERR_ASSERTION]: Got unwanted exception.
+  Actual message: "Cannot read properties of null (reading 'type')"
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:107:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: Cannot read properties of null (reading 'type')
+        at socket.onmessage (file:///E:/Code/PointHereAr/src/room.js:57:19)
+        at file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:107:36
+        at getActual (node:assert:611:5)
+        at strict.doesNotThrow (node:assert:779:32)
+        at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:107:10)
+        at Test.runInAsyncScope (node:async_hooks:214:14)
+        at Test.run (node:internal/test_runner/test:1106:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+        at Test.postRun (node:internal/test_runner/test:1235:19)
+        at Test.run (node:internal/test_runner/test:1163:12),
+    expected: undefined,
+    operator: 'doesNotThrow',
+    diff: 'simple'
+  }

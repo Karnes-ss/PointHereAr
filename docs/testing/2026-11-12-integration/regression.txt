@@ -1,0 +1,153 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=invite,room-lifecycle,multi-viewer,account-self,admin,smoke,multi-viewer-ui,reconnect,media-retry,black-box-contracts
+
+测试服务：http://127.0.0.1:55224（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:55224
+
+运行 test:room-lifecycle
+
+> point-here-ar@0.1.0 test:room-lifecycle
+> node tests/room-lifecycle.mjs
+
+(node:7628) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 待审批离开立即腾位且无断网通知、旧凭据重新审批、移出凭据仍被拒绝
+PASS: 未审批的创建者离线不占名额、恢复不突破上限且保留创建者身份
+PASS: 两种创建方式连续重建释放空房、保留已激活房间和在线受邀者、不清理他人房间
+PASS: 主动离开立即腾位、仅创建者可结束、同账号换标签页恢复创建者、移出按账号生效、第二个标签页接管并通知第一个、受邀手机换页面接回相机且需重新同意、我的房间接口只管自己的房间
+
+运行 test:invite
+
+> point-here-ar@0.1.0 test:invite
+> node tests/invite.mjs
+
+PASS: 邀请审批前阻断、拒绝、批准后通信、房间隔离、结束会话
+
+运行 test:admin
+
+> point-here-ar@0.1.0 test:admin
+> node tests/admin.mjs
+
+(node:32368) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 管理员权限、注册不可提权、用户元数据、最近登录、停用与启用、旧会话立即失效
+PASS: 重置销旧会话、12位随机密码只存哈希、临时密码仅登录一次、受限接口与房间403、设置新密码及换发正常会话
+PASS: 临时密码并发仅一次成功及退出、后台只显示元数据、管理员结束双方房间且禁止恢复
+PASS: 环境变量缩短临时密码有效期，过期失效且管理员可重新生成
+PASS: 旧版数据库迁移保留用户、密码和会话，重复启动迁移安全
+PASS: 独立管理员交互创建、不回显密码、不覆盖已有账号
+
+运行 test:multi-viewer
+
+> point-here-ar@0.1.0 test:multi-viewer
+> node tests/multi-viewer.mjs
+
+(node:7616) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 三观看者逐人审批、人数限制、手机唯一、定向与广播隔离、防伪来源和清除权限
+PASS: 互斥标注权、刷新和 60 秒超时、主动释放、断线释放、移出作废凭据及原座位免二次同意
+PASS: 座位与整房间过期独立、重试不延长手机期限、创建者清除权限、普通观看者不能结束房间
+
+运行 test:smoke
+
+> point-here-ar@0.1.0 test:smoke
+> node tests/smoke.mjs
+
+PASS: 双向语音、WebRTC 视频、箭头拖动、空间笔迹、撤销、移动拒绝、清除
+中继准备：打开第二个相机页
+中继准备：打开第二个观看页
+中继准备：进入首页
+PASS: 帮助者发邀请、WebSocket 视频中继、冻结和标注
+
+运行 test:reconnect
+
+> point-here-ar@0.1.0 test:reconnect
+> node tests/reconnect.mjs
+
+(node:26408) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 双方凭据、免二次同意、首次邀请过期仍可恢复、恢复窗口不延长、超时及结束后禁止恢复
+PASS: 两端短暂断网后自动恢复视频、双向语音和已有标注，帮助端回到实时画面
+PASS: 被拒绝后关闭麦克风，尚未完成的权限请求不能重新挂流
+PASS: 五分钟失败提示与停止重试，1/2/4/8/15 秒退避、重连使用原凭据、被拒绝后停止
+
+运行 test:media-retry
+
+> point-here-ar@0.1.0 test:media-retry
+> node tests/media-retry.mjs
+
+PASS: 连接失败后手机自动在原连接上重新找网络通路，恢复后重试按钮自动收起
+PASS: 两端连接失败立即显示重试入口，重试关闭旧连接并恢复新的视频和双向语音，原标注保留
+PASS: 两端同时重试后仅保留一组有效连接，画面语音及原标注恢复，不出现旧请求错误
+PASS: 连接十五秒仍未成功时显示入口，备用画面仍可用，麦克风被拒时原开启按钮并存且可用
+PASS: 重新尝试时隐藏按钮，断线及对方离开取消超时，结束后不再出现过期的重试入口
+
+运行 test:account-self
+
+> point-here-ar@0.1.0 test:account-self
+> node tests/account-self.mjs
+
+(node:34772) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 当前密码校验、新密码规则、拒绝相同密码、旧会话全部失效、新会话有效、旧密码拒绝
+PASS: 改密失败复用登录锁定、受限会话拒绝自助接口、异步改密期间退出后不能写入
+PASS: 注销级联会话、两种创建方式和等待房间全部结束、他人房间保留、原凭据失效、管理员禁止自助注销
+PASS: 首页账号链接、账号页布局、改密校验与成功、其他设备退出、访客跳登录、确认后注销并退出
+
+运行 test:multi-viewer-ui
+
+> point-here-ar@0.1.0 test:multi-viewer-ui
+> node tests/multi-viewer-ui.mjs
+
+PASS: 双观看者审批队列、独立视频/音频、实时共享标注、冻结定向、按作者撤销
+PASS: 单条连接故障只重试该观看者，其他视频不中断；确认移出与音频节点清理
+PASS: 待审批离开清理请求、最后观看者离开不误报断网、保留并清空页面音频节点
+PASS: 无视频流时双向语音仍可接通，连接后持续图片中继
+
+运行 test:black-box-contracts
+
+> point-here-ar@0.1.0 test:black-box-contracts
+> node --test tests/black-box-contracts.mjs
+
+✔ BC-U-letters: accepted username character class (62.1842ms)
+✔ BC-U-digits: accepted username character class (42.5067ms)
+✔ BC-U3: username length 3 (1.2593ms)
+✔ BC-U4: username length 4 (40.5652ms)
+✔ BC-U20: username length 20 (41.3813ms)
+✔ BC-U21: username length 21 (1.6938ms)
+✔ BC-U-empty: reject invalid username (0.737ms)
+✔ BC-U-spaces: reject invalid username (0.621ms)
+✔ BC-U-chinese: reject invalid username (0.6121ms)
+✔ BC-U-underscore: reject invalid username (0.5905ms)
+✔ BC-U-hyphen: reject invalid username (0.5751ms)
+✔ BC-U-punctuation: reject invalid username (0.581ms)
+✔ BC-U-emoji: reject invalid username (0.4758ms)
+✔ BC-U-internalSpace: reject invalid username (0.454ms)
+✔ BC-P7: password registration boundary (0.6455ms)
+✔ BC-P8: password registration boundary (39.9914ms)
+✔ BC-P128: password registration boundary (39.8762ms)
+✔ BC-P129: password registration boundary (0.7863ms)
+✔ BC-P-symbols: accepted password survives login roundtrip (40.1506ms)
+✔ BC-P-unicode: accepted password survives login roundtrip (39.9339ms)
+✔ BC-P-spaces: accepted password survives login roundtrip (40.1114ms)
+✔ BC-CASE: case-insensitive login and duplicate registration (41.3306ms)
+✔ BC-REGISTER-RACE: concurrent same-name registration creates only one account (41.405ms)
+✔ BC-JSON-broken-json: malformed request cannot create a session (0.7689ms)
+✔ BC-JSON-null: malformed request cannot create a session (0.4913ms)
+✔ BC-JSON-array: malformed request cannot create a session (0.4162ms)
+✔ BC-JSON-missing-fields: malformed request cannot create a session (0.4607ms)
+✔ BC-JSON-wrong-content-type: malformed request cannot create a session (0.4135ms)
+✔ BC-CHANGE: password change boundaries preserve or revoke other sessions correctly (336.7363ms)
+✔ BC-SESSION: logout revokes only current session; forged cookie has no privileges (43.2646ms)
+✔ BC-ROOM-LIMIT: concurrent creation cannot exceed three active rooms (65.3546ms)
+✔ BC-ROOM-RACES: last seat, annotation contention, removal, end while disconnected (246.9645ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1239.9142

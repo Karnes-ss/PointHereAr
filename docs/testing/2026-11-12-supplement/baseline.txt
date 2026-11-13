@@ -1,0 +1,30 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box
+
+测试服务：http://127.0.0.1:53850（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:53850
+
+运行 test:black-box
+
+> point-here-ar@0.1.0 test:black-box
+> node tests/black-box-ui.mjs
+
+PASS BB01: 未登录首页展示相机和建房入口
+PASS BB02: 未登录建房跳转登录并保留返回地址
+PASS BB03: 空登录表单给出必填提示
+PASS BB04: 注册拒绝不一致的两次密码
+PASS BB05: 注册要求接受条款
+PASS BB06: 通过注册表单创建账号并登录
+PASS BB07: 退出后恢复未登录导航
+PASS BB08: 错误密码登录失败
+PASS BB09: 正确密码重新登录
+PASS BB10: 普通账号不能进入管理员后台
+PASS BB11: 登录用户建房显示六位邀请房号
+PASS BB12: 无效房号显示无法加入原因
+PASS BB13: 受邀访客免登录、共享前相机关闭、桌面提示不支持 AR
+PASS BB14: 拒绝共享后观看者收到拒绝提示
+PASS BB15: 390px 首页无横向溢出
+PASS BB16: 390px 注册表单无横向溢出
+PASS BB17: 条款复选框支持鼠标和空格键切换

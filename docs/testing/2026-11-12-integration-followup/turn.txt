@@ -1,0 +1,30 @@
+(node:12072) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+fresh credential relay: {
+  result: 'relay-roundtrip',
+  candidates: [ 'relay' ],
+  errors: [ 701 ],
+  candidateType: 'relay'
+}
+existing allocation ICE restart after credential expiry: { state: 'connected', changed: true, channel: 'open' }
+expired credential allocation: {
+  result: null,
+  candidates: [],
+  errors: [ 701, 401 ],
+  candidateType: undefined
+}
+reapproval fresh credential relay: {
+  result: 'relay-roundtrip',
+  candidates: [ 'relay' ],
+  errors: [ 701 ],
+  candidateType: 'relay'
+}
+✔ N09: real coturn expiry, fresh allocation failure and reapproval credentials recovery (28812.5382ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29067.8529

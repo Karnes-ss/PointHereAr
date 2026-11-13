@@ -1,0 +1,127 @@
+{
+  "baseUrl": "http://127.0.0.1:5187",
+  "username": "bbmwcx9nxi",
+  "browser": "156.0.8078.4",
+  "method": "Playwright headless public UI (not computer use)",
+  "results": [
+    {
+      "id": "BB01",
+      "title": "未登录首页展示相机和建房入口",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:57.222Z",
+      "finishedAt": "2026-11-12T02:21:57.721Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB01.png"
+    },
+    {
+      "id": "BB02",
+      "title": "未登录建房跳转登录并保留返回地址",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:57.722Z",
+      "finishedAt": "2026-11-12T02:21:57.926Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB02.png"
+    },
+    {
+      "id": "BB03",
+      "title": "空登录表单给出必填提示",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:57.926Z",
+      "finishedAt": "2026-11-12T02:21:58.076Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB03.png"
+    },
+    {
+      "id": "BB04",
+      "title": "注册拒绝不一致的两次密码",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:58.076Z",
+      "finishedAt": "2026-11-12T02:21:58.276Z",
+      "url": "http://127.0.0.1:5187/register",
+      "screenshot": "BB04.png"
+    },
+    {
+      "id": "BB05",
+      "title": "注册要求接受条款",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:58.276Z",
+      "finishedAt": "2026-11-12T02:21:58.442Z",
+      "url": "http://127.0.0.1:5187/register",
+      "screenshot": "BB05.png"
+    },
+    {
+      "id": "BB06",
+      "title": "通过注册表单创建账号并登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:58.442Z",
+      "finishedAt": "2026-11-12T02:21:58.588Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB06.png"
+    },
+    {
+      "id": "BB07",
+      "title": "退出后恢复未登录导航",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:58.589Z",
+      "finishedAt": "2026-11-12T02:21:58.688Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB07.png"
+    },
+    {
+      "id": "BB08",
+      "title": "错误密码登录失败",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:58.688Z",
+      "finishedAt": "2026-11-12T02:21:58.910Z",
+      "url": "http://127.0.0.1:5187/login",
+      "screenshot": "BB08.png"
+    },
+    {
+      "id": "BB09",
+      "title": "正确密码重新登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:58.910Z",
+      "finishedAt": "2026-11-12T02:21:59.021Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB09.png"
+    },
+    {
+      "id": "BB10",
+      "title": "普通账号不能进入管理员后台",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:59.021Z",
+      "finishedAt": "2026-11-12T02:21:59.089Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB10.png"
+    },
+    {
+      "id": "BB11",
+      "title": "登录用户建房显示六位邀请房号",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:59.090Z",
+      "finishedAt": "2026-11-12T02:21:59.293Z",
+      "url": "http://127.0.0.1:5187/expert.html?room=966PRA&own=1",
+      "screenshot": "BB11.png"
+    },
+    {
+      "id": "BB12",
+      "title": "无效房号显示无法加入原因",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:59.293Z",
+      "finishedAt": "2026-11-12T02:21:59.710Z",
+      "url": "http://127.0.0.1:5187/expert.html",
+      "screenshot": "BB12.png"
+    },
+    {
+      "id": "BB13",
+      "title": "受邀相机访客免登录且共享前相机关闭",
+      "status": "FAIL",
+      "startedAt": "2026-11-12T02:21:59.710Z",
+      "finishedAt": "2026-11-12T02:22:14.872Z",
+      "url": "http://127.0.0.1:5187/phone.html?room=966PRA",
+      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Allow & open camera', exact: true }) to be visible\u001b[22m\n",
+      "visibleText": "PointHereAr\nLive camera\nCamera off\n0 watching\nCamera off\n\nThey see nothing until you allow it\n\nRoom code966PRA\nbbmwcx9nxi wants to see your camera. Allow?\nSee your live camera view\nTalk with you\nPoint things out with arrows and lines\nThis phone can’t open the AR camera\nDecline\nThis device or browser can’t open the AR camera. Use Safari on iPhone or Chrome on Android\nMicrophone off\nMute\nClear all\nEnd"
+    }
+  ],
+  "pageErrors": []
+}

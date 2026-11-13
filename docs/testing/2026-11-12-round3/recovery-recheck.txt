@@ -1,0 +1,50 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-recovery
+
+测试服务：http://127.0.0.1:60993（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:60993
+
+运行 test:black-box-recovery
+
+> point-here-ar@0.1.0 test:black-box-recovery
+> node --test tests/black-box-recovery.mjs
+
+✔ BU01: invalid registration input can be corrected and submitted (2249.6766ms)
+✔ BU02: invalid registration input can be corrected and submitted (6030.6988ms)
+✔ BU03: invalid registration input can be corrected and submitted (1984.0681ms)
+✔ BU04: invalid registration input can be corrected and submitted (999.1498ms)
+✔ BU05: invalid registration input can be corrected and submitted (749.9682ms)
+✔ BU06: accepted password boundary completes signup, logout and login (933.3165ms)
+✔ BU07: accepted password boundary completes signup, logout and login (1033.2694ms)
+✔ BU08: terms/privacy open without losing registration fields; password visibility toggles (983.5675ms)
+✔ BU09: failed HTTP response leaves form recoverable (716.3352ms)
+✔ BU10: failed HTTP response leaves form recoverable (717.9012ms)
+✔ BU11: pending signup disables resubmission and sends one request (1082.6892ms)
+✔ BU12: local invitation cannot falsely report a shareable link (1003.7954ms)
+✔ BU13: empty, short and illegal room codes fail before navigation (1395.1304ms)
+✖ BU14: cancel room ending preserves it; confirm invalidates invitation (6519.5029ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 13
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27026.859
+
+✖ failing tests:
+
+test at tests\black-box-recovery.mjs:129:1
+✖ BU14: cancel room ending preserves it; confirm invalidates invitation (6519.5029ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for locator('#invite-info').filter({ hasText: 'VPKLU6' }) to be hidden[22m
+  [2m    14 × locator resolved to visible <div id="invite-info" class="invite-info">…</div>[22m
+  
+      at E:\Code\PointHereAr\tests\black-box-recovery.mjs:150:62
+      at async scenario (E:\Code\PointHereAr\tests\black-box-recovery.mjs:21:5) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('#invite-info').filter({ hasText: 'VPKLU6' }) to be hidden", '    14 × locator resolved to visible <div id="invite-info" class="invite-info">…</div>' ]
+  }

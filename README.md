@@ -100,6 +100,12 @@ coturn 按办法二运行在 Docker 网桥里（公网 IP → 主机 → 容器 
 
 ## 验证与文档
 
+联合测试的首轮与续测结果见[联合测试报告](./docs/联合测试报告-2026-11-12.md)。续测已复现两项问题并保留失败断言，`integration-faults`、`integration-browser` 当前返回非零退出码；具体原因见[问题记录](./docs/联合测试问题记录-2026-11-12.md)。[联合测试清单](./docs/联合测试清单与待验收项.md)列出已有覆盖、源码依据、隔离代理/TURN 工具准备及单独的真人真机验收。执行 `npm test -- --prod --only=integration` 可复测首轮 6 项流程。
+
+黑盒、白盒测试记录及复现步骤见[2026-11-12 测试报告](./docs/测试报告-2026-11-12.md)。报告包含界面截图、覆盖率口径、一次回归超时及补跑结果，并列出尚未完成的 computer use 和真机验收。
+
+后续累计新增 57 个黑盒测试条目的结果见[黑盒补充报告](./docs/黑盒测试补充报告-2026-11-12.md)，输入边界、异常恢复、并发业务、过期与跨功能流程，以及 16 组真机验收步骤见[补充用例清单](./docs/黑盒补充用例与真机验收.md)。报告保留结束房间后旧邀请卡残留的失败用例。
+
 运行 `npm test` 即可启动独立测试服务、依次执行全部 `test:*` 脚本，并在退出时清理服务和临时数据库；无需手动启动服务。类型检查使用 `npx tsc --noEmit -p .`。各任务与测试文件的对应关系见[开发任务](./docs/开发任务.md)。
 
 浏览器测试默认使用 Playwright Chromium（首次运行 `npx playwright install chromium`）；可用环境变量 `PW_EXECUTABLE` 指定本机浏览器，例如 PowerShell 中设置 `$env:PW_EXECUTABLE='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'`。运行 `npm run build` 后，`npm test -- --prod` 用生产模式验证；`npm test -- --only=anchors,rooms` 只运行指定测试（名称不带 `test:`）。CI 在 Linux / Node 24 上执行类型检查、构建及全部生产模式测试。

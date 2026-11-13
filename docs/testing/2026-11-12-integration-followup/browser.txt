@@ -1,0 +1,44 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=integration-browser
+
+测试服务：http://127.0.0.1:64126（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:64126
+
+运行 test:integration-browser
+
+> point-here-ar@0.1.0 test:integration-browser
+> node --test tests/integration-browser-races.mjs
+
+✔ N01-frame: delayed old frame cannot overwrite a later freeze (10228.403ms)
+✖ N01-result: delayed old success must not cancel a newer frozen frame (6730.9634ms)
+✔ N01-handover: old author cannot annotate after lock moves; undo remains author-specific (13335.6534ms)
+✔ N08-browser: malformed points return errors, valid annotation still works (6677.6639ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 37217.6118
+
+✖ failing tests:
+
+test at tests\integration-browser-races.mjs:85:1
+✖ N01-result: delayed old success must not cancel a newer frozen frame (6730.9634ms)
+  AssertionError [ERR_ASSERTION]: Late annotation success must not return the new freeze to live
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/integration-browser-races.mjs:99:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

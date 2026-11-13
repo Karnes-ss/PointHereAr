@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-12",
+  "timezone": "Asia/Taipei",
+  "baselineCommit": "bd83face8a6cecfc6e648c130e8607a2d6d83a01",
+  "businessCodeChanged": false,
+  "totalNewTests": 22,
+  "passed": 20,
+  "failed": 2,
+  "runs": [
+    {
+      "log": "server-final-with-browser.txt",
+      "tests": 14,
+      "passed": 13,
+      "failed": 1,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 1
+    },
+    {
+      "log": "browser-final.txt",
+      "tests": 5,
+      "passed": 4,
+      "failed": 1,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 1
+    },
+    {
+      "log": "proxy.txt",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 0
+    },
+    {
+      "log": "turn.txt",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 0
+    },
+    {
+      "log": "real-time.txt",
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "exitCode": 0
+    }
+  ],
+  "regression": {
+    "scripts": [
+      "admin",
+      "server-guards",
+      "freeze",
+      "reconnect",
+      "media-retry",
+      "account-self",
+      "multi-viewer-ui",
+      "integration"
+    ],
+    "exitCode": 0
+  },
+  "defects": [
+    "JI-01",
+    "JI-02"
+  ],
+  "deferredRule": "N02",
+  "manualTestsRun": false,
+  "productionModified": false,
+  "sha256": {
+    "E:\\Code\\PointHereAr\\tests\\integration-browser-races.mjs": "03358545EEBBCE2497C68D1AB99186BCE20BABF9966DB54E685C30FB91A98163",
+    "E:\\Code\\PointHereAr\\tests\\integration-faults.mjs": "B07A7904362D876452C1D20ED66DBC90FC105062999158A572CD068AC3C5BAD3",
+    "E:\\Code\\PointHereAr\\tests\\integration-flows.mjs": "30DFE5006129914AD5C2C195970FF6C02DCAB2A32D0E758859E97618A9E00C36",
+    "E:\\Code\\PointHereAr\\tests\\integration-process.mjs": "C9C5F3DEF60ED780FB8CC9AF2D035AB3E2A73D0BE4A9EC3913C93ADD6F5ABFC8",
+    "E:\\Code\\PointHereAr\\tests\\integration-proxy.mjs": "CF9A262120B9760D18B3E78139086A9EF232937CAEA05E4A218B83E381E8D96C",
+    "E:\\Code\\PointHereAr\\tests\\integration-realtime-expiry.mjs": "213F992B289563D3BC7CF9AE51E6A1A3AB8910487E852AECA356299D7C71BC68",
+    "E:\\Code\\PointHereAr\\tests\\integration-turn.mjs": "DE2659A4FBDA3948D559A98F00FCC472465431A717A905111B937BF095E26121",
+    "E:\\Code\\PointHereAr\\tests\\helpers\\app-process.mjs": "3FF45BE07347C9A80F43E2B69660071682648D8C60421D14B7CF627EE51D4A88",
+    "E:\\Code\\PointHereAr\\tests\\helpers\\integration-server.mjs": "929AF1AED406F7F708848C2514D7078E20ACF2456FD73EFD439D922E5D58D26B",
+    "N01-frame.png": "502CB117AB1AAE54AFFE6FAF80CBFD17FCCA92BD3CE5BA55906FD16E0C427EB1",
+    "N01-handover.png": "BF232A7258E84C99FB7E58F5EF8AB9C83AC471C95A14B6AA5C9DD75CD8076F52",
+    "N01-result-observed.png": "96CC4026004B36E673457723E3AC487FBD30D9EAE742439D8155F2F400CD90B5",
+    "N01-result.png": "9125E2596A226E4F385D25E3E581579AB810ACAC6D45B68491C23229597F5DCD",
+    "N08-browser.png": "D9593006562F89F45D42FCFE3AEDFFAFD87E14C303D25A560D096E837F872D1E",
+    "N10-browser.png": "7C1DCFB3F7785E524AE49161A67C0F542C6247CE3A92CF853D3DA246EC1AE18C"
+  }
+}

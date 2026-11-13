@@ -32,7 +32,19 @@
     "test:viewer-session": "node tests/viewer-session.mjs",
     "test:realtime": "node tests/realtime.mjs",
     "test:room-lifecycle": "node tests/room-lifecycle.mjs",
-    "test:ice": "node tests/ice-servers.mjs"
+    "test:ice": "node tests/ice-servers.mjs",
+    "test:black-box": "node tests/black-box-ui.mjs",
+    "test:white-box": "node --test tests/white-box-*.mjs",
+    "test:integration": "node --test tests/integration-flows.mjs",
+    "test:integration-faults": "node --test tests/integration-faults.mjs tests/integration-process.mjs",
+    "test:integration-browser": "node --test tests/integration-browser-races.mjs",
+    "integration:real-time": "node --test tests/integration-realtime-expiry.mjs",
+    "integration:proxy": "node --test tests/integration-proxy.mjs",
+    "integration:turn": "node --test tests/integration-turn.mjs",
+    "test:black-box-contracts": "node --test tests/black-box-contracts.mjs",
+    "test:black-box-recovery": "node --test tests/black-box-recovery.mjs",
+    "test:black-box-workflows": "node --test tests/black-box-workflows.mjs",
+    "test:black-box-expiry": "node --test tests/black-box-expiry.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

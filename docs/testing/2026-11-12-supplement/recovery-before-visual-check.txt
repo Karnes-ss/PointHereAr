@@ -1,0 +1,35 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-recovery
+
+测试服务：http://127.0.0.1:55741（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:55741
+
+运行 test:black-box-recovery
+
+> point-here-ar@0.1.0 test:black-box-recovery
+> node --test tests/black-box-recovery.mjs
+
+✔ BU01: invalid registration input can be corrected and submitted (833.5742ms)
+✔ BU02: invalid registration input can be corrected and submitted (830.978ms)
+✔ BU03: invalid registration input can be corrected and submitted (750.223ms)
+✔ BU04: invalid registration input can be corrected and submitted (798.8743ms)
+✔ BU05: invalid registration input can be corrected and submitted (750.1866ms)
+✔ BU06: accepted password boundary completes signup, logout and login (1100.6052ms)
+✔ BU07: accepted password boundary completes signup, logout and login (949.1788ms)
+✔ BU08: terms/privacy open without losing registration fields; password visibility toggles (1017.2101ms)
+✔ BU09: failed HTTP response leaves form recoverable (717.5829ms)
+✔ BU10: failed HTTP response leaves form recoverable (1032.5713ms)
+✔ BU11: pending signup disables resubmission and sends one request (1133.6368ms)
+✔ BU12: local invitation cannot falsely report a shareable link (1004.6446ms)
+✔ BU13: empty, short and illegal room codes fail before navigation (1279.0025ms)
+✔ BU14: cancel room ending preserves it; confirm invalidates invitation (1466.9727ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14008.2974

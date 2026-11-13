@@ -1,0 +1,68 @@
+PASS BB01: 未登录首页展示相机和建房入口
+PASS BB02: 未登录建房跳转登录并保留返回地址
+PASS BB03: 空登录表单给出必填提示
+PASS BB04: 注册拒绝不一致的两次密码
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.uncheck: Timeout 15000ms exceeded.
+Call log:
+  - waiting for getByRole('checkbox')
+    - locator resolved to <input id="agree" type="checkbox"/>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <span class="check" aria-hidden="true"></span> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <span class="check" aria-hidden="true"></span> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    28 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <span class="check" aria-hidden="true"></span> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at E:\Code\PointHereAr\tests\black-box-ui.mjs:63:38
+    at async check (E:\Code\PointHereAr\tests\black-box-ui.mjs:26:5)
+    at async file:///E:/Code/PointHereAr/tests/black-box-ui.mjs:61:3 {
+  log: [
+    "  - waiting for getByRole('checkbox')",
+    '    - locator resolved to <input id="agree" type="checkbox"/>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <span class="check" aria-hidden="true"></span> intercepts pointer events',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <span class="check" aria-hidden="true"></span> intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    28 × waiting for element to be visible, enabled and stable',
+    '       - element is visible, enabled and stable',
+    '       - scrolling into view if needed',
+    '       - done scrolling',
+    '       - <span class="check" aria-hidden="true"></span> intercepts pointer events',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.11.1

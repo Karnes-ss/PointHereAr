@@ -1,0 +1,30 @@
+(node:29856) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+START real durations 2026-11-12T13:42:08.540Z
+elapsed 0 min
+elapsed 1 min
+PASS real 60s lock release
+elapsed 2 min
+elapsed 3 min
+elapsed 4 min
+elapsed 5 min
+PASS real 5min reconnect expiry
+elapsed 6 min
+elapsed 7 min
+elapsed 8 min
+elapsed 9 min
+elapsed 10 min
+elapsed 11 min
+elapsed 12 min
+elapsed 13 min
+elapsed 14 min
+PASS real 15min invite expiry; activated room alive 2026-11-12T13:57:09.960Z
+✔ N10-real: real 60s lock, 5min reconnect and 15min invite deadlines (901633.6151ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 901712.3624

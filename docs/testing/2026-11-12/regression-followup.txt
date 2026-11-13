@@ -1,0 +1,46 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=details,account-self,multi-viewer-ui,viewer-session
+
+测试服务：http://127.0.0.1:60658（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:60658
+
+运行 test:details
+
+> point-here-ar@0.1.0 test:details
+> node tests/details.mjs
+
+PASS: 箭头落下回弹曲线、邀请倒计时与过期、同意页相机未开启占位、手机在后台时暂停画面立即说明原因
+
+运行 test:account-self
+
+> point-here-ar@0.1.0 test:account-self
+> node tests/account-self.mjs
+
+(node:34064) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 当前密码校验、新密码规则、拒绝相同密码、旧会话全部失效、新会话有效、旧密码拒绝
+PASS: 改密失败复用登录锁定、受限会话拒绝自助接口、异步改密期间退出后不能写入
+PASS: 注销级联会话、两种创建方式和等待房间全部结束、他人房间保留、原凭据失效、管理员禁止自助注销
+PASS: 首页账号链接、账号页布局、改密校验与成功、其他设备退出、访客跳登录、确认后注销并退出
+
+运行 test:multi-viewer-ui
+
+> point-here-ar@0.1.0 test:multi-viewer-ui
+> node tests/multi-viewer-ui.mjs
+
+PASS: 双观看者审批队列、独立视频/音频、实时共享标注、冻结定向、按作者撤销
+PASS: 单条连接故障只重试该观看者，其他视频不中断；确认移出与音频节点清理
+PASS: 待审批离开清理请求、最后观看者离开不误报断网、保留并清空页面音频节点
+PASS: 无视频流时双向语音仍可接通，连接后持续图片中继
+
+运行 test:viewer-session
+
+> point-here-ar@0.1.0 test:viewer-session
+> node tests/viewer-session.mjs
+
+PASS: 同一链接三观看者逐人审批、创建者邀请/清除、无凭据加入和三角音频连接
+PASS: 标注权互斥、忙碌提示与界面释放/切换、创建者清除、窄屏横屏工具无覆盖
+PASS: 手机短暂断线不影响观看者相互语音，恢复后各自视频重新接通
+PASS: 语音失败仅成员提示、移出停媒体不重连、创建者离开房间继续、手机结束全体退出

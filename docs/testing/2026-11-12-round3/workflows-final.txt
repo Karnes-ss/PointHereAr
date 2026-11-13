@@ -1,0 +1,28 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-workflows
+
+测试服务：http://127.0.0.1:51459（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:51459
+
+运行 test:black-box-workflows
+
+> point-here-ar@0.1.0 test:black-box-workflows
+> node --test tests/black-box-workflows.mjs
+
+✔ BW01: repeated reset invalidates the first password while its old dialog is open (2995.4069ms)
+✔ BW02: resetting again revokes an already issued restricted session (108.5686ms)
+✔ BW03: disabling then enabling never resurrects old sessions (64.4782ms)
+✔ BW04: account deletion ends owned rooms but preserves a room the account joined (150.9159ms)
+✔ BW05: committed registration with lost response can recover through sign-in (3675.2945ms)
+✔ BW06: stale room list handles another client ending the room (4237.1984ms)
+✔ BW07: clearing annotations empties undo history and a new annotation still works (7745.534ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19438.1101

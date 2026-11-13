@@ -1,0 +1,76 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-contracts,black-box-recovery
+
+测试服务：http://127.0.0.1:57484（独立临时数据库）
+✓ Running next.config.mjs took 18ms
+Demo: http://localhost:57484
+
+运行 test:black-box-contracts
+
+> point-here-ar@0.1.0 test:black-box-contracts
+> node --test tests/black-box-contracts.mjs
+
+✔ BC-U3: username length 3 (23.0881ms)
+✔ BC-U4: username length 4 (45.663ms)
+✔ BC-U20: username length 20 (42.1604ms)
+✔ BC-U21: username length 21 (0.9819ms)
+✔ BC-U-empty: reject invalid username (0.853ms)
+✔ BC-U-spaces: reject invalid username (0.9095ms)
+✔ BC-U-chinese: reject invalid username (1.3227ms)
+✔ BC-U-underscore: reject invalid username (0.9112ms)
+✔ BC-U-hyphen: reject invalid username (0.7288ms)
+✔ BC-U-punctuation: reject invalid username (0.6893ms)
+✔ BC-U-emoji: reject invalid username (0.5352ms)
+✔ BC-U-internalSpace: reject invalid username (0.6453ms)
+✔ BC-P7: password registration boundary (0.6911ms)
+✔ BC-P8: password registration boundary (41.2966ms)
+✔ BC-P128: password registration boundary (41.0332ms)
+✔ BC-P129: password registration boundary (0.7674ms)
+✔ BC-P-symbols: accepted password survives login roundtrip (40.9195ms)
+✔ BC-P-unicode: accepted password survives login roundtrip (40.8248ms)
+✔ BC-P-spaces: accepted password survives login roundtrip (42.613ms)
+✔ BC-CASE: case-insensitive login and duplicate registration (42.731ms)
+✔ BC-REGISTER-RACE: concurrent same-name registration creates only one account (43.0687ms)
+✔ BC-JSON-broken-json: malformed request cannot create a session (1.64ms)
+✔ BC-JSON-null: malformed request cannot create a session (0.6522ms)
+✔ BC-JSON-array: malformed request cannot create a session (0.5721ms)
+✔ BC-JSON-missing-fields: malformed request cannot create a session (0.588ms)
+✔ BC-JSON-wrong-content-type: malformed request cannot create a session (0.4661ms)
+✔ BC-CHANGE: password change boundaries preserve or revoke other sessions correctly (346.5536ms)
+✔ BC-SESSION: logout revokes only current session; forged cookie has no privileges (43.0957ms)
+✔ BC-ROOM-RACES: last seat, annotation contention, removal, end while disconnected (241.4732ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1112.0655
+
+运行 test:black-box-recovery
+
+> point-here-ar@0.1.0 test:black-box-recovery
+> node --test tests/black-box-recovery.mjs
+
+✔ BU01: invalid registration input can be corrected and submitted (1037.454ms)
+✔ BU02: invalid registration input can be corrected and submitted (830.6745ms)
+✔ BU03: invalid registration input can be corrected and submitted (757.1471ms)
+✔ BU04: invalid registration input can be corrected and submitted (910.2911ms)
+✔ BU05: invalid registration input can be corrected and submitted (749.0257ms)
+✔ BU06: accepted password boundary completes signup, logout and login (938.9765ms)
+✔ BU07: accepted password boundary completes signup, logout and login (944.3512ms)
+✔ BU08: terms/privacy open without losing registration fields; password visibility toggles (965.2969ms)
+✔ BU09: failed HTTP response leaves form recoverable (718.7155ms)
+✔ BU10: failed HTTP response leaves form recoverable (699.5345ms)
+✔ BU11: pending signup disables resubmission and sends one request (1083.1093ms)
+✔ BU12: local invitation cannot falsely report a shareable link (1022.6204ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10999.1057

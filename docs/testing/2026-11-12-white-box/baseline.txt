@@ -1,0 +1,64 @@
+PASS: 局部特征点补偿、离群点过滤、特征点不足时保守回退
+✔ tests\feature-anchor.mjs (43.7575ms)
+PASS: 冻结帧轻微平移对齐、低纹理和画面尺寸异常保守拒绝
+✔ tests\frame-alignment.mjs (53.7782ms)
+PASS: 固定与临时 TURN 凭据、coturn 共享密钥算法、默认有效期及配置校验
+PASS: 地址带 turn-only=1 时只走中继
+✔ tests\ice-servers.mjs (46.3849ms)
+PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、15 帧采集与冻结即时更新
+✔ tests\realtime.mjs (45.1494ms)
+(node:4476) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 待审批离开立即腾位且无断网通知、旧凭据重新审批、移出凭据仍被拒绝
+PASS: 未审批的创建者离线不占名额、恢复不突破上限且保留创建者身份
+PASS: 两种创建方式连续重建释放空房、保留已激活房间和在线受邀者、不清理他人房间
+PASS: 主动离开立即腾位、仅创建者可结束、同账号换标签页恢复创建者、移出按账号生效、第二个标签页接管并通知第一个、受邀手机换页面接回相机且需重新同意、我的房间接口只管自己的房间
+✔ tests\room-lifecycle.mjs (1214.118ms)
+PASS: 线条使用统一深度并保留绘制形状；定位点不足时拒绝
+✔ tests\spatial-stroke.mjs (62.97ms)
+✔ WB01: redirect validation rejects off-site and control-character paths (1.0572ms)
+✔ WB02: forwarded headers only affect client identity and HTTPS when proxy is trusted (0.2112ms)
+✔ WB03: tenth failed room guess locks one address, expiry and reset release it (0.1682ms)
+✔ WB04: invitation and phone reconnect have separate expiry conditions (0.3232ms)
+✔ WB05: participant filtering and room status follow approval and connection state (0.3784ms)
+✔ WB06: feature indexing rejects invalid coordinates and anchors cap nearby references (0.3013ms)
+✔ WB07: anchor correction accepts 0.6m but rejects larger jumps and disagreement (0.2639ms)
+✔ WB08: frame alignment rejects missing frames and nonfinite target coordinates (0.1874ms)
+✔ WB09: session helpers handle failed transport and invalid JSON (0.8515ms)
+✔ WB10: drop animation respects boundary times and reduced-motion preference (0.2006ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1236.7712
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------------------------------------------------------------------------
+ℹ file                 | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------------------------------------------------------------------------
+ℹ lib                  |        |          |         | 
+ℹ  session.ts          |  95.35 |    85.71 |   50.00 | 38-39
+ℹ server               |        |          |         | 
+ℹ  accounts.js         |  14.77 |    85.71 |   25.00 | 23-27 29-35 38-41 44-248 261-264
+ℹ  api.js              |  54.70 |    50.00 |   62.50 | 38-41 43-44 50-52 55-76 92-110 113-115
+ℹ  client-address.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  ice-servers.js      | 100.00 |   100.00 |  100.00 | 
+ℹ  room-attempts.js    | 100.00 |   100.00 |  100.00 | 
+ℹ  room-model.js       | 100.00 |   100.00 |  100.00 | 
+ℹ  rooms.js            |  79.79 |    77.35 |   84.85 | 32-33 75-80 83-86 120-121 129-131 208-218 220 222-223 230-236 241-251 267-269 279-284
+ℹ src                  |        |          |         | 
+ℹ  drop.js             |  95.00 |    91.67 |  100.00 | 17
+ℹ  feature-anchor.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  frame-alignment.js  |  82.72 |    86.36 |  100.00 | 7-20
+ℹ  glass-tone.js       |  32.65 |    75.00 |   33.33 | 11-13 16-18 23-49
+ℹ  phone               |        |          |         | 
+ℹ   camera.js          |  23.84 |    76.47 |   20.00 | 28-33 36-48 74-81 84-115 118-192 195-229 232-252 255-278
+ℹ  protocol.js         | 100.00 |   100.00 |  100.00 | 
+ℹ  room.js             |  37.32 |    57.89 |   28.00 | 19-21 23-29 39-45 47-50 53-70 74-77 93-126 129-151 162-163 171-177 180-201
+ℹ  spatial-stroke.js   | 100.00 |    73.33 |  100.00 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------------------------
+ℹ all files            |  54.26 |    82.87 |   69.70 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report

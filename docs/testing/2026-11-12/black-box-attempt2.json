@@ -1,0 +1,54 @@
+{
+  "baseUrl": "http://127.0.0.1:5187",
+  "username": "bbmwcx82cw",
+  "browser": "156.0.8078.4",
+  "method": "Playwright headless public UI (not computer use)",
+  "results": [
+    {
+      "id": "BB01",
+      "title": "未登录首页展示相机和建房入口",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:20:42.608Z",
+      "finishedAt": "2026-11-12T02:20:43.129Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB01.png"
+    },
+    {
+      "id": "BB02",
+      "title": "未登录建房跳转登录并保留返回地址",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:20:43.130Z",
+      "finishedAt": "2026-11-12T02:20:43.344Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB02.png"
+    },
+    {
+      "id": "BB03",
+      "title": "空登录表单给出必填提示",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:20:43.344Z",
+      "finishedAt": "2026-11-12T02:20:43.495Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB03.png"
+    },
+    {
+      "id": "BB04",
+      "title": "注册拒绝不一致的两次密码",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:20:43.495Z",
+      "finishedAt": "2026-11-12T02:20:43.713Z",
+      "url": "http://127.0.0.1:5187/register",
+      "screenshot": "BB04.png"
+    },
+    {
+      "id": "BB05",
+      "title": "注册要求接受条款",
+      "status": "FAIL",
+      "startedAt": "2026-11-12T02:20:43.713Z",
+      "finishedAt": "2026-11-12T02:20:58.827Z",
+      "url": "http://127.0.0.1:5187/register",
+      "error": "locator.uncheck: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('checkbox')\u001b[22m\n\u001b[2m    - locator resolved to <input id=\"agree\" type=\"checkbox\"/>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <span class=\"check\" aria-hidden=\"true\"></span> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <span class=\"check\" aria-hidden=\"true\"></span> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    28 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <span class=\"check\" aria-hidden=\"true\"></span> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+    }
+  ],
+  "pageErrors": []
+}

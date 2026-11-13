@@ -1,0 +1,162 @@
+{
+  "baseUrl": "http://127.0.0.1:53850",
+  "username": "bbmwdl5l81",
+  "browser": "156.0.8078.4",
+  "method": "Playwright headless public UI (not computer use)",
+  "results": [
+    {
+      "id": "BB01",
+      "title": "未登录首页展示相机和建房入口",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:37.873Z",
+      "finishedAt": "2026-11-12T13:30:38.723Z",
+      "url": "http://127.0.0.1:53850/",
+      "screenshot": "BB01.png"
+    },
+    {
+      "id": "BB02",
+      "title": "未登录建房跳转登录并保留返回地址",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:38.723Z",
+      "finishedAt": "2026-11-12T13:30:38.942Z",
+      "url": "http://127.0.0.1:53850/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB02.png"
+    },
+    {
+      "id": "BB03",
+      "title": "空登录表单给出必填提示",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:38.942Z",
+      "finishedAt": "2026-11-12T13:30:39.092Z",
+      "url": "http://127.0.0.1:53850/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB03.png"
+    },
+    {
+      "id": "BB04",
+      "title": "注册拒绝不一致的两次密码",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:39.092Z",
+      "finishedAt": "2026-11-12T13:30:39.296Z",
+      "url": "http://127.0.0.1:53850/register",
+      "screenshot": "BB04.png"
+    },
+    {
+      "id": "BB05",
+      "title": "注册要求接受条款",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:39.296Z",
+      "finishedAt": "2026-11-12T13:30:39.460Z",
+      "url": "http://127.0.0.1:53850/register",
+      "screenshot": "BB05.png"
+    },
+    {
+      "id": "BB06",
+      "title": "通过注册表单创建账号并登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:39.460Z",
+      "finishedAt": "2026-11-12T13:30:39.606Z",
+      "url": "http://127.0.0.1:53850/",
+      "screenshot": "BB06.png"
+    },
+    {
+      "id": "BB07",
+      "title": "退出后恢复未登录导航",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:39.606Z",
+      "finishedAt": "2026-11-12T13:30:39.706Z",
+      "url": "http://127.0.0.1:53850/",
+      "screenshot": "BB07.png"
+    },
+    {
+      "id": "BB08",
+      "title": "错误密码登录失败",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:39.706Z",
+      "finishedAt": "2026-11-12T13:30:39.944Z",
+      "url": "http://127.0.0.1:53850/login",
+      "screenshot": "BB08.png"
+    },
+    {
+      "id": "BB09",
+      "title": "正确密码重新登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:39.944Z",
+      "finishedAt": "2026-11-12T13:30:40.090Z",
+      "url": "http://127.0.0.1:53850/",
+      "screenshot": "BB09.png"
+    },
+    {
+      "id": "BB10",
+      "title": "普通账号不能进入管理员后台",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:40.090Z",
+      "finishedAt": "2026-11-12T13:30:40.156Z",
+      "url": "http://127.0.0.1:53850/",
+      "screenshot": "BB10.png"
+    },
+    {
+      "id": "BB11",
+      "title": "登录用户建房显示六位邀请房号",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:40.156Z",
+      "finishedAt": "2026-11-12T13:30:40.559Z",
+      "url": "http://127.0.0.1:53850/expert.html?room=A3DDSG&own=1",
+      "screenshot": "BB11.png"
+    },
+    {
+      "id": "BB12",
+      "title": "无效房号显示无法加入原因",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:40.559Z",
+      "finishedAt": "2026-11-12T13:30:41.195Z",
+      "url": "http://127.0.0.1:53850/expert.html",
+      "screenshot": "BB12.png"
+    },
+    {
+      "id": "BB13",
+      "title": "受邀访客免登录、共享前相机关闭、桌面提示不支持 AR",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:41.195Z",
+      "finishedAt": "2026-11-12T13:30:45.186Z",
+      "url": "http://127.0.0.1:53850/phone.html?room=A3DDSG",
+      "screenshot": "BB13.png"
+    },
+    {
+      "id": "BB14",
+      "title": "拒绝共享后观看者收到拒绝提示",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:45.186Z",
+      "finishedAt": "2026-11-12T13:30:45.276Z",
+      "url": "http://127.0.0.1:53850/expert.html?room=A3DDSG&own=1",
+      "screenshot": "BB14.png"
+    },
+    {
+      "id": "BB15",
+      "title": "390px 首页无横向溢出",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:45.276Z",
+      "finishedAt": "2026-11-12T13:30:45.347Z",
+      "url": "http://127.0.0.1:53850/",
+      "screenshot": "BB15.png"
+    },
+    {
+      "id": "BB16",
+      "title": "390px 注册表单无横向溢出",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:45.347Z",
+      "finishedAt": "2026-11-12T13:30:45.436Z",
+      "url": "http://127.0.0.1:53850/register",
+      "screenshot": "BB16.png"
+    },
+    {
+      "id": "BB17",
+      "title": "条款复选框支持鼠标和空格键切换",
+      "status": "PASS",
+      "startedAt": "2026-11-12T13:30:45.436Z",
+      "finishedAt": "2026-11-12T13:30:45.535Z",
+      "url": "http://127.0.0.1:53850/register",
+      "screenshot": "BB17.png"
+    }
+  ],
+  "pageErrors": []
+}

@@ -1,0 +1,23 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --only=server-guards
+
+测试服务：http://127.0.0.1:51715（独立临时数据库）
+✓ Running next.config.mjs took 20ms
+Demo: http://localhost:51715
+
+运行 test:server-guards
+
+> point-here-ar@0.1.0 test:server-guards
+> node tests/server-guards.mjs
+
+(node:38108) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: TRUST_PROXY=空 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=1 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=空 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: TRUST_PROXY=1 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: 按账号累计两端房间、在线房间上限、离线空房回收、他人独立、恢复不计新建、结束/过期释放名额
+ GET /phone.html?simulate=1 200 in 80ms (next.js: 64ms, application-code: 16ms)
+ GET /expert.html?create=1 200 in 14ms (next.js: 7ms, application-code: 6ms)
+PASS: 手机端和观看端显示房间上限提示，观看端列出我开的房间并可结束一个后重新创建

@@ -1,0 +1,67 @@
+(node:13756) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ N03-end: terminal HTTP races approval, freeze and token recovery (5178.9161ms)
+✔ N03-delete: terminal HTTP races approval, freeze and token recovery (278.7225ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:145:56
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:109:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-register: SQLite abort rolls back account/session state and allows retry (158.9335ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:231:51
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:225:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:102:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-password: SQLite abort rolls back account/session state and allows retry (224.3343ms)
+Error: injected storage failure
+    at deleteById (file:///E:/Code/PointHereAr/server/accounts.js:130:51)
+    at file:///E:/Code/PointHereAr/server/accounts.js:240:9
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.deleteAccount (file:///E:/Code/PointHereAr/server/accounts.js:236:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:105:26) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-delete: SQLite abort rolls back account/session state and allows retry (165.5583ms)
+Error: database is locked
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:225:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:102:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 5,
+  errstr: 'database is locked'
+}
+✔ N06-lock: actual SQLite writer contention returns generic error and recovers (5668.8277ms)
+✔ N08-http: 4096-byte limit rejects request without changing session (51.8054ms)
+✔ N07: paused real TCP reader does not block two peers or controls (350.3237ms)
+✔ N10-boundaries: deadline -1/equal/+1 through HTTP and sockets (139.2354ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12295.6406
+
+✖ failing tests:
+
+test at tests\integration-faults.mjs:6:44
+✖ N03-end: terminal HTTP races approval, freeze and token recovery (5178.9161ms)
+  Error: Timed out waiting for joined: [{"type":"error","code":"ROOM_NOT_FOUND","message":"The room doesn’t exist or the invite expired"}]
+      at Object.take (file:///E:/Code/PointHereAr/tests/helpers/socket.mjs:17:13)
+      at async TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/integration-faults.mjs:19:3)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

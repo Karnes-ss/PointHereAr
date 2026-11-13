@@ -1,0 +1,54 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-workflows
+
+测试服务：http://127.0.0.1:61889（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:61889
+
+运行 test:black-box-workflows
+
+> point-here-ar@0.1.0 test:black-box-workflows
+> node --test tests/black-box-workflows.mjs
+
+✔ BW01: repeated reset invalidates the first password while its old dialog is open (1091.6158ms)
+✔ BW02: resetting again revokes an already issued restricted session (104.9225ms)
+✔ BW03: disabling then enabling never resurrects old sessions (61.854ms)
+✔ BW04: account deletion ends owned rooms but preserves a room the account joined (154.4599ms)
+✔ BW05: committed registration with lost response can recover through sign-in (930.508ms)
+✖ BW06: stale room list handles another client ending the room (15817.9629ms)
+✖ BW07: clearing annotations empties undo history and a new annotation still works (15991.3225ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34640.2145
+
+✖ failing tests:
+
+test at tests\black-box-workflows.mjs:135:1
+✖ BW06: stale room list handles another client ending the room (15817.9629ms)
+  locator.waitFor: Timeout 15000ms exceeded.
+  Call log:
+  [2m  - waiting for getByText('This room may have already ended', { exact: true }) to be visible[22m
+  
+      at E:\Code\PointHereAr\tests\black-box-workflows.mjs:150:75
+      at async ui (E:\Code\PointHereAr\tests\black-box-workflows.mjs:35:5) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByText('This room may have already ended', { exact: true }) to be visible" ]
+  }
+
+test at tests\black-box-workflows.mjs:154:1
+✖ BW07: clearing annotations empties undo history and a new annotation still works (15991.3225ms)
+  locator.click: Timeout 15000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('button', { name: 'Desktop simulation', exact: true })[22m
+  
+      at ui.permissions (E:\Code\PointHereAr\tests\black-box-workflows.mjs:159:78)
+      at async ui (E:\Code\PointHereAr\tests\black-box-workflows.mjs:35:5) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('button', { name: 'Desktop simulation', exact: true })" ]
+  }

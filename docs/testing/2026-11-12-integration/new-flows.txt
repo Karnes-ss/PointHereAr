@@ -1,0 +1,27 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=integration
+
+测试服务：http://127.0.0.1:55166（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:55166
+
+运行 test:integration
+
+> point-here-ar@0.1.0 test:integration
+> node --test tests/integration-flows.mjs
+
+✔ IT01-phone: account -> consent -> freeze/result -> HTTP end (216.605ms)
+✔ IT01-expert: account -> consent -> freeze/result -> HTTP end (199.7082ms)
+✔ IT02: cross-room targets, broadcasts, locks and HTTP ownership stay isolated (262.2799ms)
+✔ IT03: malformed wire input leaves approval and later messages usable (200.138ms)
+✔ IT04: password rotation revokes HTTP and new-room access, new cookie resumes ownership (170.6151ms)
+✔ IT05: account deletion ends both room origins, invalidates tokens and preserves another owner (312.2238ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1430.626

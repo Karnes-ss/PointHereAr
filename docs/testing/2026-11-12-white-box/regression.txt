@@ -1,0 +1,74 @@
+(node:16680) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 管理员权限、注册不可提权、用户元数据、最近登录、停用与启用、旧会话立即失效
+PASS: 重置销旧会话、12位随机密码只存哈希、临时密码仅登录一次、受限接口与房间403、设置新密码及换发正常会话
+PASS: 临时密码并发仅一次成功及退出、后台只显示元数据、管理员结束双方房间且禁止恢复
+PASS: 环境变量缩短临时密码有效期，过期失效且管理员可重新生成
+PASS: 旧版数据库迁移保留用户、密码和会话，重复启动迁移安全
+PASS: 独立管理员交互创建、不回显密码、不覆盖已有账号
+✔ tests\admin.mjs (1386.6312ms)
+(node:20412) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 三观看者逐人审批、人数限制、手机唯一、定向与广播隔离、防伪来源和清除权限
+PASS: 互斥标注权、刷新和 60 秒超时、主动释放、断线释放、移出作废凭据及原座位免二次同意
+PASS: 座位与整房间过期独立、重试不延长手机期限、创建者清除权限、普通观看者不能结束房间
+✔ tests\multi-viewer.mjs (1745.3442ms)
+(node:14760) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: TRUST_PROXY=空 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=1 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=空 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: TRUST_PROXY=1 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: 按账号累计两端房间、在线房间上限、离线空房回收、他人独立、恢复不计新建、结束/过期释放名额
+node:internal/deps/undici/undici:15845
+      Error.captureStackTrace(err);
+            ^
+
+TypeError: fetch failed
+    at node:internal/deps/undici/undici:15845:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async registerCookie (file:///E:/Code/PointHereAr/tests/helpers/account.mjs:11:20)
+    at async file:///E:/Code/PointHereAr/tests/server-guards.mjs:160:18 {
+  [cause]: AggregateError [ECONNREFUSED]: 
+      at internalConnectMultiple (node:net:1134:18)
+      at afterConnectMultiple (node:net:1715:7) {
+    code: 'ECONNREFUSED',
+    [errors]: [
+      Error: connect ECONNREFUSED 127.0.0.1:5173
+          at createConnectionError (node:net:1678:14)
+          at afterConnectMultiple (node:net:1708:16) {
+        errno: -4078,
+        code: 'ECONNREFUSED',
+        syscall: 'connect',
+        address: '127.0.0.1',
+        port: 5173
+      },
+      Error: connect EACCES ::1:5173
+          at createConnectionError (node:net:1678:14)
+          at afterConnectMultiple (node:net:1708:16) {
+        errno: -4092,
+        code: 'EACCES',
+        syscall: 'connect',
+        address: '::1',
+        port: 5173
+      }
+    ]
+  }
+}
+
+Node.js v24.11.1
+✖ tests\server-guards.mjs (1330.7695ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1755.3997
+
+✖ failing tests:
+
+test at tests\server-guards.mjs:1:1
+✖ tests\server-guards.mjs (1330.7695ms)
+  'test failed'

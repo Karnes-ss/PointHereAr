@@ -1,0 +1,123 @@
+PASS: 局部特征点补偿、离群点过滤、特征点不足时保守回退
+✔ tests\feature-anchor.mjs (54.2825ms)
+PASS: 冻结帧轻微平移对齐、低纹理和画面尺寸异常保守拒绝
+✔ tests\frame-alignment.mjs (61.5247ms)
+PASS: 固定与临时 TURN 凭据、coturn 共享密钥算法、默认有效期及配置校验
+PASS: 地址带 turn-only=1 时只走中继
+✔ tests\ice-servers.mjs (48.2841ms)
+PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、15 帧采集与冻结即时更新
+✔ tests\realtime.mjs (50.2372ms)
+(node:35588) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 待审批离开立即腾位且无断网通知、旧凭据重新审批、移出凭据仍被拒绝
+PASS: 未审批的创建者离线不占名额、恢复不突破上限且保留创建者身份
+PASS: 两种创建方式连续重建释放空房、保留已激活房间和在线受邀者、不清理他人房间
+PASS: 主动离开立即腾位、仅创建者可结束、同账号换标签页恢复创建者、移出按账号生效、第二个标签页接管并通知第一个、受邀手机换页面接回相机且需重新同意、我的房间接口只管自己的房间
+✔ tests\room-lifecycle.mjs (1220.3075ms)
+PASS: 线条使用统一深度并保留绘制形状；定位点不足时拒绝
+✔ tests\spatial-stroke.mjs (73.0504ms)
+✔ WB01: redirect validation rejects off-site and control-character paths (0.7287ms)
+✔ WB02: forwarded headers only affect client identity and HTTPS when proxy is trusted (0.205ms)
+✔ WB03: tenth failed room guess locks one address, expiry and reset release it (0.6327ms)
+✔ WB04: invitation and phone reconnect have separate expiry conditions (0.6704ms)
+✔ WB05: participant filtering and room status follow approval and connection state (0.6775ms)
+✔ WB06: feature indexing rejects invalid coordinates and anchors cap nearby references (0.2711ms)
+✔ WB07: anchor correction accepts 0.6m but rejects larger jumps and disagreement (0.272ms)
+✔ WB08: frame alignment rejects missing frames and nonfinite target coordinates (0.1797ms)
+✔ WB09: session helpers handle failed transport and invalid JSON (0.8324ms)
+✔ WB10: drop animation respects boundary times and reduced-motion preference (0.1947ms)
+✔ WP01/0: queued ICE drains once in order before answering (1.7898ms)
+✔ WP01/1: queued ICE drains once in order before answering (0.3213ms)
+✔ WP01/3: queued ICE drains once in order before answering (0.2059ms)
+✔ WP02: offer options, stream tracks and operations after close (0.4397ms)
+✔ WP03/createOffer: closing during awaited operation stops continuation (0.2785ms)
+✔ WP03/setLocalDescription: closing during awaited operation stops continuation (0.1169ms)
+✔ WP03/setRemoteDescription: closing during awaited operation stops continuation (0.0985ms)
+✔ WP03/addIceCandidate: closing during awaited operation stops continuation (0.0877ms)
+✔ WP03/createAnswer: closing during awaited operation stops continuation (0.1495ms)
+✔ WP04/createOffer: failures propagate while open and are suppressed after close (0.5264ms)
+✔ WP04/setRemoteDescription: failures propagate while open and are suppressed after close (0.1529ms)
+✔ WP04/addIceCandidate: failures propagate while open and are suppressed after close (0.199ms)
+✖ WP05: client should ignore JSON null messages (12.5843ms) # Known defect: connectRoom reads message.type without checking null
+✔ WA01: tracking grace, stale features, jump limit and marker loop combinations (2.4612ms)
+✔ WA02: hit-test priority and empty-result fallback (0.3874ms)
+✔ WA03: freeze movement thresholds and owner-specific cancellation (0.8848ms)
+(node:16732) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WS01: sliding failure window, lazy expiry and prune over zero/one/many entries (1.0146ms)
+✔ WS02: expiry equality and viewer-state combinations (0.701ms)
+✔ WS03: sweep deletes multiple rooms/seats during iteration and honors lock equality (1.4576ms)
+✔ WS04: grayscale loop handles one/multiple pixels and source dimension precedence (5.757ms)
+✔ WS05: stroke guards, open depth interval, even median and empty/single/multiple points (1.2291ms)
+✔ WS06: cookie parsing loop, malformed encoding and credential boundaries (0.6188ms)
+✔ WS07: invitation origin local/public and fetch/configuration failures (0.7045ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 1245.684
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------------------------------------------------------------------
+ℹ file                 | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------------------------------------------------------------------
+ℹ lib                  |        |          |         | 
+ℹ  session.ts          |  95.35 |    85.71 |   50.00 | 38-39
+ℹ server               |        |          |         | 
+ℹ  accounts.js         |  17.80 |   100.00 |   50.00 | 23-27 29-35 44-248
+ℹ  api.js              |  54.70 |    50.00 |   62.50 | 38-41 43-44 50-52 55-76 92-110 113-115
+ℹ  client-address.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  ice-servers.js      | 100.00 |   100.00 |  100.00 | 
+ℹ  room-attempts.js    | 100.00 |   100.00 |  100.00 | 
+ℹ  room-model.js       | 100.00 |   100.00 |  100.00 | 
+ℹ  rooms.js            |  82.58 |    81.15 |   91.18 | 75-80 83-86 120-121 129-131 208-218 220 222-223 230-236 241-251 267-269
+ℹ src                  |        |          |         | 
+ℹ  drop.js             |  95.00 |    91.67 |  100.00 | 17
+ℹ  feature-anchor.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  frame-alignment.js  | 100.00 |    91.49 |  100.00 | 
+ℹ  glass-tone.js       |  32.65 |    75.00 |   33.33 | 11-13 16-18 23-49
+ℹ  phone               |        |          |         | 
+ℹ   camera.js          |  23.84 |    76.47 |   20.00 | 28-33 36-48 74-81 84-115 118-192 195-229 232-252 255-278
+ℹ   freeze.js          |  46.43 |   100.00 |   71.43 | 16-39 49-69
+ℹ   spatial.js         |  76.19 |   100.00 |   88.89 | 13-32
+ℹ  protocol.js         | 100.00 |   100.00 |  100.00 | 
+ℹ  room.js             |  55.50 |    82.46 |   55.56 | 19-21 23-29 39-45 47-50 58-68 74-77 93-126 129-151
+ℹ  share-link.js       | 100.00 |   100.00 |  100.00 | 
+ℹ  spatial-stroke.js   | 100.00 |    95.65 |  100.00 | 
+ℹ -----------------------------------------------------------------------------------------------------------------------------
+ℹ all files            |  59.15 |    88.13 |   76.76 | 
+ℹ -----------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
+
+✖ failing tests:
+
+test at tests\white-box-peer.mjs:93:1
+✖ WP05: client should ignore JSON null messages (12.5843ms) # Known defect: connectRoom reads message.type without checking null
+  AssertionError [ERR_ASSERTION]: Got unwanted exception.
+  Actual message: "Cannot read properties of null (reading 'type')"
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:107:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: Cannot read properties of null (reading 'type')
+        at socket.onmessage (file:///E:/Code/PointHereAr/src/room.js:57:19)
+        at file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:107:36
+        at getActual (node:assert:611:5)
+        at strict.doesNotThrow (node:assert:779:32)
+        at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:107:10)
+        at Test.runInAsyncScope (node:async_hooks:214:14)
+        at Test.run (node:internal/test_runner/test:1106:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+        at Test.postRun (node:internal/test_runner/test:1235:19)
+        at Test.run (node:internal/test_runner/test:1163:12),
+    expected: undefined,
+    operator: 'doesNotThrow',
+    diff: 'simple'
+  }

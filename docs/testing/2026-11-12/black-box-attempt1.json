@@ -1,0 +1,18 @@
+{
+  "baseUrl": "http://127.0.0.1:5187",
+  "username": "bbmwcx6ms6",
+  "browser": "156.0.8078.4",
+  "method": "Playwright headless public UI (not computer use)",
+  "results": [
+    {
+      "id": "BB01",
+      "title": "未登录首页展示相机和建房入口",
+      "status": "FAIL",
+      "startedAt": "2026-11-12T02:19:35.766Z",
+      "finishedAt": "2026-11-12T02:19:52.243Z",
+      "url": "http://127.0.0.1:5187/",
+      "error": "page.screenshot: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n"
+    }
+  ],
+  "pageErrors": []
+}

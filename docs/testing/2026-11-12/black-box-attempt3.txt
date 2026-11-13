@@ -1,0 +1,29 @@
+PASS BB01: 未登录首页展示相机和建房入口
+PASS BB02: 未登录建房跳转登录并保留返回地址
+PASS BB03: 空登录表单给出必填提示
+PASS BB04: 注册拒绝不一致的两次密码
+PASS BB05: 注册要求接受条款
+PASS BB06: 通过注册表单创建账号并登录
+PASS BB07: 退出后恢复未登录导航
+PASS BB08: 错误密码登录失败
+PASS BB09: 正确密码重新登录
+PASS BB10: 普通账号不能进入管理员后台
+PASS BB11: 登录用户建房显示六位邀请房号
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 15000ms exceeded.
+Call log:
+  - waiting for getByText('The room doesn’t exist or the invite expired', { exact: true }) to be visible
+
+    at E:\Code\PointHereAr\tests\black-box-ui.mjs:108:92
+    at async check (E:\Code\PointHereAr\tests\black-box-ui.mjs:26:5)
+    at async file:///E:/Code/PointHereAr/tests/black-box-ui.mjs:106:3 {
+  log: [
+    "  - waiting for getByText('The room doesn’t exist or the invite expired', { exact: true }) to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.11.1

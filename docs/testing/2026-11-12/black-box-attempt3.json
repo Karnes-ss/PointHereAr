@@ -1,0 +1,117 @@
+{
+  "baseUrl": "http://127.0.0.1:5187",
+  "username": "bbmwcx8out",
+  "browser": "156.0.8078.4",
+  "method": "Playwright headless public UI (not computer use)",
+  "results": [
+    {
+      "id": "BB01",
+      "title": "未登录首页展示相机和建房入口",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:11.765Z",
+      "finishedAt": "2026-11-12T02:21:12.240Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB01.png"
+    },
+    {
+      "id": "BB02",
+      "title": "未登录建房跳转登录并保留返回地址",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:12.240Z",
+      "finishedAt": "2026-11-12T02:21:12.445Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB02.png"
+    },
+    {
+      "id": "BB03",
+      "title": "空登录表单给出必填提示",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:12.445Z",
+      "finishedAt": "2026-11-12T02:21:12.594Z",
+      "url": "http://127.0.0.1:5187/login?next=%2Fexpert.html%3Fcreate%3D1",
+      "screenshot": "BB03.png"
+    },
+    {
+      "id": "BB04",
+      "title": "注册拒绝不一致的两次密码",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:12.595Z",
+      "finishedAt": "2026-11-12T02:21:12.795Z",
+      "url": "http://127.0.0.1:5187/register",
+      "screenshot": "BB04.png"
+    },
+    {
+      "id": "BB05",
+      "title": "注册要求接受条款",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:12.795Z",
+      "finishedAt": "2026-11-12T02:21:12.961Z",
+      "url": "http://127.0.0.1:5187/register",
+      "screenshot": "BB05.png"
+    },
+    {
+      "id": "BB06",
+      "title": "通过注册表单创建账号并登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:12.961Z",
+      "finishedAt": "2026-11-12T02:21:13.123Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB06.png"
+    },
+    {
+      "id": "BB07",
+      "title": "退出后恢复未登录导航",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:13.123Z",
+      "finishedAt": "2026-11-12T02:21:13.224Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB07.png"
+    },
+    {
+      "id": "BB08",
+      "title": "错误密码登录失败",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:13.224Z",
+      "finishedAt": "2026-11-12T02:21:13.446Z",
+      "url": "http://127.0.0.1:5187/login",
+      "screenshot": "BB08.png"
+    },
+    {
+      "id": "BB09",
+      "title": "正确密码重新登录",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:13.446Z",
+      "finishedAt": "2026-11-12T02:21:13.590Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB09.png"
+    },
+    {
+      "id": "BB10",
+      "title": "普通账号不能进入管理员后台",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:13.590Z",
+      "finishedAt": "2026-11-12T02:21:13.673Z",
+      "url": "http://127.0.0.1:5187/",
+      "screenshot": "BB10.png"
+    },
+    {
+      "id": "BB11",
+      "title": "登录用户建房显示六位邀请房号",
+      "status": "PASS",
+      "startedAt": "2026-11-12T02:21:13.673Z",
+      "finishedAt": "2026-11-12T02:21:13.944Z",
+      "url": "http://127.0.0.1:5187/expert.html?room=3PYVL7&own=1",
+      "screenshot": "BB11.png"
+    },
+    {
+      "id": "BB12",
+      "title": "无效房号显示无法加入原因",
+      "status": "FAIL",
+      "startedAt": "2026-11-12T02:21:13.944Z",
+      "finishedAt": "2026-11-12T02:21:29.244Z",
+      "url": "http://127.0.0.1:5187/expert.html",
+      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('The room doesn’t exist or the invite expired', { exact: true }) to be visible\u001b[22m\n"
+    }
+  ],
+  "pageErrors": []
+}

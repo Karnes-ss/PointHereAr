@@ -1,0 +1,228 @@
+PASS: 局部特征点补偿、离群点过滤、特征点不足时保守回退
+✔ tests\feature-anchor.mjs (84.2874ms)
+PASS: 冻结帧轻微平移对齐、低纹理和画面尺寸异常保守拒绝
+✔ tests\frame-alignment.mjs (79.2374ms)
+PASS: 固定与临时 TURN 凭据、coturn 共享密钥算法、默认有效期及配置校验
+PASS: 地址带 turn-only=1 时只走中继
+✔ tests\ice-servers.mjs (74.7661ms)
+PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、15 帧采集与冻结即时更新
+✔ tests\realtime.mjs (70.8882ms)
+(node:9284) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 待审批离开立即腾位且无断网通知、旧凭据重新审批、移出凭据仍被拒绝
+PASS: 未审批的创建者离线不占名额、恢复不突破上限且保留创建者身份
+PASS: 两种创建方式连续重建释放空房、保留已激活房间和在线受邀者、不清理他人房间
+PASS: 主动离开立即腾位、仅创建者可结束、同账号换标签页恢复创建者、移出按账号生效、第二个标签页接管并通知第一个、受邀手机换页面接回相机且需重新同意、我的房间接口只管自己的房间
+✔ tests\room-lifecycle.mjs (1279.5514ms)
+PASS: 线条使用统一深度并保留绘制形状；定位点不足时拒绝
+✔ tests\spatial-stroke.mjs (69.9705ms)
+(node:24684) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WC01/disable: login rechecks account after asynchronous password verification (89.9484ms)
+✔ WC01/delete: login rechecks account after asynchronous password verification (76.9657ms)
+✔ WC01/replaceHash: login rechecks account after asynchronous password verification (68.455ms)
+✔ WC02/changePassword: revoked session cannot finish an in-flight password operation (68.0141ms)
+✔ WC02/deleteAccount: revoked session cannot finish an in-flight password operation (67.4498ms)
+✔ WC03: forced session insertion failure rolls back registration and password changes (152.3624ms)
+✔ WC04: login lock equality, address isolation and expired session cleanup (182.3526ms)
+✔ WX01: one strong corner patch accepted; one noisy patch rejected (12.5655ms)
+✔ WX02: repeated texture has ambiguous minima and must not align (13.4804ms)
+✔ WX03: five individually matching patches with incompatible motion are rejected (11.636ms)
+✔ WX04: successful alignment shifts points and rejects shifted points outside frame (35.8957ms)
+✔ WB01: redirect validation rejects off-site and control-character paths (1.5535ms)
+✔ WB02: forwarded headers only affect client identity and HTTPS when proxy is trusted (0.2198ms)
+✔ WB03: tenth failed room guess locks one address, expiry and reset release it (0.1678ms)
+✔ WB04: invitation and phone reconnect have separate expiry conditions (0.3004ms)
+✔ WB05: participant filtering and room status follow approval and connection state (0.2803ms)
+✔ WB06: feature indexing rejects invalid coordinates and anchors cap nearby references (0.2495ms)
+✔ WB07: anchor correction accepts 0.6m but rejects larger jumps and disagreement (0.2724ms)
+✔ WB08: frame alignment rejects missing frames and nonfinite target coordinates (0.1845ms)
+✔ WB09: session helpers handle failed transport and invalid JSON (0.8851ms)
+✔ WB10: drop animation respects boundary times and reduced-motion preference (0.2059ms)
+✔ WF01: camera/hidden guards, minimum dimensions, replacement and timeout equality (2.1078ms)
+✔ WF02/simulate: capture scales, filters visible arrows and cancels timeout (1.8065ms)
+✔ WF02/ar: capture scales, filters visible arrows and cancels timeout (1.9529ms)
+✔ WF03: stroke lengths, invalid coordinates and stale owner/id do not mutate markers (2.4728ms)
+✔ WF04: undo scans mixed authors and restores movement before deleting own addition (0.6608ms)
+✔ WF05: tracking queue flush on recovery/timeout and clear releases each unique resource (0.7174ms)
+✔ WF06: untextured alignment movement and rotation guards (2.9766ms)
+✔ WM01/phone: microphone refusal, concurrent requests and late grant after stop (2.7024ms)
+✔ WM01/expert: microphone refusal, concurrent requests and late grant after stop (0.8585ms)
+✔ WM02: phone replaces one peer, rejects stale signals, retries offer failure and closes all (2.1315ms)
+✔ WM03: approval epoch discards restart after stop and permits a fresh restart (1.7502ms)
+✔ WM04: expert video guards and frozen/fallback display paths (0.5888ms)
+✔ WV01: voice candidate cap 63/64/65, mediaId filtering and peer replacement (1.9311ms)
+✔ WV02: initiator retries once, ignores removed-peer timer and marks microphone failure (0.9495ms)
+✔ WP01/0: queued ICE drains once in order before answering (1.7837ms)
+✔ WP01/1: queued ICE drains once in order before answering (0.3372ms)
+✔ WP01/3: queued ICE drains once in order before answering (0.2153ms)
+✔ WP06/beforeAnswer: close during answer preparation (0.9278ms)
+✔ WP06/answerLocalDescription: close during answer preparation (0.1667ms)
+✔ WP07: concurrent candidate waits for pending remote description (0.3313ms)
+✔ WP08: candidate-drain error rejects, remaining batch is discarded (current behavior) (0.6164ms)
+✔ WP02: offer options, stream tracks and operations after close (0.2918ms)
+✔ WP03/createOffer: closing during awaited operation stops continuation (0.2216ms)
+✔ WP03/setLocalDescription: closing during awaited operation stops continuation (0.1193ms)
+✔ WP03/setRemoteDescription: closing during awaited operation stops continuation (0.127ms)
+✔ WP03/addIceCandidate: closing during awaited operation stops continuation (0.1337ms)
+✔ WP03/createAnswer: closing during awaited operation stops continuation (0.0888ms)
+✔ WP04/createOffer: failures propagate while open and are suppressed after close (0.266ms)
+✔ WP04/setRemoteDescription: failures propagate while open and are suppressed after close (0.1171ms)
+✔ WP04/addIceCandidate: failures propagate while open and are suppressed after close (0.1151ms)
+✖ WP05: client should ignore JSON null messages (12.9084ms) # Known defect: connectRoom reads message.type without checking null
+✔ WR01: exponential retry cap, online shortcut, stale socket and cleanup (14.292ms)
+✔ WR02/-1: join before/at/after deadline (1.2792ms)
+✔ WR02/0: join before/at/after deadline (0.5382ms)
+✔ WR02/1: join before/at/after deadline (0.424ms)
+✔ WR03: countdown expiry and heartbeat 25000/25001ms with pong refresh (1.1464ms)
+✔ WR04/ended: terminal messages stop reconnection (0.465ms)
+✔ WR04/rejected: terminal messages stop reconnection (0.358ms)
+✔ WR04/error: terminal messages stop reconnection (0.3675ms)
+✔ WR05: rejected async callback is logged (1.1081ms)
+✖ WR06: synchronous callback should use the same error handling (0.7358ms) # Synchronous onMessage exceptions escape Promise.resolve
+✔ WR07: notice countdown, recovery hide timer and media retry success/failure (0.5017ms)
+(node:20396) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WT01/maxRoomsPerUser: configuration rejects non-positive/non-integer values (1.2823ms)
+✔ WT01/maxViewers: configuration rejects non-positive/non-integer values (0.1303ms)
+✔ WT01/annotationIdleMs: configuration rejects non-positive/non-integer values (0.098ms)
+✔ WT02: room-code collision retries; replaced socket cannot end or mutate the room (89.9746ms)
+✔ WT03: broadcast target cardinality with pending/offline/backpressured viewers (15.3492ms)
+✔ WA01: tracking grace, stale features, jump limit and marker loop combinations (1.8282ms)
+✔ WA02: hit-test priority and empty-result fallback (0.2904ms)
+✔ WA03: freeze movement thresholds and owner-specific cancellation (0.6517ms)
+✖ WA04: exact 8-degree rotation should remain within freeze tolerance (0.5887ms) # Quaternion angle rounding exceeds the threshold by about 1.4e-15 radians
+(node:19512) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WS01: sliding failure window, lazy expiry and prune over zero/one/many entries (0.6164ms)
+✔ WS02: expiry equality and viewer-state combinations (0.705ms)
+✔ WS03: sweep deletes multiple rooms/seats during iteration and honors lock equality (1.4824ms)
+✔ WS04: grayscale loop handles one/multiple pixels and source dimension precedence (7.1981ms)
+✔ WS05: stroke guards, open depth interval, even median and empty/single/multiple points (1.2128ms)
+✔ WS06: cookie parsing loop, malformed encoding and credential boundaries (0.6446ms)
+✔ WS07: invitation origin local/public and fetch/configuration failures (0.7381ms)
+ℹ tests 85
+ℹ suites 0
+ℹ pass 82
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 3
+ℹ duration_ms 1304.6721
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ file                 | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ lib                  |        |          |         | 
+ℹ  session.ts          |  95.35 |    85.71 |   50.00 | 38-39
+ℹ server               |        |          |         | 
+ℹ  accounts.js         |  84.85 |    82.00 |   86.84 | 149-154 182 192-203 206-218 236-243
+ℹ  api.js              |  54.70 |    50.00 |   62.50 | 38-41 43-44 50-52 55-76 92-110 113-115
+ℹ  client-address.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  ice-servers.js      | 100.00 |   100.00 |  100.00 | 
+ℹ  room-attempts.js    | 100.00 |   100.00 |  100.00 | 
+ℹ  room-model.js       | 100.00 |   100.00 |  100.00 | 
+ℹ  rooms.js            |  86.06 |    87.20 |   91.18 | 75-80 83-86 120-121 129-131 218 220 222-223 230-236 241-251 267-269
+ℹ src                  |        |          |         | 
+ℹ  drop.js             |  95.00 |    91.67 |  100.00 | 17
+ℹ  expert              |        |          |         | 
+ℹ   media.js           |  64.58 |    76.19 |   58.82 | 35-43 60-63 73-83 85-95 115-130
+ℹ   voice.js           |  89.89 |    81.25 |   80.00 | 23-24 79-81 84-87
+ℹ  feature-anchor.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  frame-alignment.js  | 100.00 |   100.00 |  100.00 | 
+ℹ  glass-tone.js       |  32.65 |    75.00 |   33.33 | 11-13 16-18 23-49
+ℹ  phone               |        |          |         | 
+ℹ   camera.js          |  23.84 |    76.47 |   20.00 | 28-33 36-48 74-81 84-115 118-192 195-229 232-252 255-278
+ℹ   freeze.js          | 100.00 |    96.55 |  100.00 | 
+ℹ   markers.js         |  62.39 |    79.52 |   71.43 | 50 57-59 84-107 125-143 163-169 188-212 215-223
+ℹ   media.js           |  76.65 |    69.70 |   72.22 | 18-19 23-24 52-68 70-71 118-122 134-136 141-145 152-153 163 189-195
+ℹ   spatial.js         | 100.00 |    97.56 |  100.00 | 
+ℹ  protocol.js         | 100.00 |   100.00 |  100.00 | 
+ℹ  room.js             | 100.00 |    92.37 |   94.87 | 
+ℹ  share-link.js       | 100.00 |   100.00 |  100.00 | 
+ℹ  spatial-stroke.js   | 100.00 |    95.65 |  100.00 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ all files            |  76.41 |    87.12 |   82.06 | 
+ℹ -------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
+
+✖ failing tests:
+
+test at tests\white-box-peer.mjs:128:1
+✖ WP05: client should ignore JSON null messages (12.9084ms) # Known defect: connectRoom reads message.type without checking null
+  AssertionError [ERR_ASSERTION]: Got unwanted exception.
+  Actual message: "Cannot read properties of null (reading 'type')"
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:143:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: Cannot read properties of null (reading 'type')
+        at socket.onmessage (file:///E:/Code/PointHereAr/src/room.js:57:19)
+        at file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:143:36
+        at getActual (node:assert:611:5)
+        at strict.doesNotThrow (node:assert:779:32)
+        at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-peer.mjs:143:10)
+        at Test.runInAsyncScope (node:async_hooks:214:14)
+        at Test.run (node:internal/test_runner/test:1106:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+        at Test.postRun (node:internal/test_runner/test:1235:19)
+        at Test.run (node:internal/test_runner/test:1163:12),
+    expected: undefined,
+    operator: 'doesNotThrow',
+    diff: 'simple'
+  }
+
+test at tests\white-box-reconnect.mjs:103:1
+✖ WR06: synchronous callback should use the same error handling (0.7358ms) # Synchronous onMessage exceptions escape Promise.resolve
+  AssertionError [ERR_ASSERTION]: Got unwanted exception.
+  Actual message: "callback failed"
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-reconnect.mjs:106:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: Error: callback failed
+        at file:///E:/Code/PointHereAr/tests/white-box-reconnect.mjs:105:38
+        at socket.onmessage (file:///E:/Code/PointHereAr/src/room.js:68:23)
+        at Object.message (file:///E:/Code/PointHereAr/tests/white-box-reconnect.mjs:19:26)
+        at file:///E:/Code/PointHereAr/tests/white-box-reconnect.mjs:106:42
+        at getActual (node:assert:611:5)
+        at strict.doesNotThrow (node:assert:779:32)
+        at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-reconnect.mjs:106:10)
+        at Test.runInAsyncScope (node:async_hooks:214:14)
+        at Test.run (node:internal/test_runner/test:1106:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:788:18),
+    expected: undefined,
+    operator: 'doesNotThrow',
+    diff: 'simple'
+  }
+
+test at tests\white-box-spatial-state.mjs:114:1
+✖ WA04: exact 8-degree rotation should remain within freeze tolerance (0.5887ms) # Quaternion angle rounding exceeds the threshold by about 1.4e-15 radians
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-spatial-state.mjs:119:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

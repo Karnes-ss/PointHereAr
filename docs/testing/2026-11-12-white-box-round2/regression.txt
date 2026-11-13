@@ -1,0 +1,48 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --only=admin,multi-viewer,server-guards
+
+测试服务：http://127.0.0.1:50464（独立临时数据库）
+✓ Running next.config.mjs took 21ms
+Demo: http://localhost:50464
+
+运行 test:admin
+
+> point-here-ar@0.1.0 test:admin
+> node tests/admin.mjs
+
+(node:41960) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 管理员权限、注册不可提权、用户元数据、最近登录、停用与启用、旧会话立即失效
+PASS: 重置销旧会话、12位随机密码只存哈希、临时密码仅登录一次、受限接口与房间403、设置新密码及换发正常会话
+PASS: 临时密码并发仅一次成功及退出、后台只显示元数据、管理员结束双方房间且禁止恢复
+PASS: 环境变量缩短临时密码有效期，过期失效且管理员可重新生成
+PASS: 旧版数据库迁移保留用户、密码和会话，重复启动迁移安全
+PASS: 独立管理员交互创建、不回显密码、不覆盖已有账号
+
+运行 test:multi-viewer
+
+> point-here-ar@0.1.0 test:multi-viewer
+> node tests/multi-viewer.mjs
+
+(node:36072) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 三观看者逐人审批、人数限制、手机唯一、定向与广播隔离、防伪来源和清除权限
+PASS: 互斥标注权、刷新和 60 秒超时、主动释放、断线释放、移出作废凭据及原座位免二次同意
+PASS: 座位与整房间过期独立、重试不延长手机期限、创建者清除权限、普通观看者不能结束房间
+
+运行 test:server-guards
+
+> point-here-ar@0.1.0 test:server-guards
+> node tests/server-guards.mjs
+
+(node:15836) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: TRUST_PROXY=空 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=1 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=空 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: TRUST_PROXY=1 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: 按账号累计两端房间、在线房间上限、离线空房回收、他人独立、恢复不计新建、结束/过期释放名额
+ GET /phone.html?simulate=1 200 in 60ms (next.js: 41ms, application-code: 18ms)
+ GET /expert.html?create=1 200 in 12ms (next.js: 6ms, application-code: 6ms)
+PASS: 手机端和观看端显示房间上限提示，观看端列出我开的房间并可结束一个后重新创建

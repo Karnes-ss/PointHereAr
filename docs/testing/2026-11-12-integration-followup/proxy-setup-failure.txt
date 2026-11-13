@@ -1,0 +1,33 @@
+Caddy v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=
+(node:39532) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ N04: real Caddy TLS/WSS, secure cookie, forwarded address and proxy restart (601.5309ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 869.2435
+
+✖ failing tests:
+
+test at tests\integration-proxy.mjs:12:1
+✖ N04: real Caddy TLS/WSS, secure cookie, forwarded address and proxy restart (601.5309ms)
+  Error: Command failed: openssl req -x509 -newkey rsa:2048 -nodes -keyout C:\Users\29958\AppData\Local\Temp\pointhere-process-K4BwPF\key.pem -out C:\Users\29958\AppData\Local\Temp\pointhere-process-K4BwPF\cert.pem -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost
+      at genericNodeError (node:internal/errors:985:15)
+      at wrappedFn (node:internal/errors:539:14)
+      at checkExecSyncError (node:child_process:925:11)
+      at execFileSync (node:child_process:961:15)
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/integration-proxy.mjs:22:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    status: 1,
+    signal: null,
+    output: [ null, null, null ],
+    pid: 20804,
+    stdout: null,
+    stderr: null
+  }

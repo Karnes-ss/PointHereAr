@@ -87,6 +87,7 @@ export function createPhoneMedia(shared) {
     }
     shared.approved = connections.size > 0
     shared.peerOnline = shared.approved
+    shared.updateCameraLabel?.()
     updateRetry()
   }
   function stopMedia() {
@@ -95,6 +96,7 @@ export function createPhoneMedia(shared) {
     shared.mediaEpoch++; shared.micPromise = null
     shared.pill('Camera off')
     shared.running = false; shared.mode = null
+    shared.updateCameraLabel?.()
     shared.micStream?.getTracks().forEach(track => track.stop()); shared.micStream = null
     shared.stream?.getTracks().forEach(track => track.stop()); shared.stream = null
     try { window.XR8?.stop?.() } catch {}
@@ -168,6 +170,7 @@ export function createPhoneMedia(shared) {
     const c = connectionFor(msg.participantId)
     c.iceServers = msg.iceServers
     shared.approved = shared.peerOnline = true
+    shared.updateCameraLabel?.()
   }
   function readyViewer(msg) {
     const c = connections.get(msg.from)

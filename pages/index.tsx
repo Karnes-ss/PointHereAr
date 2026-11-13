@@ -7,8 +7,8 @@ import {RoomCodeForm} from '@/components/room-code-form'
 
 function HomeActions({isComputer}: {isComputer: boolean}) {
   return <div className="home-actions">{isComputer
-    ? <><a key="room" className="primary" href="/expert.html?create=1">Create room</a><a key="camera" className="secondary" href="/phone.html">Share my camera</a></>
-    : <><a key="camera" className="primary" href="/phone.html">Share my camera</a><a key="room" className="secondary" href="/expert.html?create=1">Create room</a></>}</div>
+    ? <><a key="room" className="primary" href="/create">Create room</a><a key="camera" className="secondary" href="/phone.html">Share my camera</a></>
+    : <><a key="camera" className="primary" href="/phone.html">Share my camera</a><a key="room" className="secondary" href="/create">Create room</a></>}</div>
 }
 
 export default function HomePage() {
@@ -54,7 +54,7 @@ export default function HomePage() {
               <h1>See their view.<br />Point right at it.</h1>
               <p className="home-intro">They share their phone camera; you freeze the image and tap. <b>Arrows stay anchored to real objects</b> as the phone moves.</p>
               <HomeActions isComputer={isComputer} />
-              <p className="home-hint">On a phone, share your camera. On a computer, create a room and send the invite link to a phone.</p>
+              <p className="home-hint">Create a room and choose to share your camera or watch and annotate. Camera sharing needs a phone.</p>
               <RoomCodeForm label="Have a room code?" />
             </div>
             <div className="home-visual">
@@ -109,7 +109,7 @@ export default function HomePage() {
               <div className="home-value"><svg viewBox="0 0 48 48" aria-hidden="true"><path className="p" d="M8 16h22v18H8z"/><rect x="8" y="16" width="22" height="18"/><path d="M30 22l10-6v18l-10-6"/><path d="M14 40c2 2 8 2 10 0"/></svg><div><h3>Live video and voice</h3><p>See their camera and talk both ways on one page, even across different networks.</p></div></div>
               <div className="home-value"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="26"/><path className="p" d="M20 16h8v14h-8z"/><path d="M21 16v14M27 16v14"/><path d="M24 36v6M18 42h12"/></svg><div><h3>Freeze and point</h3><p>Freeze your view while their camera keeps running, then place an arrow or draw around something.</p></div></div>
               <div className="home-value"><svg viewBox="0 0 48 48" aria-hidden="true"><path className="p" d="M10 34l14 6 14-6-14-6z"/><path d="M10 34l14 6 14-6-14-6z"/><path className="m" d="M24 8v20M18 22l6 6 6-6"/></svg><div><h3>Marks that stay on objects</h3><p>Arrows are pinned to the real thing, not the screen, so they stay put as the phone moves.</p></div></div>
-              <div className="home-value"><svg viewBox="0 0 48 48" aria-hidden="true"><circle className="p" cx="18" cy="18" r="6"/><circle cx="18" cy="18" r="6"/><circle cx="32" cy="20" r="5"/><path d="M8 38c1.5-6 5.5-9 10-9s8.5 3 10 9"/><path d="M28 30c4 0 8 2.5 9.5 8"/></svg><div><h3>Several people, one camera</h3><p>Up to three viewers, each approved on the phone. One annotates at a time.</p></div></div>
+              <div className="home-value"><svg viewBox="0 0 48 48" aria-hidden="true"><circle className="p" cx="18" cy="18" r="6"/><circle cx="18" cy="18" r="6"/><circle cx="32" cy="20" r="5"/><path d="M8 38c1.5-6 5.5-9 10-9s8.5 3 10 9"/><path d="M28 30c4 0 8 2.5 9.5 8"/></svg><div><h3>Several people, one camera</h3><p>Up to three viewers. Approve the first, then others with the link join automatically. You can require approval for each new viewer.</p></div></div>
               <div className="home-value"><svg viewBox="0 0 48 48" aria-hidden="true"><path className="p" d="M24 12a12 12 0 1 1-8.5 3.5L24 24z"/><path d="M36 24a12 12 0 1 1-3.5-8.5"/><path d="M36 10v7h-7"/></svg><div><h3>Picks up where it left off</h3><p>A short network drop reconnects by itself, with the arrows and voice still there.</p></div></div>
             </div>
           </section>
@@ -127,7 +127,7 @@ export default function HomePage() {
             <h2>Privacy and security</h2>
             <p className="home-lead"><b>The phone stays in charge.</b> Nothing is shared without a yes, and nothing is recorded.</p>
             <div className="home-trust">
-              <div><div className="home-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path className="m" d="M9 12l2.2 2.2L15 10.5"/></svg></div><p><b>Asked first</b>Each viewer is approved on the phone. Until then they see and hear nothing.</p></div>
+              <div><div className="home-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path className="m" d="M9 12l2.2 2.2L15 10.5"/></svg></div><p><b>You control sharing</b>Nothing is shared before your first approval. Others with the link then join automatically; turn on “Ask before new viewers join” to approve each newcomer.</p></div>
               <div><div className="home-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12"/><path d="M16 10l5-3v10l-5-3"/><path className="m" d="M3 3l18 18"/></svg></div><p><b>Never recorded</b>Video and voice go between browsers and aren't stored on the server.</p></div>
               <div><div className="home-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path className="m" d="M12 14v3"/></svg></div><p><b>HTTPS everywhere</b>Every page and connection is encrypted. Passwords and sign-in sessions are stored only as hashes.</p></div>
               <div><div className="home-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path className="m" d="M12 7v5l3.5 2"/></svg></div><p><b>Links that expire</b>Invites close after 15 minutes, and repeated wrong room codes are blocked.</p></div>

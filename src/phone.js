@@ -49,7 +49,9 @@ shared.notice = connectionNotice(shared.$('connection-notice'))
 window.THREE = THREE
 shared.simScene.src = '/sim-scene.jpg'
 shared.bindPhoneMedia()
-const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, async msg => {
+const openRoom = () => {
+  shared.status(shared.resumeCode ? 'Joining the room…' : 'Creating room…')
+  shared.room = connectRoom('phone', shared.resumeCode, async msg => {
   try {
     if (msg.type === MSG.JOINED) {
       shared.code = msg.room
@@ -112,6 +114,10 @@ const openRoom = () => { shared.room = connectRoom('phone', shared.resumeCode, a
       shared.terminalMessage = msg.code === ERR.ROOM_NOT_FOUND
         ? 'This link no longer works. Ask them for a new one'
         : shared.friendlyServerText(msg.code, msg.message)
+      if (msg.code === ERR.ROOM_LIMIT) {
+        shared.$('startup').classList.add('hidden')
+        shared.$('manage-rooms').classList.remove('hidden')
+      }
       if (msg.code === ERR.ROOM_NOT_FOUND) {
         shared.$('room-code').textContent = 'Expired'
         shared.$('start-ar').disabled = true

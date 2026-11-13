@@ -89,9 +89,11 @@ try {
 
   const phoneFirst = await cameraPage(`${baseUrl}/phone.html`)
   await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
-  assert.equal(await phoneFirst.getByRole('button', {name: 'End', exact: true}).isEnabled(), true, 'A created room can be ended before opening the camera')
+  assert.equal(await phoneFirst.getByRole('button', {name: 'End room', exact: true}).isEnabled(), true, 'A created room can be ended before opening the camera')
+  assert.equal(await phoneFirst.locator('#phone-mode-label').textContent(), 'Camera off')
   await phoneFirst.getByRole('button', {name: 'Open camera'}).click()
   await phoneFirst.getByText('Microphone on').waitFor()
+  await phoneFirst.locator('#phone-mode-label').getByText('Camera preview', {exact: true}).waitFor()
   await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const secondCode = (await phoneFirst.locator('#room-code').textContent()).trim()
   const invitedExpert = await guest.newPage()
@@ -100,6 +102,7 @@ try {
   await invitedExpert.getByText('Microphone on').waitFor()
   await phoneFirst.getByRole('button', {name: 'Allow sharing', exact: true}).click()
   await connected(invitedExpert, phoneFirst)
+  await phoneFirst.locator('#phone-mode-label').getByText('Sharing camera', {exact: true}).waitFor()
   console.log('PASS: 相机端先建房，标注端加入并开启双向语音、视频')
 
   for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}, {width: 320, height: 568}]) {

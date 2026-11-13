@@ -160,6 +160,9 @@ export function createPhoneCamera(shared) {
             shared.camera.position.set(0, 0, 0)
             window.XR8.XrController.updateCameraProjectionMatrix({origin: shared.camera.position, facing: shared.camera.quaternion})
             shared.running = true; shared.$('camera-off').classList.add('hidden')
+            shared.tracking = 'INITIALIZING'
+            shared.pill('Detecting surroundings · Move slowly')
+            shared.updateCameraLabel?.()
             clearTimeout(shared.arStartupTimer)
             shared.arStartupTimer = null
             shared.startPeer()
@@ -244,6 +247,7 @@ export function createPhoneCamera(shared) {
     await shared.acquireMicrophone()
     if (shared.terminalMessage) return
     shared.mode = 'simulate'; shared.running = true; shared.$('camera-off').classList.add('hidden'); shared.tracking = 'NORMAL'
+    shared.updateCameraLabel?.()
     shared.$('mode-badge').textContent = '· Desktop simulation'
     shared.$('startup').classList.add('hidden')
     shared.$('clear-phone').disabled = false; shared.$('end-phone').disabled = false

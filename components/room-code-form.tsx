@@ -4,6 +4,7 @@ export function RoomCodeForm({label, invitedRoom}: {label: string, invitedRoom?:
   const id = useId()
   const [code, setCode] = useState('')
   const [choice, setChoice] = useState<string | null>(null)
+  const [cameraAvailable, setCameraAvailable] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const enter = (role: 'phone' | 'expert', room: string) => { location.href = `/${role}.html?room=${room}` }
@@ -25,17 +26,17 @@ export function RoomCodeForm({label, invitedRoom}: {label: string, invitedRoom?:
       const result = await response.json()
       if (!response.ok) { setError(result.error || 'Couldn’t check the room. Please try again'); return }
       if (!/^[A-Z2-9]{6}$/.test(result.room) || !['taken', 'open'].includes(result.camera)) throw new Error('Invalid room lookup')
-      if (result.camera === 'open' && (invitedRoom !== undefined || matchMedia('(pointer: coarse)').matches)) setChoice(result.room)
-      else enter('expert', result.room)
+      setCameraAvailable(result.camera === 'open')
+      setChoice(result.room)
     } catch {
       setError('Couldn’t check the room. Please try again')
     } finally { setBusy(false) }
   }
   return <div className="room-code-form">
     {choice ? <div className="room-code-choice">
-      <h2>Room {choice} is waiting for a camera</h2>
-      <p>Are you the one sharing what you see?</p>
-      <div className="room-code-actions"><button type="button" className="primary" onClick={() => enter('phone', choice)}>Share my camera</button><button type="button" className="secondary" onClick={() => enter('expert', choice)}>Just watch</button></div>
+      <h2>{cameraAvailable ? `Room ${choice} is waiting for a camera` : `Room ${choice} already has a camera`}</h2>
+      <p>{cameraAvailable ? 'Are you the one sharing what you see? Use a phone to share your camera, or choose “Just watch”.' : 'Someone is already sharing. Join to watch and annotate; your camera stays off.'}</p>
+      <div className="room-code-actions">{cameraAvailable && <button type="button" className="primary" onClick={() => enter('phone', choice)}>Share my camera</button>}<button type="button" className="secondary" onClick={() => enter('expert', choice)}>Just watch</button></div>
       <button type="button" className="room-code-change" onClick={() => setChoice(null)}>Use a different code</button>
     </div> : <form onSubmit={join}>
       <label htmlFor={id}>{label}</label>

@@ -42,6 +42,7 @@ try {
   })
   await check('BB02', '未登录建房跳转登录并保留返回地址', page, async () => {
     await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
+    await page.getByRole('link', {name: 'Watch & annotate', exact: true}).click()
     await page.waitForURL(/\/login\?next=/)
     assert.match(new URL(page.url()).searchParams.get('next'), /expert/)
   })
@@ -98,6 +99,7 @@ try {
   let code
   await check('BB11', '登录用户建房显示六位邀请房号', page, async () => {
     await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
+    await page.getByRole('link', {name: 'Watch & annotate', exact: true}).click()
     await page.locator('#invite-info').waitFor({state: 'visible'})
     code = (await page.locator('#invite-code').innerText()).trim()
     assert.match(code, /^[A-Z2-9]{6}$/)

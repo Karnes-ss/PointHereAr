@@ -10,12 +10,16 @@ export function createPhoneUi(shared) {
     [ERR.LOGIN_REQUIRED]: 'Sign in to create a room',
     [END.ROOM_EXPIRED]: 'The room expired. Ask them to send a new link',
     [ERR.ROLE_TAKEN]: 'Another phone is already sharing in this room',
-    [ERR.ROOM_LIMIT]: 'You have too many open rooms. Open “Create room” on a computer, end the ones you don’t need, then try again',
+    [ERR.ROOM_LIMIT]: 'You have too many open rooms. Open “My rooms” to end one, then try again',
     [END.OWNER_ENDED]: 'The host ended the room',
   }
   shared.friendlyServerText = (code, message) => shared.serverText[code] || message
 
   function status(message) { shared.$('phone-status').textContent = message }
+
+  function updateCameraLabel() {
+    shared.$('phone-mode-label').textContent = !shared.running ? 'Camera off' : shared.approved ? 'Sharing camera' : 'Camera preview'
+  }
 
   function pill(message, active = false) {
     shared.$('tracking-pill').textContent = message
@@ -156,5 +160,5 @@ export function createPhoneUi(shared) {
     renderMembers()
   }
 
-  return {showJoinRequest, finishJoinRequest, joinedToast, clearJoinRequests, updateParticipants, updateLock, status, pill, updateApprovalButton, bindPhoneUi}
+  return {showJoinRequest, finishJoinRequest, joinedToast, clearJoinRequests, updateParticipants, updateLock, status, pill, updateCameraLabel, updateApprovalButton, bindPhoneUi}
 }

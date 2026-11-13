@@ -73,7 +73,7 @@ npm run dev
 
 Open <http://localhost:5173> and create an account. Then:
 
-- On a computer, click **Create room** and send the link or QR code to a phone.
+- Click **Create room** and choose **Share my camera** (on a phone) or **Watch & annotate** (on a phone or computer).
 - On a phone, tap **Share my camera** to start a room, and send the invite link to whoever will watch.
 - No phone at hand? Open <http://localhost:5173/phone.html?simulate=1> for a desktop simulation. It’s for working on the interface and can’t test spatial tracking.
 
@@ -179,6 +179,7 @@ The project documents are written in Chinese.
 | [Black-box cases and device checks](docs/黑盒补充用例与真机验收.md) | Supplemental cases and physical-device acceptance |
 | [White-box report](docs/白盒测试报告-2026-11-12.md) | White-box coverage and results |
 | [Mobile fixes and regression checks](docs/testing/2026-11-13-mobile-fixes.md) | Camera controls, room re-entry, invitation roles and robustness fixes |
+| [Interaction ambiguity audit](docs/testing/2026-11-13-interaction-audit.md) | Explicit role choices, camera states, consent wording and recovery actions |
 
 ## Known limitations
 

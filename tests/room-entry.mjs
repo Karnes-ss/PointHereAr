@@ -52,5 +52,56 @@ try {
     }
     await guest.close()
   }
+  for (const mobile of [false, true]) {
+    const creator = await browser.newContext({viewport: {width: mobile ? 390 : 1280, height: 844}, ...(mobile ? {isMobile: true, hasTouch: true} : {})})
+    await signInContext(creator, base)
+    let cameraRequests = 0
+    await creator.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({contentType: 'text/javascript', body: 'window.XR8 = {}'}))
+    await creator.addInitScript(() => {
+      window.__cameraRequests = 0
+      const media = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = constraints => {
+        if (constraints.video) window.__cameraRequests++
+        return media(constraints)
+      }
+    })
+    const page = await creator.newPage()
+    await page.goto(base)
+    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
+    await page.waitForURL(`${base}/create`)
+    await page.getByRole('link', {name: 'Share my camera', exact: true}).waitFor()
+    await page.getByRole('link', {name: 'Watch & annotate', exact: true}).waitFor()
+    assert.deepEqual((await (await creator.request.get(`${base}/api/rooms/mine`)).json()).rooms, [])
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({width, height: 844})
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    }
+    await page.setViewportSize({width: mobile ? 390 : 1280, height: 844})
+    if (mobile) await page.screenshot({path: 'test-results/create-role-choice-390.png'})
+    await page.getByRole('link', {name: 'Share my camera', exact: true}).click()
+    await page.getByRole('button', {name: 'Open camera', exact: true}).waitFor()
+    await page.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
+    const code = await page.locator('#room-code').textContent()
+    const rooms = (await (await creator.request.get(`${base}/api/rooms/mine`)).json()).rooms
+    assert.equal(rooms.find(room => room.code === code).createdBy, 'phone')
+    assert.equal(await page.locator('#phone-mode-label').textContent(), 'Camera off')
+    cameraRequests = await page.evaluate(() => window.__cameraRequests)
+    assert.equal(cameraRequests, 0, 'Choosing the camera role offers an explicit Open camera action before permission')
+    await page.goto(`${base}/create`)
+    await page.getByRole('link', {name: 'My rooms', exact: true}).click()
+    await page.locator('#my-rooms-list li').filter({hasText: code}).getByRole('button', {name: 'Return to room', exact: true}).click()
+    await page.waitForURL(`${base}/phone.html?room=${code}`)
+    await page.locator('#room-code').getByText(code, {exact: true}).waitFor()
+    assert.equal(await page.evaluate(() => window.__cameraRequests), 0)
+    assert.equal((await creator.request.post(`${base}/api/rooms/${code}/end`, {data: {}})).status(), 200)
+    await page.goto(`${base}/create`)
+    await page.getByRole('link', {name: 'Watch & annotate', exact: true}).click()
+    await page.locator('#invite-info:not(.hidden)').waitFor()
+    const viewerCode = await page.locator('#invite-code').textContent()
+    assert.equal((await (await creator.request.get(`${base}/api/rooms/mine`)).json()).rooms.find(room => room.code === viewerCode).createdBy, 'expert')
+    assert.equal(await page.evaluate(() => window.__cameraRequests), 0)
+    await creator.close()
+  }
   console.log('PASS: 房间邀请在手机和电脑明确选择拍摄或观看，选择前不占拍摄位且不请求摄像头')
+  console.log('PASS: 手机和电脑创建房间均明确选择角色；拍摄分支提供开启按钮，观看分支不请求摄像头')
 } finally { await browser.close() }

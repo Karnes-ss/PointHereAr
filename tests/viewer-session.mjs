@@ -8,6 +8,7 @@ const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-m
 const errors = []
 async function context() {
   const context = await browser.newContext({permissions: ['camera', 'microphone']})
+  await context.route('https://fonts.googleapis.com/**', route => route.abort())
   await context.route('https://cdn.jsdelivr.net/npm/@8thwall/**', route => route.fulfill({status: 200, contentType: 'text/javascript', body: 'window.XR8 = {}'}))
   await context.route('**/api/share-origin', route => route.fulfill({json: {origin: 'https://share.example.test'}}))
   await context.addInitScript(() => {
@@ -159,7 +160,7 @@ try {
   await b.waitForFunction(() => document.querySelectorAll('audio[data-voice-peer]').length === 0)
   await freeze(b)
   await b.getByRole('button', {name: 'Back to live', exact: true}).click()
-  await phone.getByRole('button', {name: 'End', exact: true}).click()
+  await phone.getByRole('button', {name: 'End room', exact: true}).click()
   await b.getByText('They ended sharing', {exact: true}).waitFor()
   assert.deepEqual(errors, [])
   console.log('PASS: 语音失败仅成员提示、移出停媒体不重连、创建者离开房间继续、手机结束全体退出')

@@ -169,7 +169,9 @@ try {
   await context.addCookies([{name: 'ph_session', value: cookie.split('=')[1], url: base}])
   const page = await context.newPage()
   await page.goto(`${base}/phone.html?simulate=1`)
-  await page.getByText('You have too many open rooms. Open “Create room” on a computer, end the ones you don’t need, then try again', {exact: true}).waitFor()
+  await page.getByText('You have too many open rooms. Open “My rooms” to end one, then try again', {exact: true}).waitFor()
+  await page.getByRole('link', {name: 'My rooms', exact: true}).click()
+  await page.locator('#my-rooms-list li').nth(2).waitFor()
   await page.goto(`${base}/expert.html?create=1`)
   await page.getByText('You already have 3 open rooms. End one you no longer need under “My rooms” below, then create a new room', {exact: true}).waitFor()
   // The limit message comes with the list of open rooms; ending one there frees a place.

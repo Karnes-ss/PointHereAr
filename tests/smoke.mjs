@@ -107,6 +107,7 @@ try {
   console.log('中继准备：进入首页')
   await relayExpert.goto(baseUrl)
   await relayExpert.locator('#home-hero a.primary').filter({hasText: /^Create room$/}).click()
+  await relayExpert.getByRole('link', {name: 'Watch & annotate', exact: true}).click()
   await relayExpert.locator('#invite-info:not(.hidden)').waitFor({timeout: 5000})
   const relayCode = (await relayExpert.locator('#invite-code').textContent()).trim()
   await relayPhone.goto(`${baseUrl}/phone.html?room=${relayCode}&relay=1&simulate=1`)

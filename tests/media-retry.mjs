@@ -269,7 +269,7 @@ try {
   await slow.expertContext.setOffline(false)
   await slow.expert.evaluate(() => window.dispatchEvent(new Event('online')))
   await until(() => slow.received.expert.filter(msg => msg.type === 'approved').length > approvalsBefore, 'Room did not recover after signaling loss')
-  await slow.phone.getByRole('button', {name: 'End', exact: true}).click()
+  await slow.phone.getByRole('button', {name: 'End room', exact: true}).click()
   await slow.phone.clock.runFor(200)
   await slow.phone.waitForURL(`${baseUrl}/`)
   await slow.expert.getByText('They ended sharing', {exact: true}).waitFor()

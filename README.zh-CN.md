@@ -73,7 +73,7 @@ npm run dev
 
 打开 <http://localhost:5173>，注册一个账号：
 
-- 在电脑上点 **Create room**，把页面上的链接或二维码发到手机；
+- 点 **Create room** 后明确选择 **Share my camera**（手机拍摄）或 **Watch & annotate**（手机、电脑均可观看和标注）；
 - 在手机上点 **Share my camera** 开房间，把邀请链接发给观看的人；
 - 手头没有手机时，可以打开 <http://localhost:5173/phone.html?simulate=1> 用桌面模拟调试界面（不能验证空间跟踪）。
 

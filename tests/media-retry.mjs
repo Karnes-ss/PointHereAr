@@ -148,12 +148,14 @@ try {
   // A failure first looks for a new network path on the same connection: no new peer, no button press.
   const peersBefore = await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => window.__pcs.length)))
   // Unlike failLatest, the failure lasts until the repair starts, as a real one would.
+  await live.phone.getByRole('button', {name: 'Hide controls', exact: true}).click()
   await live.phone.evaluate(() => {
     const pc = window.__pcs.at(-1)
     Object.defineProperty(pc, 'connectionState', {configurable: true, value: 'failed'})
     pc.dispatchEvent(new Event('connectionstatechange'))
   })
   await live.phone.waitForFunction(() => window.__offerOptions.some(options => options?.iceRestart), null, {timeout: 5000})
+  await live.phone.getByRole('button', {name: 'Hide controls', exact: true}).waitFor()
   await live.phone.evaluate(() => { delete window.__pcs.at(-1).connectionState })
   await live.phone.locator('#retry-media-phone').waitFor({state: 'hidden', timeout: 15_000})
   assert.deepEqual(await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => window.__pcs.length))), peersBefore, 'Repair keeps the existing connection')

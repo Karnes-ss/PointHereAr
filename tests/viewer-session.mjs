@@ -65,10 +65,13 @@ try {
   assert.equal(await a.evaluate(() => window.__copied), `https://share.example.test/expert.html?room=${code}`)
   // own=1 without a credential is also a new viewer, never a client-side ownership gate.
   // The camera agreed when the creator joined, so viewers on the shared link come straight in and the phone is told
+  await phone.getByRole('button', {name: 'Hide controls', exact: true}).click()
   await openViewer(b, `${base}/expert.html?room=${code}&own=1`)
   await phone.locator('#join-toast').getByText('Viewer 2 joined', {exact: true}).waitFor()
   await openViewer(c, `${base}/expert.html?room=${code}`)
   await phone.locator('#join-toast').getByText('Viewer 3 joined', {exact: true}).waitFor()
+  assert.equal(await phone.locator('#phone-controls-toggle').getAttribute('aria-expanded'), 'false')
+  await phone.getByRole('button', {name: 'Show controls', exact: true}).click()
   for (const page of [a, b, c]) {
     await live(page)
     await page.getByText('3 watching', {exact: true}).waitFor()

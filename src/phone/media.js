@@ -9,7 +9,9 @@ export function createPhoneMedia(shared) {
   const primaryAudio = shared.$('remote-audio')
   const retryButton = shared.$('retry-media-phone')
   function updateRetry() {
-    retryButton.classList.toggle('hidden', ![...connections.values()].some(c => c.failed))
+    const failed = [...connections.values()].some(c => c.failed)
+    if (failed && retryButton.classList.contains('hidden')) shared.expandControls?.()
+    retryButton.classList.toggle('hidden', !failed)
     retryButton.disabled = false
   }
   function waitForMedia(c) {
@@ -125,6 +127,7 @@ export function createPhoneMedia(shared) {
       } catch {
         if (epoch !== shared.mediaEpoch) return
         shared.$('retry-mic-phone').classList.remove('hidden')
+        shared.expandControls?.()
         shared.$('audio-status').textContent = 'Couldn’t turn on the microphone. Allow microphone access in the browser, then tap “Turn on microphone”'
       } finally { if (epoch === shared.mediaEpoch) shared.micPromise = null }
     })()

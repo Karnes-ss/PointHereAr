@@ -5,6 +5,7 @@ export function createPhoneUi(shared) {
   shared.participants = []
   shared.joinRequests = []
   shared.annotationLock = null
+  shared.controlsCollapsed = false
   shared.serverText = {
     [ERR.TOO_MANY_ATTEMPTS]: 'Too many wrong room codes. Please wait 10 minutes',
     [ERR.LOGIN_REQUIRED]: 'Sign in to create a room',
@@ -15,7 +16,26 @@ export function createPhoneUi(shared) {
   }
   shared.friendlyServerText = (code, message) => shared.serverText[code] || message
 
-  function status(message) { shared.$('phone-status').textContent = message }
+  function status(message) {
+    shared.$('phone-status').textContent = message
+    if (shared.terminalMessage || shared.arPreparationFailed || shared.arAttemptFailed) expandControls()
+  }
+
+  function setControlsCollapsed(collapsed) {
+    shared.controlsCollapsed = collapsed
+    shared.$('phone-controls-panel').dataset.collapsed = String(collapsed)
+    shared.$('phone-controls-content').classList.toggle('hidden', collapsed)
+    const label = collapsed ? 'Show controls' : 'Hide controls'
+    const button = shared.$('phone-controls-toggle')
+    button.setAttribute('aria-expanded', String(!collapsed))
+    button.setAttribute('aria-label', label)
+    shared.$('phone-controls-toggle-label').textContent = label
+  }
+
+  function expandControls() {
+    setControlsCollapsed(false)
+    shared.$('phone-controls-content').scrollTop = 0
+  }
 
   function updateCameraLabel() {
     shared.$('phone-mode-label').textContent = !shared.running ? 'Camera off' : shared.approved ? 'Sharing camera' : 'Camera preview'
@@ -23,6 +43,7 @@ export function createPhoneUi(shared) {
 
   function pill(message, active = false) {
     shared.$('tracking-pill').textContent = message
+    shared.$('tracking-pill').title = message
     shared.$('tracking-pill').classList.toggle('good', active)
   }
 
@@ -47,6 +68,7 @@ export function createPhoneUi(shared) {
   }
 
   function bindPhoneUi() {
+    shared.$('phone-controls-toggle').onclick = () => setControlsCollapsed(!shared.controlsCollapsed)
     shared.$('start-ar').onclick = shared.startAR
     shared.$('retry-camera').onclick = () => location.reload()
     shared.$('start-sim').onclick = shared.startSim
@@ -99,6 +121,7 @@ export function createPhoneUi(shared) {
   function showJoinRequest(msg) {
     shared.peerOnline = true
     if (!shared.joinRequests.some(request => request.participantId === msg.participantId)) shared.joinRequests.push(msg)
+    expandControls()
     renderJoinRequest()
     shared.status('If you allow it, they can see your camera and talk with you')
   }
@@ -160,5 +183,5 @@ export function createPhoneUi(shared) {
     renderMembers()
   }
 
-  return {showJoinRequest, finishJoinRequest, joinedToast, clearJoinRequests, updateParticipants, updateLock, status, pill, updateCameraLabel, updateApprovalButton, bindPhoneUi}
+  return {showJoinRequest, finishJoinRequest, joinedToast, clearJoinRequests, updateParticipants, updateLock, status, pill, updateCameraLabel, updateApprovalButton, expandControls, bindPhoneUi}
 }

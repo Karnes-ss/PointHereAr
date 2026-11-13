@@ -1,5 +1,6 @@
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
@@ -39,7 +40,7 @@ try {
   await phone.getByRole('button', {name: 'Desktop simulation'}).click()
   const code = (await phone.locator('#room-code').textContent()).trim()
   await phone.locator('#copy-link:not(.hidden):not([disabled])').waitFor({timeout: 5000})
-  await expert.goto(`${baseUrl}/expert.html?room=${code}`)
+  await openViewer(expert, `${baseUrl}/expert.html?room=${code}`)
   await phone.getByRole('button', {name: 'Allow sharing'}).click()
   await expert.getByText('You’re connected. Click “Freeze” to point at something').waitFor({timeout: 15000})
   await expert.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().length === 1, {timeout: 10000})
@@ -105,7 +106,7 @@ try {
   const relayExpert = await context.newPage()
   console.log('中继准备：进入首页')
   await relayExpert.goto(baseUrl)
-  await relayExpert.getByRole('link', {name: 'Create room'}).click()
+  await relayExpert.locator('#home-hero a.primary').filter({hasText: /^Create room$/}).click()
   await relayExpert.locator('#invite-info:not(.hidden)').waitFor({timeout: 5000})
   const relayCode = (await relayExpert.locator('#invite-code').textContent()).trim()
   await relayPhone.goto(`${baseUrl}/phone.html?room=${relayCode}&relay=1&simulate=1`)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await launchBrowser({
@@ -85,7 +86,7 @@ async function pair({relay = false, denyMicrophone = false} = {}) {
   await phone.getByRole('button', {name: 'Desktop simulation', exact: true}).click()
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = (await phone.locator('#room-code').textContent()).trim()
-  await expert.goto(`${baseUrl}/expert.html?room=${code}`)
+  await openViewer(expert, `${baseUrl}/expert.html?room=${code}`)
   if (relay) {
     // Install the timer clock after both clients have joined and approval UI is ready.
     // Media timers still start only after the approval below.

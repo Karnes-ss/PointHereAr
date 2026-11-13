@@ -3,6 +3,7 @@ import {WebSocket} from 'ws'
 import {launchBrowser} from './helpers/browser.mjs'
 import {testUser} from './helpers/account.mjs'
 import {safeNext} from '../lib/session.ts'
+import {openViewer} from './helpers/viewer.mjs'
 
 for (const value of [null, [], 'https://evil.example', '//evil.example', '//pointhere.invalid/path', '/\\evil.example', '/\t/evil.example', '/\n/evil.example', '/\r/evil.example']) {
   assert.equal(safeNext(value), '/', `Unsafe redirect: ${JSON.stringify(value)}`)
@@ -143,9 +144,12 @@ try {
   await guestPage.getByRole('heading', {name: 'Sign in to create a room'}).waitFor()
   assert.equal(await guestPage.getByRole('link', {name: 'Sign in'}).getAttribute('href'), '/login?next=/phone.html')
   await guestPage.getByLabel('Room code').fill(pageViewerRoom.room)
-  await guestPage.getByRole('button', {name: 'Join room', exact: true}).click()
-  await guestPage.locator('#room-code').getByText(pageViewerRoom.room).waitFor()
-  await guestPage.goto(`${baseUrl}/expert.html?room=${pageCameraRoom.room}`)
+  await guestPage.getByRole('button', {name: 'Join', exact: true}).click()
+  await guestPage.waitForURL(`${baseUrl}/expert.html?room=${pageViewerRoom.room}`)
+  await guestPage.locator('#guest-name-form').getByRole('button', {name: 'Join', exact: true}).click()
+  await guestPage.getByRole('heading', {name: `Join room ${pageViewerRoom.room}`, exact: true}).waitFor()
+  await guestPage.getByText('In the room. Waiting for them to allow sharing', {exact: true}).waitFor()
+  await openViewer(guestPage, `${baseUrl}/expert.html?room=${pageCameraRoom.room}`)
   await guestPage.getByText('Joining as a guest').waitFor()
   await guestPage.getByRole('heading', {name: `${alice.username} invited you to take a look`}).waitFor()
   await guestPage.goto(`${baseUrl}/login`)

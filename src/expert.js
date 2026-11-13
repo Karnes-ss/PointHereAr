@@ -203,5 +203,30 @@ shared.bindExpertOverlay()
 shared.bindExpertLobby()
 shared.bindExpertViewer()
 
-if (shared.params.has('room')) shared.join(shared.params.get('room') || '')
-else if (shared.params.get('create') === '1') shared.join('', true)
+// Guests name themselves once so the people in the room can tell who joined; this browser remembers it.
+const guestNameKey = 'pointhere-guest-name'
+function rememberedName() { try { return localStorage.getItem(guestNameKey) || '' } catch { return '' } }
+function askGuestName(code) {
+  const form = shared.$('guest-name-form')
+  shared.lobby(`Join room ${code}`, 'Enter your name so everyone in the room knows who joined.')
+  shared.status('Enter your name to join')
+  document.body.dataset.naming = '1'
+  form.classList.remove('hidden')
+  shared.$('guest-name').focus()
+  form.onsubmit = event => {
+    event.preventDefault()
+    shared.guestName = shared.$('guest-name').value.trim()
+    try { if (shared.guestName) localStorage.setItem(guestNameKey, shared.guestName) } catch {}
+    form.classList.add('hidden')
+    delete document.body.dataset.naming
+    shared.join(code)
+  }
+}
+
+if (shared.params.has('room')) {
+  const code = (shared.params.get('room') || '').trim().toUpperCase()
+  const guest = document.body.dataset.guest === '1'
+  shared.guestName = guest ? rememberedName() : ''
+  if (guest && !shared.guestName && /^[A-Z2-9]{6}$/.test(code) && !sessionStorage.getItem(`pointhere-expert-${code}`)) askGuestName(code)
+  else shared.join(code)
+} else if (shared.params.get('create') === '1') shared.join('', true)

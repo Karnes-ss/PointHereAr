@@ -15,6 +15,7 @@ export default function ExpertPage() {
       const params = new URLSearchParams(location.search)
       if (!found && (params.get('create') === '1' || !params.get('room'))) return location.replace(loginUrl(location.pathname + location.search))
       setUser(found)
+      if (!found) document.body.dataset.guest = '1'
       document.body.classList.remove('checking')
       void import('../src/expert.js')
     })
@@ -22,6 +23,8 @@ export default function ExpertPage() {
       active = false
       document.body.classList.remove('expert-page', 'checking')
       delete document.body.dataset.stage
+      delete document.body.dataset.guest
+      delete document.body.dataset.naming
     }
   }, [])
 
@@ -35,6 +38,7 @@ export default function ExpertPage() {
       <section className="inv">
         <div className="inv-head"><h1 id="lobby-title">Remote view</h1><span id="peer-status" className="pill">No room yet</span></div>
         <p id="lobby-sub" className="sub">Create a room and send the QR code or link. They share their phone camera, and you annotate what they see.</p>
+        <form id="guest-name-form" className="guest-name hidden"><label htmlFor="guest-name">Your name</label><div className="join-line"><input id="guest-name" maxLength={20} autoComplete="nickname" placeholder="e.g. Alex" /><button type="submit" className="primary">Join</button></div><small>Everyone in the room sees this name. Leave it blank to join as “Viewer”.</small></form>
         <div id="invite-info" className="invite-info hidden">
           <div className="qr"><div id="invite-qr" className="qr-box" role="img" aria-label="QR code for the camera invite link" /><span>Scan with a phone camera</span></div>
           <div>

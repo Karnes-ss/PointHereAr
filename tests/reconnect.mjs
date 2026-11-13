@@ -5,6 +5,7 @@ import {launchBrowser} from './helpers/browser.mjs'
 import {createRoomServer} from '../server/rooms.js'
 import {roomSocket} from './helpers/socket.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 // Exercise the production room protocol on a separate HTTP server with a short window.
@@ -32,6 +33,8 @@ try {
   // First-join expiry must not interrupt an activated room or its recovery.
   await new Promise(resolve => setTimeout(resolve, 420))
   await replacement.close(); await phone.take('peer-left')
+  // Keep the newcomer pending: an activated room otherwise lets later viewers straight in
+  phone.send({type: 'join-policy', askEach: true})
   const stranger = connect(`role=expert&room=${p.room}`)
   const newcomer = await stranger.take('joined')
   assert.ok(newcomer.participantId)
@@ -88,7 +91,7 @@ try {
   await phone.getByRole('button', {name: 'Desktop simulation'}).click()
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = await phone.locator('#room-code').textContent()
-  await expert.goto(`${baseUrl}/expert.html?room=${code}`)
+  await openViewer(expert, `${baseUrl}/expert.html?room=${code}`)
   await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
   async function connected() {
     for (const page of [phone, expert]) await page.waitForFunction(() => document.querySelector('#remote-audio')?.srcObject?.getAudioTracks().some(track => track.readyState === 'live'), {timeout: 15000})

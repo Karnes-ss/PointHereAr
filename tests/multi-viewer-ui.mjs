@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const base = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await launchBrowser({headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']})
@@ -49,20 +50,22 @@ try {
   await phone.getByRole('button', {name: 'Desktop simulation', exact: true}).click()
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = await phone.locator('#room-code').textContent()
-  await a.goto(`${base}/expert.html?room=${code}`)
-  await b.goto(`${base}/expert.html?room=${code}`)
-  await phone.getByText('Viewer 1 wants to see your camera. Allow?', {exact: true}).waitFor()
+  // The first viewer is asked for, and the phone learns that later ones come straight in.
+  await openViewer(a, `${base}/expert.html?room=${code}`, 'Alex')
+  await phone.getByText('Alex (guest) wants to see your camera. Allow?', {exact: true}).waitFor()
+  assert.equal(await phone.locator('#join-request-later').isVisible(), true)
   await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
-  await phone.getByText('Viewer 2 wants to see your camera. Allow?', {exact: true}).waitFor()
-  await phone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
+  await openViewer(b, `${base}/expert.html?room=${code}`)
+  await phone.locator('#join-toast').getByText('Viewer 2 joined', {exact: true}).waitFor()
   await phone.getByText('2 watching', {exact: true}).waitFor()
+  await phone.locator('#join-toast').waitFor({state: 'hidden', timeout: 6000})
   assert.equal(await phone.locator('#join-request').isHidden(), true)
   for (const page of [a, b]) await live(page)
   await phone.waitForFunction(() => [...document.querySelectorAll('audio[data-viewer-id]')].filter(audio => audio.srcObject?.getAudioTracks()[0]?.readyState === 'live').length === 2)
   assert.equal(await phone.evaluate(() => window.__pcs.length), 2)
 
   await freeze(a)
-  await phone.getByText('Viewer 1 is annotating. Hold your phone still', {exact: true}).waitFor()
+  await phone.getByText('Alex (guest) is annotating. Hold your phone still', {exact: true}).waitFor()
   await a.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
   await a.getByText(/\(1 total\)/).waitFor()
   await b.waitForFunction(() => {
@@ -87,7 +90,7 @@ try {
   assert.equal(remaining.length, 1); assert.notEqual(remaining[0].id, arrows[0].id, 'A undo preserves B annotation')
   await b.getByRole('button', {name: 'Back to live', exact: true}).click()
   await release(b)
-  console.log('PASS: 双观看者审批队列、独立视频/音频、实时共享标注、冻结定向、按作者撤销')
+  console.log('PASS: 访客填名、首位需同意且提示后来者免询问、第二位自动进入并提示、独立视频/音频、实时共享标注、冻结定向、按作者撤销')
 
   await b.evaluate(() => { window.__originalTrack = document.querySelector('#live-video').srcObject.getVideoTracks()[0] })
   await phone.evaluate(() => {
@@ -121,9 +124,12 @@ try {
     await phone.screenshot({path: `test-results/multi-viewer-phone-${width}.png`})
   }
   console.log('PASS: 单条连接故障只重试该观看者，其他视频不中断；确认移出与音频节点清理')
+  // Asking each time brings the request back
+  await phone.getByLabel('Ask before new viewers join').check()
   const pending = await bc.newPage()
-  await pending.goto(`${base}/expert.html?room=${code}`)
+  await openViewer(pending, `${base}/expert.html?room=${code}`)
   await phone.locator('#join-request:not(.hidden)').waitFor()
+  assert.equal(await phone.locator('#join-request-later').isHidden(), true)
   await pending.close()
   await phone.locator('#join-request').waitFor({state: 'hidden'})
   assert.equal(await phone.locator('#connection-notice').isHidden(), true, 'Pending viewer leaving is not a phone network failure')
@@ -139,7 +145,7 @@ try {
   await voicePhone.getByRole('button', {name: 'Desktop simulation', exact: true}).click()
   await voicePhone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const voiceCode = await voicePhone.locator('#room-code').textContent()
-  await voiceViewer.goto(`${base}/expert.html?room=${voiceCode}`)
+  await openViewer(voiceViewer, `${base}/expert.html?room=${voiceCode}`)
   await voicePhone.getByRole('button', {name: 'Allow sharing', exact: true}).click()
   for (const page of [voicePhone, voiceViewer]) await page.waitForFunction(() => window.__pcs[0]?.connectionState === 'connected'
     && document.querySelector('#remote-audio')?.srcObject?.getAudioTracks()[0]?.readyState === 'live')

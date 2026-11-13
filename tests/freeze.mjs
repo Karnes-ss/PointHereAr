@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await launchBrowser({headless: true})
@@ -80,7 +81,7 @@ try {
   // The room is created once the camera check passes, alongside the button becoming usable
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = (await phone.locator('#room-code').textContent()).trim()
-  await expert.goto(`${baseUrl}/expert.html?room=${code}`)
+  await openViewer(expert, `${baseUrl}/expert.html?room=${code}`)
   await phone.getByRole('button', {name: 'Allow sharing'}).click()
   const freezeButton = expert.getByRole('button', {name: 'Freeze'})
   await freezeButton.waitFor({state: 'visible'})

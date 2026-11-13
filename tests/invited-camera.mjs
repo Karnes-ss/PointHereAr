@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const browser = await launchBrowser({
@@ -86,7 +87,7 @@ try {
   await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const secondCode = (await phoneFirst.locator('#room-code').textContent()).trim()
   const invitedExpert = await guest.newPage()
-  await invitedExpert.goto(`${baseUrl}/expert.html?room=${secondCode}`)
+  await openViewer(invitedExpert, `${baseUrl}/expert.html?room=${secondCode}`)
   await invitedExpert.getByRole('button', {name: 'Join audio'}).click()
   await invitedExpert.getByText('Microphone on').waitFor()
   await phoneFirst.getByRole('button', {name: 'Allow sharing', exact: true}).click()

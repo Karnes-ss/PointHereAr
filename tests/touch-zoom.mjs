@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {launchBrowser} from './helpers/browser.mjs'
 import {registerCookie} from './helpers/account.mjs'
 import {roomSocket} from './helpers/socket.mjs'
+import {openViewer} from './helpers/viewer.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'
 const {cookie} = await registerCookie(baseUrl)
@@ -104,7 +105,7 @@ async function draw(points) {
 }
 
 try {
-  await page.goto(`${baseUrl}/expert.html?room=${joined.room}`)
+  await openViewer(page, `${baseUrl}/expert.html?room=${joined.room}`)
   image = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 400; canvas.height = 600

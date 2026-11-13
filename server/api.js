@@ -1,6 +1,6 @@
 import {AccountError, sessionCookie, sessionToken} from './accounts.js'
 import {clientAddress, isSecure} from './client-address.js'
-import {END} from '../src/protocol.js'
+import {ERR, END} from '../src/protocol.js'
 
 function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers})
@@ -79,6 +79,16 @@ export function createApiHandler({accounts, roomServer, publicOrigin = null}) {
         const user = allowed()
         if (!user) throw new AccountError(401, 'Please sign in first')
         return sendJson(res, 200, {rooms: roomServer.roomsCreatedBy(user.id)})
+      }
+      const lookup = pathname.match(/^\/api\/rooms\/([^/]*)\/lookup$/)
+      if (lookup) {
+        if (req.method !== 'GET') return sendJson(res, 405, {error: 'Method not allowed'})
+        const code = lookup[1].toUpperCase()
+        if (!/^[A-Z2-9]{6}$/.test(code)) throw new AccountError(400, 'A room code is 6 letters or digits. Please check it')
+        const result = roomServer.lookupRoom(code, clientAddress(req), allowed())
+        if (result.error === ERR.TOO_MANY_ATTEMPTS) throw new AccountError(429, 'Too many attempts. Please try again later')
+        if (result.error) throw new AccountError(404, 'The room doesn’t exist or the invite expired')
+        return sendJson(res, 200, result)
       }
       const endOwn = pathname.match(/^\/api\/rooms\/([A-Z2-9]{6})\/end$/)
       if (endOwn) {

@@ -92,7 +92,7 @@ export function createExpertLobby(shared) {
       history.replaceState(null, '', `/expert.html?room=${code}${ownerToken ? '&own=1' : ''}`)
     }
     shared.status(create ? 'Creating room…' : 'Joining the room…')
-    const connection = connectRoom('expert', code, msg => shared.handleRoomMessage(connection, msg), (state, details) => shared.handleRoomState(connection, state, details), ownerToken, create)
+    const connection = connectRoom('expert', code, msg => shared.handleRoomMessage(connection, msg), (state, details) => shared.handleRoomState(connection, state, details), ownerToken, create, shared.guestName || '')
     shared.room = connection
     return true
   }

@@ -145,6 +145,7 @@ try {
   assert.equal(await guestPage.getByRole('link', {name: 'Sign in'}).getAttribute('href'), '/login?next=/phone.html')
   await guestPage.getByLabel('Room code').fill(pageViewerRoom.room)
   await guestPage.getByRole('button', {name: 'Join', exact: true}).click()
+  await guestPage.getByRole('button', {name: 'Just watch', exact: true}).click()
   await guestPage.waitForURL(`${baseUrl}/expert.html?room=${pageViewerRoom.room}`)
   await guestPage.locator('#guest-name-form').getByRole('button', {name: 'Join', exact: true}).click()
   await guestPage.getByRole('heading', {name: `Join room ${pageViewerRoom.room}`, exact: true}).waitFor()

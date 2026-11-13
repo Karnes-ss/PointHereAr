@@ -109,7 +109,7 @@ test('BU11: pending signup disables resubmission and sends one request', () => s
 
 test('BU12: local invitation cannot falsely report a shareable link', () => scenario('BU12', async page => {
   await fill(page); await submit(page); await page.waitForURL(`${base}/`)
-    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
+  await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
   await page.locator('#invite-info').waitFor({state: 'visible'})
   await page.getByRole('button', {name: 'Copy link', exact: true}).click()
   await page.getByText(/No address a phone can open yet/).first().waitFor()
@@ -129,7 +129,7 @@ test('BU13: empty, short and illegal room codes fail before navigation', () => s
 
 test('BU14: cancel room ending preserves it; confirm invalidates invitation', () => scenario('BU14', async (page, context) => {
   await fill(page); await submit(page); await page.waitForURL(`${base}/`)
-    await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
+  await page.locator('#home-hero').getByRole('link', {name: 'Create room', exact: true}).click()
   await page.locator('#invite-info').waitFor({state: 'visible'})
   const code = (await page.locator('#invite-code').innerText()).trim()
   const end = page.getByRole('button', {name: `End room ${code}`, exact: true})

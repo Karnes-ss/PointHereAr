@@ -105,7 +105,7 @@ async function handleRoomMessage(connection, msg) {
       shared.$('invite-info').classList.add('hidden')
       shared.$('create-room').classList.remove('created')
       shared.$('create-room').textContent = 'Create a new room'
-      shared.lobby('Room ended', shared.terminalMessage)
+      shared.lobby('Room ended', 'Create a new room to start another session.')
       shared.status(shared.terminalMessage)
       shared.loadMyRooms()
     } else if (msg.type === MSG.FROZEN_FRAME) {

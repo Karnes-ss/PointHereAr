@@ -1,0 +1,499 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod
+
+测试服务：http://127.0.0.1:49596（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:49596
+
+运行 test:anchors
+
+> point-here-ar@0.1.0 test:anchors
+> node tests/feature-anchor.mjs
+
+PASS: 局部特征点补偿、离群点过滤、特征点不足时保守回退
+
+运行 test:alignment
+
+> point-here-ar@0.1.0 test:alignment
+> node tests/frame-alignment.mjs
+
+PASS: 冻结帧轻微平移对齐、低纹理和画面尺寸异常保守拒绝
+
+运行 test:stroke
+
+> point-here-ar@0.1.0 test:stroke
+> node tests/spatial-stroke.mjs
+
+PASS: 线条使用统一深度并保留绘制形状；定位点不足时拒绝
+
+运行 test:ice
+
+> point-here-ar@0.1.0 test:ice
+> node tests/ice-servers.mjs
+
+PASS: 固定与临时 TURN 凭据、coturn 共享密钥算法、默认有效期及配置校验
+PASS: 地址带 turn-only=1 时只走中继
+
+运行 test:realtime
+
+> point-here-ar@0.1.0 test:realtime
+> node tests/realtime.mjs
+
+PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、15 帧采集与冻结即时更新
+
+运行 test:room-lifecycle
+
+> point-here-ar@0.1.0 test:room-lifecycle
+> node tests/room-lifecycle.mjs
+
+(node:431408) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 待审批离开立即腾位且无断网通知、过期凭据作为新人自动进入、移出凭据仍被拒绝
+PASS: 未审批的创建者离线不占名额、恢复不突破上限且保留创建者身份
+PASS: 两种创建方式连续重建释放空房、保留已激活房间和在线受邀者、不清理他人房间
+PASS: 主动离开立即腾位、仅创建者可结束、同账号换标签页恢复创建者、移出按账号生效、第二个标签页接管并通知第一个、受邀手机换页面接回相机且需重新同意、我的房间接口只管自己的房间
+
+运行 test:room-code
+
+> point-here-ar@0.1.0 test:room-code
+> node tests/room-code.mjs
+
+(node:427880) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 手机/电脑发起、手机在线/离线、受邀手机换页面、仅创建者可接回手机座位；响应仅含房间码和拍摄位状态
+PASS: 大小写、格式校验不计数、405、受限会话403；第10次起锁定且正确码也返回429，IP互不影响
+PASS: 查询与WebSocket双向共享失败计数、成功查询清零、10分钟后解除锁定
+PASS: 已结束、首次邀请过期、拍摄端恢复窗口过期均404，并按原协议清理和通知
+
+运行 test:invite
+
+> point-here-ar@0.1.0 test:invite
+> node tests/invite.mjs
+
+PASS: 邀请审批前阻断、拒绝、批准后通信、房间隔离、结束会话
+
+运行 test:rooms
+
+> point-here-ar@0.1.0 test:rooms
+> node tests/room-joining.mjs
+
+(node:424712) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: invited phone joins the correct room; invalid room is rejected
+PASS: 连续十次错误锁定、加入清零、按 IP 隔离、十分钟过期与定期清理
+
+运行 test:admin
+
+> point-here-ar@0.1.0 test:admin
+> node tests/admin.mjs
+
+(node:423540) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 管理员权限、注册不可提权、用户元数据、最近登录、停用与启用、旧会话立即失效
+PASS: 重置销旧会话、12位随机密码只存哈希、临时密码仅登录一次、受限接口与房间403、设置新密码及换发正常会话
+PASS: 临时密码并发仅一次成功及退出、后台只显示元数据、管理员结束双方房间且禁止恢复
+PASS: 环境变量缩短临时密码有效期，过期失效且管理员可重新生成
+PASS: 旧版数据库迁移保留用户、密码和会话，重复启动迁移安全
+PASS: 独立管理员交互创建、不回显密码、不覆盖已有账号
+
+运行 test:multi-viewer
+
+> point-here-ar@0.1.0 test:multi-viewer
+> node tests/multi-viewer.mjs
+
+(node:422896) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 三观看者逐人审批、人数限制、手机唯一、定向与广播隔离、防伪来源和清除权限
+PASS: 互斥标注权、刷新和 60 秒超时、主动释放、断线释放、移出作废凭据及原座位免二次同意
+PASS: 座位与整房间过期独立、重试不延长手机期限、创建者清除权限、普通观看者不能结束房间
+
+运行 test:join-consent
+
+> point-here-ar@0.1.0 test:join-consent
+> node tests/join-consent.mjs
+
+(node:428148) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 首次同意后排队者与后来者自动进入并通知手机，访客名清洗加 (guest)，重名编号，账号用用户名
+PASS: 打开逐个同意后新人需要同意，已同意过的账号回来不再询问，关闭后等待者自动进入
+PASS: 被拒绝的访客凭据和账号再次进入仍需手机同意
+PASS: 手机重连后读回逐个同意设置
+PASS: 受邀手机换人接管后同意清零，原观看者与新来者都需重新同意
+
+运行 test:server-guards
+
+> point-here-ar@0.1.0 test:server-guards
+> node tests/server-guards.mjs
+
+(node:428016) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: TRUST_PROXY=空 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=1 的真实地址、房间/登录限流隔离与 Secure Cookie
+PASS: TRUST_PROXY=空 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: TRUST_PROXY=1 的同源/公共来源/无 Origin 放行与跨站 403
+PASS: 按账号累计两端房间、在线房间上限、离线空房回收、他人独立、恢复不计新建、结束/过期释放名额
+PASS: 手机端和观看端显示房间上限提示，观看端列出我开的房间并可结束一个后重新创建
+
+运行 test:freeze
+
+> point-here-ar@0.1.0 test:freeze
+> node tests/freeze.mjs
+
+PASS: 冻结对齐、轻微抖动、短暂跟踪波动自动放置、明显移动拒绝、空间画笔
+
+运行 test:smoke
+
+> point-here-ar@0.1.0 test:smoke
+> node tests/smoke.mjs
+
+PASS: 双向语音、WebRTC 视频、箭头拖动、空间笔迹、撤销、移动拒绝、清除
+中继准备：打开第二个相机页
+中继准备：打开第二个观看页
+中继准备：进入首页
+PASS: 帮助者发邀请、WebSocket 视频中继、冻结和标注
+
+运行 test:accounts
+
+> point-here-ar@0.1.0 test:accounts
+> node tests/accounts.mjs
+
+PASS: 注册、重名、输入规则、登录与退出、连续输错锁定、双方发起需登录、受邀免登录与房间码入口、登录后回到原页面
+
+运行 test:camera
+
+> point-here-ar@0.1.0 test:camera
+> node tests/invited-camera.mjs
+
+PASS: 标注端先建房，手机确认后直接开启 AR、语音和视频
+PASS: 受邀手机页面重新加载后提示并可一键重新打开相机，画面恢复
+PASS: 相机端先建房，标注端加入并开启双向语音、视频
+PASS: SDK 改写 body 并移动画布后，手机横竖屏按钮仍在屏幕内且可点击
+PASS: 横竖屏可收起/展开控制栏，键盘操作可用，视频不中断，共享请求自动展开
+PASS: 手机创建的房间可从“我的房间”返回并恢复摄像头连接
+
+运行 test:room-entry
+
+> point-here-ar@0.1.0 test:room-entry
+> node tests/room-entry.mjs
+
+PASS: 房间邀请在手机和电脑明确选择拍摄或观看，选择前不占拍摄位且不请求摄像头
+PASS: 手机和电脑创建房间均明确选择角色；拍摄分支提供开启按钮，观看分支不请求摄像头
+
+运行 test:ar-startup
+
+> point-here-ar@0.1.0 test:ar-startup
+> node tests/ar-startup.mjs
+
+PASS: 不兼容设备明确提示，AR 引擎无响应时超时并提供重试
+PASS: SDK 下载挂起时超时提供重试，不会一直停留在建房中
+PASS: 受邀手机 SDK 失败后底部提供可点击的重试按钮，不会继续提示正在准备
+PASS: 微信内置浏览器提示在浏览器中打开，可关闭；普通浏览器不显示
+
+运行 test:reconnect
+
+> point-here-ar@0.1.0 test:reconnect
+> node tests/reconnect.mjs
+
+(node:361216) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 双方凭据、免二次同意、首次邀请过期仍可恢复、恢复窗口不延长、超时及结束后禁止恢复
+PASS: 两端短暂断网后自动恢复视频、双向语音和已有标注，帮助端回到实时画面
+PASS: 被拒绝后关闭麦克风，尚未完成的权限请求不能重新挂流
+PASS: 五分钟失败提示与停止重试，1/2/4/8/15 秒退避、重连使用原凭据、被拒绝后停止
+
+运行 test:touch-zoom
+
+> point-here-ar@0.1.0 test:touch-zoom
+> node tests/touch-zoom.mjs
+
+PASS: 双指缩放和平移不误标注，放大及平移后的箭头坐标与原图一致
+PASS: 画笔放大后单指画线坐标一致，画线中第二指落下会取消且不发送
+PASS: 箭头短按阈值、已有箭头拖动、空白拖动仅在放大时平移
+PASS: 1–4 倍范围、还原及冻结/实时重置，鼠标操作不变，窄屏工具与状态条避开中心
+
+运行 test:admin-ui
+
+> point-here-ar@0.1.0 test:admin-ui
+> node tests/admin-ui.mjs
+
+(node:393424) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 管理员真实登录与用户表操作，停用注销旧会话，启用后可登录，窄屏无横向溢出
+PASS: 重置弹窗关闭清除，受限页面保留原地址并阻止建房，校验新密码后正常回原页面建房
+PASS: 后台房间列表与结束通知，访客和普通账号不能进入后台，新密码可正常登录
+
+运行 test:media-retry
+
+> point-here-ar@0.1.0 test:media-retry
+> node tests/media-retry.mjs
+
+PASS: 连接失败后手机自动在原连接上重新找网络通路，恢复后重试按钮自动收起
+PASS: 两端连接失败立即显示重试入口，重试关闭旧连接并恢复新的视频和双向语音，原标注保留
+PASS: 两端同时重试后仅保留一组有效连接，画面语音及原标注恢复，不出现旧请求错误
+PASS: 连接十五秒仍未成功时显示入口，备用画面仍可用，麦克风被拒时原开启按钮并存且可用
+PASS: 重新尝试时隐藏按钮，断线及对方离开取消超时，结束后不再出现过期的重试入口
+
+运行 test:details
+
+> point-here-ar@0.1.0 test:details
+> node tests/details.mjs
+
+PASS: 箭头落下回弹曲线、邀请倒计时与过期、同意页相机未开启占位、手机在后台时暂停画面立即说明原因
+
+运行 test:account-self
+
+> point-here-ar@0.1.0 test:account-self
+> node tests/account-self.mjs
+
+(node:630856) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS: 当前密码校验、新密码规则、拒绝相同密码、旧会话全部失效、新会话有效、旧密码拒绝
+PASS: 改密失败复用登录锁定、受限会话拒绝自助接口、异步改密期间退出后不能写入
+PASS: 注销级联会话、两种创建方式和等待房间全部结束、他人房间保留、原凭据失效、管理员禁止自助注销
+PASS: 首页账号链接、账号页布局、改密校验与成功、其他设备退出、访客跳登录、确认后注销并退出
+
+运行 test:multi-viewer-ui
+
+> point-here-ar@0.1.0 test:multi-viewer-ui
+> node tests/multi-viewer-ui.mjs
+
+PASS: 访客填名、首位需同意且提示后来者免询问、第二位自动进入并提示、独立视频/音频、实时共享标注、冻结定向、按作者撤销
+PASS: 单条连接故障只重试该观看者，其他视频不中断；确认移出与音频节点清理
+PASS: 待审批离开清理请求、最后观看者离开不误报断网、保留并清空页面音频节点
+PASS: 无视频流时双向语音仍可接通，连接后持续图片中继
+
+运行 test:viewer-session
+
+> point-here-ar@0.1.0 test:viewer-session
+> node tests/viewer-session.mjs
+
+PASS: 同一链接三观看者（首位同意后其余自动进入并提示）、创建者邀请/清除、无凭据加入和三角音频连接
+PASS: 标注权互斥、忙碌提示与界面释放/切换、创建者清除、窄屏横屏工具无覆盖
+PASS: 手机短暂断线不影响观看者相互语音，恢复后各自视频重新接通
+PASS: 语音失败仅成员提示、移出停媒体不重连、创建者离开房间继续、手机结束全体退出
+
+运行 test:room-code-ui
+
+> point-here-ar@0.1.0 test:room-code-ui
+> node tests/room-code-ui.mjs
+
+PASS: 电脑输入房间码后明确选择角色，拍摄位占用时说明原因，选择前不请求摄像头
+PASS: 手机空拍摄位可选择观看/拍摄及换码，已占用时说明并确认观看；320/390/1280均无横向溢出
+PASS: 未登录手机共用分流；400/404/429/网络错误原地显示，查询中禁用提交，粘贴自动去空格并转大写
+PASS: ROLE_TAKEN/OWNER_ONLY保留错误并提供观看入口；SDK晚加载或不兼容不会覆盖兜底按钮
+
+运行 test:black-box
+
+> point-here-ar@0.1.0 test:black-box
+> node tests/black-box-ui.mjs
+
+PASS BB01: 未登录首页展示相机和建房入口
+PASS BB02: 未登录建房跳转登录并保留返回地址
+PASS BB03: 空登录表单给出必填提示
+PASS BB04: 注册拒绝不一致的两次密码
+PASS BB05: 注册要求接受条款
+PASS BB06: 通过注册表单创建账号并登录
+PASS BB07: 退出后恢复未登录导航
+PASS BB08: 错误密码登录失败
+PASS BB09: 正确密码重新登录
+PASS BB10: 普通账号不能进入管理员后台
+PASS BB11: 登录用户建房显示六位邀请房号
+PASS BB12: 无效房号显示无法加入原因
+PASS BB13: 受邀访客免登录、共享前相机关闭、桌面提示不支持 AR
+PASS BB14: 拒绝共享后观看者收到拒绝提示
+PASS BB15: 390px 首页无横向溢出
+PASS BB16: 390px 注册表单无横向溢出
+PASS BB17: 条款复选框支持鼠标和空格键切换
+
+运行 test:white-box
+
+> point-here-ar@0.1.0 test:white-box
+> node --test tests/white-box-*.mjs
+
+(node:547892) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WC01/disable: login rechecks account after asynchronous password verification (104.2376ms)
+✔ WC01/delete: login rechecks account after asynchronous password verification (82.5772ms)
+✔ WC01/replaceHash: login rechecks account after asynchronous password verification (73.0031ms)
+✔ WC02/changePassword: revoked session cannot finish an in-flight password operation (72.5084ms)
+✔ WC02/deleteAccount: revoked session cannot finish an in-flight password operation (73.7047ms)
+✔ WC03: forced session insertion failure rolls back registration and password changes (161.1892ms)
+✔ WC04: login lock equality, address isolation and expired session cleanup (186.3854ms)
+✔ WX01: one strong corner patch accepted; one noisy patch rejected (10.8822ms)
+✔ WX02: repeated texture has ambiguous minima and must not align (5.0706ms)
+✔ WX03: five individually matching patches with incompatible motion are rejected (4.5221ms)
+✔ WX04: successful alignment shifts points and rejects shifted points outside frame (23.8304ms)
+✔ WB01: redirect validation rejects off-site and control-character paths (0.9425ms)
+✔ WB02: forwarded headers only affect client identity and HTTPS when proxy is trusted (0.2826ms)
+✔ WB03: tenth failed room guess locks one address, expiry and reset release it (0.2279ms)
+✔ WB04: invitation and phone reconnect have separate expiry conditions (0.4117ms)
+✔ WB05: participant filtering and room status follow approval and connection state (1.3503ms)
+✔ WB06: feature indexing rejects invalid coordinates and anchors cap nearby references (0.4253ms)
+✔ WB07: anchor correction accepts 0.6m but rejects larger jumps and disagreement (0.4133ms)
+✔ WB08: frame alignment rejects missing frames and nonfinite target coordinates (0.3231ms)
+✔ WB09: session helpers handle failed transport and invalid JSON (0.9035ms)
+✔ WB10: drop animation respects boundary times and reduced-motion preference (0.3252ms)
+✔ WC01: compatibility accepts missing SDK checks and handles false/throwing checks (5.6847ms)
+✔ WC02/load: script completion clears its deadline (0.9309ms)
+✔ WC02/error: script completion clears its deadline (1.145ms)
+✔ WC02/timeout: script completion clears its deadline (0.6883ms)
+✔ WC03: SDK preparation waits for xrloaded, then enables camera and sharing (1.1598ms)
+✔ WC04/SDK1: download failure offers refresh without enabling sharing (0.7334ms)
+✔ WC04/SDK2: download failure offers refresh without enabling sharing (0.5365ms)
+✔ WC04/SDK3: download failure offers refresh without enabling sharing (0.4241ms)
+✔ WC05: missing xrloaded times out; incompatible device keeps simulation status (0.8177ms)
+✔ WC06/ended: late preparation failure does not replace current status (0.6904ms)
+✔ WC06/running: late preparation failure does not replace current status (0.4791ms)
+✔ WC07/running: camera start guard avoids hardware and engine calls (0.5596ms)
+✔ WC07/terminalMessage: camera start guard avoids hardware and engine calls (0.5009ms)
+✔ WC07/arCompatible: camera start guard avoids hardware and engine calls (0.607ms)
+✔ WC07/arReady: camera start guard avoids hardware and engine calls (0.5645ms)
+✔ WC07/secure: camera start guard avoids hardware and engine calls (0.3981ms)
+✔ WC08: room ending during microphone permission prevents AR startup (0.4228ms)
+✔ WC09/timeout: failed startup cannot be revived by a late onStart (0.6945ms)
+✔ WC09/camera: failed startup cannot be revived by a late onStart (0.5214ms)
+✔ WC09/throw: failed startup cannot be revived by a late onStart (0.4763ms)
+✔ WC09/reject: failed startup cannot be revived by a late onStart (0.5343ms)
+✔ WC09/exception: failed startup cannot be revived by a late onStart (0.518ms)
+✔ WC10: successful AR pipeline updates tracking/features and flushes only when normal (1.0636ms)
+✔ WC11: composited capture honors dimensions, 15fps throttle and pending freeze bypass (0.6125ms)
+✔ WC12: unavailable captureStream falls back and retries on a later frame (0.6161ms)
+✔ WC13: simulation moves in canvas coordinates and stops scheduling after media shutdown (2.4085ms)
+✔ WC14: relay frames require running, approval, targets and nonzero dimensions (0.9566ms)
+✔ WE01: live transition clears gestures and releases annotation only when requested (3.0501ms)
+✔ WE02: previews choose visible relay or video, scale large frames and reject unavailable canvas (15.7016ms)
+✔ WE03: unsolicited, stale and duplicate frozen frames cannot overwrite current image (2.7094ms)
+✔ WE04/arrow: matching preview submits queued gesture against final frame id (15.9291ms)
+✔ WE04/stroke: matching preview submits queued gesture against final frame id (9.2703ms)
+✔ WE05/live: image decode finishing after state change cannot submit old gesture (1.9084ms)
+✔ WE05/replacement: image decode finishing after state change cannot submit old gesture (1.6647ms)
+✔ WE05/cancel: image decode finishing after state change cannot submit old gesture (2.1091ms)
+✔ WE06: unmatched preview clears queued annotation and asks for a fresh tap (9.1578ms)
+✔ WE07: alignment moving a stroke endpoint out of frame rejects the entire gesture (8.2191ms)
+✔ WF01: camera/hidden guards, minimum dimensions, replacement and timeout equality (2.8078ms)
+✔ WF02/simulate: capture scales, filters visible arrows and cancels timeout (2.5177ms)
+✔ WF02/ar: capture scales, filters visible arrows and cancels timeout (2.0428ms)
+✔ WF03: stroke lengths, invalid coordinates and stale owner/id do not mutate markers (2.0548ms)
+✔ WF04: undo scans mixed authors and restores movement before deleting own addition (0.6861ms)
+✔ WF05: tracking queue flush on recovery/timeout and clear releases each unique resource (0.8662ms)
+✔ WF06: untextured alignment movement and rotation guards (1.7388ms)
+✔ WF07/0.01m: AR arrow scale clamps and undo restores all spatial state (2.5558ms)
+✔ WF07/2.2m: AR arrow scale clamps and undo restores all spatial state (1.0636ms)
+✔ WF07/22m: AR arrow scale clamps and undo restores all spatial state (1.4916ms)
+✔ WF08: AR failures leave geometry and undo history unchanged (0.6733ms)
+✔ WF09: AR stroke interpolates missing hits, preserves point count and disposes on clear (2.9873ms)
+✔ WF10: drop animation changes only arrow body and settles after one second (0.6505ms)
+✔ WF11: exact tracking-grace deadline rejects instead of queueing stale annotation (0.354ms)
+✔ WG01: cover crops and contain letterboxes portrait/landscape sources without stretching (4.1335ms)
+✔ WG02: dark/bright backgrounds and thicker tint choose readable panel tone (5.383ms)
+✔ WG03: hidden/offscreen panels keep their tone; partial panels sample visible pixels (3.9922ms)
+✔ WG04/skip: unavailable sampling preserves the last readable tone (1.2986ms)
+✔ WG04/paint: unavailable sampling preserves the last readable tone (1.1496ms)
+✔ WG04/pixels: unavailable sampling preserves the last readable tone (1.1087ms)
+✔ WM01/phone: microphone refusal, concurrent requests and late grant after stop (3.8616ms)
+✔ WM01/expert: microphone refusal, concurrent requests and late grant after stop (1.406ms)
+✔ WM02: phone replaces one peer, rejects stale signals, retries offer failure and closes all (2.3417ms)
+✔ WM03: approval epoch discards restart after stop and permits a fresh restart (2.1285ms)
+✔ WM04: expert video guards and frozen/fallback display paths (0.6156ms)
+✔ WV01: voice candidate cap 63/64/65, mediaId filtering and peer replacement (1.7541ms)
+✔ WV02: initiator retries once, ignores removed-peer timer and marks microphone failure (0.7503ms)
+✔ WM05: phone recovery waits three seconds, restarts ICE once, then requests one rebuild (1.6541ms)
+✔ WM06: unstable signaling postpones recovery and removed peers cannot send retries (0.7046ms)
+✔ WM07: foreground and online recovery detect a silently repaired peer (0.5879ms)
+✔ WM08: audio-only grace waits two seconds then adds late video to the same peer (0.7202ms)
+✔ WM09: force-relay and absent media do not create empty WebRTC peers (0.5582ms)
+✔ WM10/phone: microphone retry attaches audio once and stop releases tracks (0.5675ms)
+✔ WM10/expert: microphone retry attaches audio once and stop releases tracks (0.4996ms)
+✔ WM11: expert handles streamless tracks, blocked autoplay and video loss (1.5779ms)
+✖ WM12: ending while voice microphone replacement is pending must keep microphone controls off (1.0304ms)
+✔ WP01/0: queued ICE drains once in order before answering (2.4116ms)
+✔ WP01/1: queued ICE drains once in order before answering (0.3283ms)
+✔ WP01/3: queued ICE drains once in order before answering (0.4143ms)
+✔ WP06/beforeAnswer: close during answer preparation (0.4116ms)
+✔ WP06/answerLocalDescription: close during answer preparation (0.3592ms)
+✔ WP07: concurrent candidate waits for pending remote description (0.3726ms)
+✔ WP08: candidate-drain error rejects, remaining batch is discarded (current behavior) (0.5756ms)
+✔ WP02: offer options, stream tracks and operations after close (0.2689ms)
+✔ WP03/createOffer: closing during awaited operation stops continuation (0.2189ms)
+✔ WP03/setLocalDescription: closing during awaited operation stops continuation (0.2456ms)
+✔ WP03/setRemoteDescription: closing during awaited operation stops continuation (0.1852ms)
+✔ WP03/addIceCandidate: closing during awaited operation stops continuation (0.116ms)
+✔ WP03/createAnswer: closing during awaited operation stops continuation (0.0884ms)
+✔ WP04/createOffer: failures propagate while open and are suppressed after close (0.3884ms)
+✔ WP04/setRemoteDescription: failures propagate while open and are suppressed after close (0.1681ms)
+✔ WP04/addIceCandidate: failures propagate while open and are suppressed after close (0.1337ms)
+✔ WP05: client should ignore invalid room message shapes (15.3273ms)
+✔ WU01: repeated toggles preserve accessible state; ordinary status does not expand (2.7285ms)
+✔ WU02/terminalMessage: errors reveal controls and reset scroll (1.4989ms)
+✔ WU02/arPreparationFailed: errors reveal controls and reset scroll (0.4814ms)
+✔ WU02/arAttemptFailed: errors reveal controls and reset scroll (0.4518ms)
+✔ WU03: approval availability follows camera readiness and simulation (0.5076ms)
+✔ WU04: duplicate requests remain FIFO; approve/reject empty queues send nothing (1.5925ms)
+✔ WU05: consent policy changes explanatory text without dropping pending requests (0.7322ms)
+✔ WU06: participant refresh closes only absent/offline/unapproved peers and prunes requests (1.1302ms)
+✔ WU07: lock handover discards stale freezes and keeps the current holder snapshot (0.7309ms)
+✔ WU08: joining twice resets toast expiry at the exact four-second boundary (1.3996ms)
+✔ WU09: copy handles clipboard refusal and unavailable public link (0.5489ms)
+✔ WU10: mute without track is harmless; clear and end clean up before navigation (0.6175ms)
+✔ WR01: exponential retry cap, online shortcut, stale socket and cleanup (18.0789ms)
+✔ WR02/-1: join before/at/after deadline (0.8272ms)
+✔ WR02/0: join before/at/after deadline (1.3094ms)
+✔ WR02/1: join before/at/after deadline (0.5632ms)
+✔ WR03: countdown expiry and heartbeat 25000/25001ms with pong refresh (1.0354ms)
+✔ WR04/ended: terminal messages stop reconnection (0.4259ms)
+✔ WR04/rejected: terminal messages stop reconnection (0.3663ms)
+✔ WR04/error: terminal messages stop reconnection (0.4267ms)
+✔ WR05: rejected async callback is logged (0.5658ms)
+✔ WR06: synchronous callback should use the same error handling (1.0392ms)
+✔ WR07: notice countdown, recovery hide timer and media retry success/failure (0.4737ms)
+(node:551820) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WT01/maxRoomsPerUser: configuration rejects non-positive/non-integer values (1.1961ms)
+✔ WT01/maxViewers: configuration rejects non-positive/non-integer values (0.1381ms)
+✔ WT01/annotationIdleMs: configuration rejects non-positive/non-integer values (0.1ms)
+✔ WT02: room-code collision retries; replaced socket cannot end or mutate the room (86.6228ms)
+✔ WT03: broadcast target cardinality with pending/offline/backpressured viewers (15.0973ms)
+✔ WA01: tracking grace, stale features, jump limit and marker loop combinations (1.4735ms)
+✔ WA02: hit-test priority and empty-result fallback (0.2886ms)
+✔ WA03: freeze movement thresholds and owner-specific cancellation (0.5503ms)
+✔ WA04: exact 8-degree rotation should remain within freeze tolerance (0.1409ms)
+(node:552120) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WS01: sliding failure window, lazy expiry and prune over zero/one/many entries (0.6111ms)
+✔ WS02: expiry equality and viewer-state combinations (0.9545ms)
+✔ WS03: sweep deletes multiple rooms/seats during iteration and honors lock equality (1.1551ms)
+✔ WS04: grayscale loop handles one/multiple pixels and source dimension precedence (5.5831ms)
+✔ WS05: stroke guards, open depth interval, even median and empty/single/multiple points (0.9547ms)
+✔ WS06: cookie parsing loop, malformed encoding and credential boundaries (0.5217ms)
+✔ WS07: invitation origin local/public and fetch/configuration failures (0.6712ms)
+ℹ tests 150
+ℹ suites 0
+ℹ pass 149
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 808.9287
+
+✖ failing tests:
+
+test at tests\white-box-media.mjs:277:1
+✖ WM12: ending while voice microphone replacement is pending must keep microphone controls off (1.0304ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'Microphone on'
+  - 'Microphone off'
+                 ^
+  
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-media.mjs:286:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Microphone on',
+    expected: 'Microphone off',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

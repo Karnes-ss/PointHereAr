@@ -1,0 +1,53 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-contracts
+
+测试服务：http://127.0.0.1:61693（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:61693
+
+运行 test:black-box-contracts
+
+> point-here-ar@0.1.0 test:black-box-contracts
+> node --test tests/black-box-contracts.mjs
+
+✔ BC-U-letters: accepted username character class (61.7316ms)
+✔ BC-U-digits: accepted username character class (44.4688ms)
+✔ BC-U3: username length 3 (1.3576ms)
+✔ BC-U4: username length 4 (41.619ms)
+✔ BC-U20: username length 20 (41.8507ms)
+✔ BC-U21: username length 21 (1.771ms)
+✔ BC-U-empty: reject invalid username (0.7451ms)
+✔ BC-U-spaces: reject invalid username (0.6377ms)
+✔ BC-U-chinese: reject invalid username (0.6162ms)
+✔ BC-U-underscore: reject invalid username (0.6822ms)
+✔ BC-U-hyphen: reject invalid username (0.6165ms)
+✔ BC-U-punctuation: reject invalid username (0.557ms)
+✔ BC-U-emoji: reject invalid username (0.5294ms)
+✔ BC-U-internalSpace: reject invalid username (0.473ms)
+✔ BC-P7: password registration boundary (0.691ms)
+✔ BC-P8: password registration boundary (40.8612ms)
+✔ BC-P128: password registration boundary (41.8384ms)
+✔ BC-P129: password registration boundary (0.803ms)
+✔ BC-P-symbols: accepted password survives login roundtrip (40.6939ms)
+✔ BC-P-unicode: accepted password survives login roundtrip (41.4737ms)
+✔ BC-P-spaces: accepted password survives login roundtrip (40.9329ms)
+✔ BC-CASE: case-insensitive login and duplicate registration (43.213ms)
+✔ BC-REGISTER-RACE: concurrent same-name registration creates only one account (43.0306ms)
+✔ BC-JSON-broken-json: malformed request cannot create a session (0.7546ms)
+✔ BC-JSON-null: malformed request cannot create a session (0.5616ms)
+✔ BC-JSON-array: malformed request cannot create a session (0.6332ms)
+✔ BC-JSON-missing-fields: malformed request cannot create a session (0.5351ms)
+✔ BC-JSON-wrong-content-type: malformed request cannot create a session (0.403ms)
+✔ BC-CHANGE: password change boundaries preserve or revoke other sessions correctly (349.4581ms)
+✔ BC-SESSION: logout revokes only current session; forged cookie has no privileges (44.4085ms)
+✔ BC-ROOM-LIMIT: concurrent creation cannot exceed three active rooms (57.0812ms)
+✔ BC-ROOM-RACES: last seat, annotation contention, removal, end while disconnected (265.639ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1277.4562

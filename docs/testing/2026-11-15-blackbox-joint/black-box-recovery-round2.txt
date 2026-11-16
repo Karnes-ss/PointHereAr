@@ -1,0 +1,37 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-recovery-round2
+
+测试服务：http://127.0.0.1:50581（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:50581
+
+运行 test:black-box-recovery-round2
+
+> point-here-ar@0.1.0 test:black-box-recovery-round2
+> node --test tests/black-box-recovery-round2.mjs
+
+✔ BR01/password/network: uncommitted request failure keeps fields and allows retry (1162.3551ms)
+✔ BR01/password/html: uncommitted request failure keeps fields and allows retry (980.5084ms)
+✔ BR01/delete/network: uncommitted request failure keeps fields and allows retry (988.3598ms)
+✔ BR01/delete/html: uncommitted request failure keeps fields and allows retry (987.3246ms)
+✔ BR02/password: committed write with lost response can be recovered through navigation (1178.0663ms)
+✔ BR02/delete: committed write with lost response can be recovered through navigation (1050.6823ms)
+✔ BR03/password: pending account write disables both forms and sends only once (929.9055ms)
+✔ BR03/delete: pending account write disables both forms and sends only once (1369.4561ms)
+✔ BR04/null: malformed successful lookup remains on form and valid retry works (1255.685ms)
+✔ BR04/empty: malformed successful lookup remains on form and valid retry works (1648.9246ms)
+✔ BR04/bad-room: malformed successful lookup remains on form and valid retry works (1234.9021ms)
+✔ BR04/bad-role: malformed successful lookup remains on form and valid retry works (1246.9756ms)
+✔ BR05/https%3A%2F%2Foutside.invalid: real login cannot follow an external redirect (1813.2805ms)
+✔ BR05/%2F%2Foutside.invalid: real login cannot follow an external redirect (1865.4736ms)
+✔ BR05/%2F%5Coutside.invalid: real login cannot follow an external redirect (1817.9971ms)
+✔ BR05/%2F%09%2Foutside.invalid: real login cannot follow an external redirect (1832.4588ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21709.9582

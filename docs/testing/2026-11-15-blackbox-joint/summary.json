@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-15",
+  "baseline": "45dc48f",
+  "newTests": {
+    "tests": 54,
+    "pass": 53,
+    "fail": 1,
+    "suites": [
+      {
+        "name": "black-box-transport",
+        "tests": 23,
+        "pass": 23,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "name": "black-box-recovery-round2",
+        "tests": 16,
+        "pass": 16,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "name": "integration-transitions",
+        "tests": 11,
+        "pass": 11,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "name": "integration-browser-lifecycle",
+        "tests": 4,
+        "pass": 3,
+        "fail": 1,
+        "skipped": 0,
+        "todo": 0
+      }
+    ]
+  },
+  "regression": {
+    "scripts": 6,
+    "tests": 78,
+    "pass": 78,
+    "fail": 0
+  },
+  "coverage": {
+    "scope": "integration-transitions + integration-faults, loaded server/** modules only",
+    "lines": 93.32,
+    "branches": 78.88,
+    "functions": 93.64
+  },
+  "failure": {
+    "test": "JB02",
+    "existingDefect": "WM12",
+    "symptom": "Microphone UI turns on after room end; audio tracks remain stopped",
+    "fixed": false
+  }
+}

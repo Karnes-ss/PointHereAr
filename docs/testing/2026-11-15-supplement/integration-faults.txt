@@ -1,0 +1,114 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=integration-faults
+
+测试服务：http://127.0.0.1:62682（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:62682
+
+运行 test:integration-faults
+
+> point-here-ar@0.1.0 test:integration-faults
+> node --test tests/integration-faults.mjs tests/integration-process.mjs
+
+(node:605828) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ N03-end: terminal HTTP races approval, freeze and token recovery (326.1481ms)
+✔ N03-delete: terminal HTTP races approval, freeze and token recovery (311.7126ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:148:56
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-register: SQLite abort rolls back account/session state and allows retry (163.2274ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:237:51
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-password: SQLite abort rolls back account/session state and allows retry (255.137ms)
+Error: injected storage failure
+    at deleteById (file:///E:/Code/PointHereAr/server/accounts.js:130:51)
+    at file:///E:/Code/PointHereAr/server/accounts.js:246:9
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.deleteAccount (file:///E:/Code/PointHereAr/server/accounts.js:242:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:115:26) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-delete: SQLite abort rolls back account/session state and allows retry (159.1762ms)
+Error: database is locked
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 5,
+  errstr: 'database is locked'
+}
+✔ N06-lock: actual SQLite writer contention returns generic error and recovers (5742.8847ms)
+Error: injected disk write failure
+    at file:///E:/Code/PointHereAr/server/accounts.js:143:35
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+user insert storage failure HTTP: 500 { error: 'Something went wrong on the server. Please try again later' }
+✔ N06-insert-error: failed user storage must not be reported as duplicate username (68.5004ms)
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.deleteAccount (file:///E:/Code/PointHereAr/server/accounts.js:242:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:115:26) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+✔ N06-readonly: SQLite query-only connection preserves state until writes are restored (301.9184ms)
+✔ N08-http: 4096-byte limit rejects request without changing session (56.4961ms)
+✔ N07: paused real TCP reader does not block two peers or controls (366.0116ms)
+✔ N10-boundaries: deadline -1/equal/+1 through HTTP and sockets (154.1134ms)
+(node:605932) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ N05: process restart retains SQLite login but terminates browser room recovery (5865.972ms)
+oversized close code: 1009 application exit: null
+✔ N08-ws/oversized: closes only offending connection, app and other room survive (847.33ms)
+invalid-utf8 close code: 1007 application exit: null
+✔ N08-ws/invalid-utf8: closes only offending connection, app and other room survive (858.5843ms)
+✔ N06-browser: real database failure preserves signup form and succeeds after storage recovers (1539.2685ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9376.0779

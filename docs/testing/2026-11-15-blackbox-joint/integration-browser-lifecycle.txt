@@ -1,0 +1,50 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=integration-browser-lifecycle
+
+测试服务：http://127.0.0.1:61032（独立临时数据库）
+✓ Running next.config.mjs took 16ms
+Demo: http://localhost:61032
+
+运行 test:integration-browser-lifecycle
+
+> point-here-ar@0.1.0 test:integration-browser-lifecycle
+> node --test tests/integration-browser-lifecycle.mjs
+
+✔ JB01: room end during microphone permission stops the late stream and sends no media-ready (1781.9835ms)
+✖ JB02: room end while real voice-track replacement is pending must keep microphone off (3349.8957ms)
+✔ JB03: removing a frozen viewer releases lock and media while another viewer keeps annotating (3878.1149ms)
+✔ JB04: HTML-like guest names render as text through request, approval and member list (2302.9896ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11637.9035
+
+✖ failing tests:
+
+test at tests\integration-browser-lifecycle.mjs:123:1
+✖ JB02: room end while real voice-track replacement is pending must keep microphone off (3349.8957ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   muteDisabled: false,
+  +   status: 'Microphone on'
+  -   muteDisabled: true,
+  -   status: 'Microphone off'
+    }
+  
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/integration-browser-lifecycle.mjs:136:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 'Microphone on', muteDisabled: false },
+    expected: { status: 'Microphone off', muteDisabled: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,121 @@
+(node:146660) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ N03-end: terminal HTTP races approval, freeze and token recovery (312.3066ms)
+✔ N03-delete: terminal HTTP races approval, freeze and token recovery (275.6072ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:148:56
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-register: SQLite abort rolls back account/session state and allows retry (160.6072ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:237:51
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-password: SQLite abort rolls back account/session state and allows retry (242.7478ms)
+Error: injected storage failure
+    at deleteById (file:///E:/Code/PointHereAr/server/accounts.js:130:51)
+    at file:///E:/Code/PointHereAr/server/accounts.js:246:9
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.deleteAccount (file:///E:/Code/PointHereAr/server/accounts.js:242:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:115:26) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-delete: SQLite abort rolls back account/session state and allows retry (159.7387ms)
+Error: database is locked
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 5,
+  errstr: 'database is locked'
+}
+✔ N06-lock: actual SQLite writer contention returns generic error and recovers (5702.2755ms)
+Error: injected disk write failure
+    at file:///E:/Code/PointHereAr/server/accounts.js:143:35
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+user insert storage failure HTTP: 500 { error: 'Something went wrong on the server. Please try again later' }
+✔ N06-insert-error: failed user storage must not be reported as duplicate username (58.5512ms)
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.deleteAccount (file:///E:/Code/PointHereAr/server/accounts.js:242:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:115:26) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+✔ N06-readonly: SQLite query-only connection preserves state until writes are restored (299.9155ms)
+✔ N08-http: 4096-byte limit rejects request without changing session (52.2147ms)
+✔ N07: paused real TCP reader does not block two peers or controls (428.1573ms)
+✔ N10-boundaries: deadline -1/equal/+1 through HTTP and sockets (138.4763ms)
+(node:122196) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ JT01/password: logout while body is pending forbids the late write (147.2699ms)
+✔ JT01/delete: logout while body is pending forbids the late write (104.7309ms)
+✔ JT01/end-room: logout while body is pending forbids the late write (105.5087ms)
+✔ JT02/disable: revoked admin cannot finish an already-open mutation (98.1686ms)
+✔ JT02/reset-password: revoked admin cannot finish an already-open mutation (95.3373ms)
+✔ JT03: second admin reset defeats an unfinished temporary-password replacement (218.9752ms)
+✔ JT04: account creator takeover releases its old annotation lock without consuming another seat (168.9126ms)
+✔ JT05: replacement invited camera requires new consent before video, voice or annotations flow (354.3181ms)
+✔ JT06: pending viewer leaving frees capacity, while approved disconnect reserves it for recovery (267.3048ms)
+✔ JT07: removal blocks account and token re-entry but not another account with the same guest label (266.4336ms)
+✔ JT08: token from another room creates no cross-room authority or silent approval (250.7011ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7927.373
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------------------------------------
+ℹ file               | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------------------------------------
+ℹ server             |        |          |         | 
+ℹ  accounts.js       |  95.93 |    66.30 |   90.24 | 132-133 157-159 188 191-195
+ℹ  api.js            |  92.13 |    74.70 |  100.00 | 75-76 85-92
+ℹ  client-address.js |  66.67 |    42.86 |  100.00 | 4-6 12-13
+ℹ  room-attempts.js  | 100.00 |    92.31 |  100.00 | 
+ℹ  room-model.js     | 100.00 |    93.88 |   92.31 | 
+ℹ  rooms.js          |  91.46 |    82.43 |   95.00 | 80-81 93-98 101-104 141-142 277-279 296-306
+ℹ -----------------------------------------------------------------------------------------------
+ℹ all files          |  93.32 |    78.88 |   93.64 | 
+ℹ -----------------------------------------------------------------------------------------------
+ℹ end of coverage report

@@ -1,0 +1,34 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=integration-transitions
+
+测试服务：http://127.0.0.1:56963（独立临时数据库）
+✓ Running next.config.mjs took 16ms
+Demo: http://localhost:56963
+
+运行 test:integration-transitions
+
+> point-here-ar@0.1.0 test:integration-transitions
+> node --test tests/integration-transitions.mjs
+
+(node:56760) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ JT01/password: logout while body is pending forbids the late write (136.2623ms)
+✔ JT01/delete: logout while body is pending forbids the late write (102.4632ms)
+✔ JT01/end-room: logout while body is pending forbids the late write (107.3838ms)
+✔ JT02/disable: revoked admin cannot finish an already-open mutation (95.4115ms)
+✔ JT02/reset-password: revoked admin cannot finish an already-open mutation (92.8357ms)
+✔ JT03: second admin reset defeats an unfinished temporary-password replacement (211.7521ms)
+✔ JT04: account creator takeover releases its old annotation lock without consuming another seat (169.8431ms)
+✔ JT05: replacement invited camera requires new consent before video, voice or annotations flow (360.3196ms)
+✔ JT06: pending viewer leaving frees capacity, while approved disconnect reserves it for recovery (260.2217ms)
+✔ JT07: removal blocks account and token re-entry but not another account with the same guest label (264.3132ms)
+✔ JT08: token from another room creates no cross-room authority or silent approval (237.5718ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2115.3124

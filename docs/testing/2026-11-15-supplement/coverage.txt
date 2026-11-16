@@ -1,0 +1,226 @@
+
+> point-here-ar@0.1.0 coverage:white-box
+> node --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=server/** --test-coverage-include=lib/** tests/white-box-*.mjs
+
+(node:831484) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WC01/disable: login rechecks account after asynchronous password verification (97.8289ms)
+✔ WC01/delete: login rechecks account after asynchronous password verification (81.3534ms)
+✔ WC01/replaceHash: login rechecks account after asynchronous password verification (70.1938ms)
+✔ WC02/changePassword: revoked session cannot finish an in-flight password operation (69.8132ms)
+✔ WC02/deleteAccount: revoked session cannot finish an in-flight password operation (69.3083ms)
+✔ WC03: forced session insertion failure rolls back registration and password changes (179.6523ms)
+✔ WC04: login lock equality, address isolation and expired session cleanup (179.681ms)
+✔ WX01: one strong corner patch accepted; one noisy patch rejected (16.2999ms)
+✔ WX02: repeated texture has ambiguous minima and must not align (16.4532ms)
+✔ WX03: five individually matching patches with incompatible motion are rejected (14.6829ms)
+✔ WX04: successful alignment shifts points and rejects shifted points outside frame (39.0446ms)
+✔ WB01: redirect validation rejects off-site and control-character paths (0.7948ms)
+✔ WB02: forwarded headers only affect client identity and HTTPS when proxy is trusted (0.2405ms)
+✔ WB03: tenth failed room guess locks one address, expiry and reset release it (1.25ms)
+✔ WB04: invitation and phone reconnect have separate expiry conditions (0.4694ms)
+✔ WB05: participant filtering and room status follow approval and connection state (0.4389ms)
+✔ WB06: feature indexing rejects invalid coordinates and anchors cap nearby references (0.2981ms)
+✔ WB07: anchor correction accepts 0.6m but rejects larger jumps and disagreement (0.3095ms)
+✔ WB08: frame alignment rejects missing frames and nonfinite target coordinates (0.2775ms)
+✔ WB09: session helpers handle failed transport and invalid JSON (1.1207ms)
+✔ WB10: drop animation respects boundary times and reduced-motion preference (0.2635ms)
+✔ WC01: compatibility accepts missing SDK checks and handles false/throwing checks (4.7105ms)
+✔ WC02/load: script completion clears its deadline (0.7239ms)
+✔ WC02/error: script completion clears its deadline (0.8086ms)
+✔ WC02/timeout: script completion clears its deadline (0.6128ms)
+✔ WC03: SDK preparation waits for xrloaded, then enables camera and sharing (0.6749ms)
+✔ WC04/SDK1: download failure offers refresh without enabling sharing (0.5111ms)
+✔ WC04/SDK2: download failure offers refresh without enabling sharing (0.3832ms)
+✔ WC04/SDK3: download failure offers refresh without enabling sharing (0.2904ms)
+✔ WC05: missing xrloaded times out; incompatible device keeps simulation status (0.6357ms)
+✔ WC06/ended: late preparation failure does not replace current status (0.5685ms)
+✔ WC06/running: late preparation failure does not replace current status (0.6217ms)
+✔ WC07/running: camera start guard avoids hardware and engine calls (0.7523ms)
+✔ WC07/terminalMessage: camera start guard avoids hardware and engine calls (1.4682ms)
+✔ WC07/arCompatible: camera start guard avoids hardware and engine calls (0.3548ms)
+✔ WC07/arReady: camera start guard avoids hardware and engine calls (0.29ms)
+✔ WC07/secure: camera start guard avoids hardware and engine calls (0.2162ms)
+✔ WC08: room ending during microphone permission prevents AR startup (0.4588ms)
+✔ WC09/timeout: failed startup cannot be revived by a late onStart (0.891ms)
+✔ WC09/camera: failed startup cannot be revived by a late onStart (0.4514ms)
+✔ WC09/throw: failed startup cannot be revived by a late onStart (0.3614ms)
+✔ WC09/reject: failed startup cannot be revived by a late onStart (0.3402ms)
+✔ WC09/exception: failed startup cannot be revived by a late onStart (0.3633ms)
+✔ WC10: successful AR pipeline updates tracking/features and flushes only when normal (0.8592ms)
+✔ WC11: composited capture honors dimensions, 15fps throttle and pending freeze bypass (0.4717ms)
+✔ WC12: unavailable captureStream falls back and retries on a later frame (2.1651ms)
+✔ WC13: simulation moves in canvas coordinates and stops scheduling after media shutdown (1.2134ms)
+✔ WC14: relay frames require running, approval, targets and nonzero dimensions (0.7416ms)
+✔ WE01: live transition clears gestures and releases annotation only when requested (4.8569ms)
+✔ WE02: previews choose visible relay or video, scale large frames and reject unavailable canvas (19.6495ms)
+✔ WE03: unsolicited, stale and duplicate frozen frames cannot overwrite current image (2.0207ms)
+✔ WE04/arrow: matching preview submits queued gesture against final frame id (21.0505ms)
+✔ WE04/stroke: matching preview submits queued gesture against final frame id (19.0573ms)
+✔ WE05/live: image decode finishing after state change cannot submit old gesture (2.3353ms)
+✔ WE05/replacement: image decode finishing after state change cannot submit old gesture (1.645ms)
+✔ WE05/cancel: image decode finishing after state change cannot submit old gesture (1.9206ms)
+✔ WE06: unmatched preview clears queued annotation and asks for a fresh tap (17.4911ms)
+✔ WE07: alignment moving a stroke endpoint out of frame rejects the entire gesture (18.2057ms)
+✔ WF01: camera/hidden guards, minimum dimensions, replacement and timeout equality (2.471ms)
+✔ WF02/simulate: capture scales, filters visible arrows and cancels timeout (2.5923ms)
+✔ WF02/ar: capture scales, filters visible arrows and cancels timeout (2.3453ms)
+✔ WF03: stroke lengths, invalid coordinates and stale owner/id do not mutate markers (2.3005ms)
+✔ WF04: undo scans mixed authors and restores movement before deleting own addition (0.7355ms)
+✔ WF05: tracking queue flush on recovery/timeout and clear releases each unique resource (0.7038ms)
+✔ WF06: untextured alignment movement and rotation guards (3.2692ms)
+✔ WF07/0.01m: AR arrow scale clamps and undo restores all spatial state (2.5387ms)
+✔ WF07/2.2m: AR arrow scale clamps and undo restores all spatial state (0.794ms)
+✔ WF07/22m: AR arrow scale clamps and undo restores all spatial state (0.5887ms)
+✔ WF08: AR failures leave geometry and undo history unchanged (0.5192ms)
+✔ WF09: AR stroke interpolates missing hits, preserves point count and disposes on clear (3.0025ms)
+✔ WF10: drop animation changes only arrow body and settles after one second (0.6056ms)
+✔ WF11: exact tracking-grace deadline rejects instead of queueing stale annotation (0.2902ms)
+✔ WG01: cover crops and contain letterboxes portrait/landscape sources without stretching (2.4701ms)
+✔ WG02: dark/bright backgrounds and thicker tint choose readable panel tone (4.5094ms)
+✔ WG03: hidden/offscreen panels keep their tone; partial panels sample visible pixels (2.3743ms)
+✔ WG04/skip: unavailable sampling preserves the last readable tone (0.6062ms)
+✔ WG04/paint: unavailable sampling preserves the last readable tone (0.2806ms)
+✔ WG04/pixels: unavailable sampling preserves the last readable tone (0.2144ms)
+✔ WM01/phone: microphone refusal, concurrent requests and late grant after stop (2.7453ms)
+✔ WM01/expert: microphone refusal, concurrent requests and late grant after stop (0.6267ms)
+✔ WM02: phone replaces one peer, rejects stale signals, retries offer failure and closes all (1.8827ms)
+✔ WM03: approval epoch discards restart after stop and permits a fresh restart (2.1186ms)
+✔ WM04: expert video guards and frozen/fallback display paths (0.544ms)
+✔ WV01: voice candidate cap 63/64/65, mediaId filtering and peer replacement (1.2639ms)
+✔ WV02: initiator retries once, ignores removed-peer timer and marks microphone failure (1.0776ms)
+✔ WM05: phone recovery waits three seconds, restarts ICE once, then requests one rebuild (0.6889ms)
+✔ WM06: unstable signaling postpones recovery and removed peers cannot send retries (0.3923ms)
+✔ WM07: foreground and online recovery detect a silently repaired peer (0.5672ms)
+✔ WM08: audio-only grace waits two seconds then adds late video to the same peer (0.5338ms)
+✔ WM09: force-relay and absent media do not create empty WebRTC peers (0.3914ms)
+✔ WM10/phone: microphone retry attaches audio once and stop releases tracks (0.6035ms)
+✔ WM10/expert: microphone retry attaches audio once and stop releases tracks (1.2919ms)
+✔ WM11: expert handles streamless tracks, blocked autoplay and video loss (0.8185ms)
+✖ WM12: ending while voice microphone replacement is pending must keep microphone controls off (1.1795ms)
+✔ WP01/0: queued ICE drains once in order before answering (2.3028ms)
+✔ WP01/1: queued ICE drains once in order before answering (0.3888ms)
+✔ WP01/3: queued ICE drains once in order before answering (0.2777ms)
+✔ WP06/beforeAnswer: close during answer preparation (1.3822ms)
+✔ WP06/answerLocalDescription: close during answer preparation (0.1952ms)
+✔ WP07: concurrent candidate waits for pending remote description (0.3869ms)
+✔ WP08: candidate-drain error rejects, remaining batch is discarded (current behavior) (0.528ms)
+✔ WP02: offer options, stream tracks and operations after close (0.2827ms)
+✔ WP03/createOffer: closing during awaited operation stops continuation (0.2076ms)
+✔ WP03/setLocalDescription: closing during awaited operation stops continuation (0.1199ms)
+✔ WP03/setRemoteDescription: closing during awaited operation stops continuation (0.1258ms)
+✔ WP03/addIceCandidate: closing during awaited operation stops continuation (0.1102ms)
+✔ WP03/createAnswer: closing during awaited operation stops continuation (0.0908ms)
+✔ WP04/createOffer: failures propagate while open and are suppressed after close (0.2559ms)
+✔ WP04/setRemoteDescription: failures propagate while open and are suppressed after close (0.1271ms)
+✔ WP04/addIceCandidate: failures propagate while open and are suppressed after close (0.0895ms)
+✔ WP05: client should ignore invalid room message shapes (14.8588ms)
+✔ WU01: repeated toggles preserve accessible state; ordinary status does not expand (2.7023ms)
+✔ WU02/terminalMessage: errors reveal controls and reset scroll (1.0488ms)
+✔ WU02/arPreparationFailed: errors reveal controls and reset scroll (0.3964ms)
+✔ WU02/arAttemptFailed: errors reveal controls and reset scroll (0.2518ms)
+✔ WU03: approval availability follows camera readiness and simulation (0.4922ms)
+✔ WU04: duplicate requests remain FIFO; approve/reject empty queues send nothing (1.9833ms)
+✔ WU05: consent policy changes explanatory text without dropping pending requests (0.6296ms)
+✔ WU06: participant refresh closes only absent/offline/unapproved peers and prunes requests (0.9947ms)
+✔ WU07: lock handover discards stale freezes and keeps the current holder snapshot (1.493ms)
+✔ WU08: joining twice resets toast expiry at the exact four-second boundary (0.5559ms)
+✔ WU09: copy handles clipboard refusal and unavailable public link (0.5619ms)
+✔ WU10: mute without track is harmless; clear and end clean up before navigation (0.5705ms)
+✔ WR01: exponential retry cap, online shortcut, stale socket and cleanup (15.2621ms)
+✔ WR02/-1: join before/at/after deadline (1.4971ms)
+✔ WR02/0: join before/at/after deadline (0.5108ms)
+✔ WR02/1: join before/at/after deadline (0.4108ms)
+✔ WR03: countdown expiry and heartbeat 25000/25001ms with pong refresh (1.1512ms)
+✔ WR04/ended: terminal messages stop reconnection (0.5769ms)
+✔ WR04/rejected: terminal messages stop reconnection (0.4212ms)
+✔ WR04/error: terminal messages stop reconnection (0.4393ms)
+✔ WR05: rejected async callback is logged (1.2672ms)
+✔ WR06: synchronous callback should use the same error handling (0.611ms)
+✔ WR07: notice countdown, recovery hide timer and media retry success/failure (0.6728ms)
+(node:833176) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WT01/maxRoomsPerUser: configuration rejects non-positive/non-integer values (1.2465ms)
+✔ WT01/maxViewers: configuration rejects non-positive/non-integer values (0.1443ms)
+✔ WT01/annotationIdleMs: configuration rejects non-positive/non-integer values (0.0685ms)
+✔ WT02: room-code collision retries; replaced socket cannot end or mutate the room (80.2169ms)
+✔ WT03: broadcast target cardinality with pending/offline/backpressured viewers (15.4086ms)
+✔ WA01: tracking grace, stale features, jump limit and marker loop combinations (1.9128ms)
+✔ WA02: hit-test priority and empty-result fallback (0.2968ms)
+✔ WA03: freeze movement thresholds and owner-specific cancellation (0.6556ms)
+✔ WA04: exact 8-degree rotation should remain within freeze tolerance (0.1339ms)
+(node:834220) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WS01: sliding failure window, lazy expiry and prune over zero/one/many entries (1.8068ms)
+✔ WS02: expiry equality and viewer-state combinations (0.9598ms)
+✔ WS03: sweep deletes multiple rooms/seats during iteration and honors lock equality (1.5244ms)
+✔ WS04: grayscale loop handles one/multiple pixels and source dimension precedence (6.268ms)
+✔ WS05: stroke guards, open depth interval, even median and empty/single/multiple points (1.1818ms)
+✔ WS06: cookie parsing loop, malformed encoding and credential boundaries (0.6256ms)
+✔ WS07: invitation origin local/public and fetch/configuration failures (0.7204ms)
+ℹ tests 150
+ℹ suites 0
+ℹ pass 149
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 811.1726
+ℹ start of coverage report
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ file                 | line % | branch % | funcs % | uncovered lines
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ lib                  |        |          |         | 
+ℹ  session.ts          |  95.35 |    85.71 |   50.00 | 38-39
+ℹ server               |        |          |         | 
+ℹ  accounts.js         |  82.96 |    82.00 |   86.84 | 145-147 152-160 188 198-209 212-224 242-249
+ℹ  client-address.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  room-attempts.js    | 100.00 |   100.00 |  100.00 | 
+ℹ  room-model.js       | 100.00 |    94.12 |  100.00 | 
+ℹ  rooms.js            |  55.18 |    65.89 |   56.76 | 36-42 46-49 51-54 56-59 61-64 93-98 101-104 115-121 136-137 141-142 150-152 159-166 169-183 213-216 218-236 247 249 251-265 270-280 286-291 296-306 308-310 312-315 317-318
+ℹ src                  |        |          |         | 
+ℹ  drop.js             |  95.00 |    92.31 |  100.00 | 17
+ℹ  expert              |        |          |         | 
+ℹ   freeze.js          | 100.00 |    94.00 |  100.00 | 
+ℹ   media.js           | 100.00 |    91.53 |   81.82 | 
+ℹ   voice.js           |  89.89 |    81.25 |   80.00 | 23-24 79-81 84-87
+ℹ  feature-anchor.js   | 100.00 |    90.91 |  100.00 | 
+ℹ  frame-alignment.js  | 100.00 |    98.15 |  100.00 | 
+ℹ  glass-tone.js       | 100.00 |    96.77 |  100.00 | 
+ℹ  phone               |        |          |         | 
+ℹ   camera.js          |  98.32 |    94.17 |   91.18 | 272-276
+ℹ   freeze.js          | 100.00 |    96.55 |  100.00 | 
+ℹ   markers.js         |  99.57 |    97.56 |  100.00 | 50
+ℹ   media.js           |  95.57 |    87.85 |   90.00 | 25-26 146-150 168 196
+ℹ   spatial.js         | 100.00 |    97.56 |  100.00 | 
+ℹ   ui.js              |  97.86 |    95.79 |   91.89 | 45-48
+ℹ  protocol.js         | 100.00 |   100.00 |  100.00 | 
+ℹ  room.js             |  98.58 |    89.68 |   92.31 | 87-89
+ℹ  share-link.js       | 100.00 |   100.00 |  100.00 | 
+ℹ  spatial-stroke.js   | 100.00 |    91.30 |  100.00 | 
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ all files            |  91.56 |    89.60 |   88.14 | 
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
+
+✖ failing tests:
+
+test at tests\white-box-media.mjs:277:1
+✖ WM12: ending while voice microphone replacement is pending must keep microphone controls off (1.1795ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'Microphone on'
+  - 'Microphone off'
+                 ^
+  
+      at TestContext.<anonymous> (file:///E:/Code/PointHereAr/tests/white-box-media.mjs:286:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Microphone on',
+    expected: 'Microphone off',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

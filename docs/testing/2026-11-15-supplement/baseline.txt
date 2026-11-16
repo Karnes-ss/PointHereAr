@@ -1,0 +1,125 @@
+(node:306480) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WC01/disable: login rechecks account after asynchronous password verification (95.0671ms)
+✔ WC01/delete: login rechecks account after asynchronous password verification (81.6075ms)
+✔ WC01/replaceHash: login rechecks account after asynchronous password verification (71.5548ms)
+✔ WC02/changePassword: revoked session cannot finish an in-flight password operation (70.8598ms)
+✔ WC02/deleteAccount: revoked session cannot finish an in-flight password operation (70.3914ms)
+✔ WC03: forced session insertion failure rolls back registration and password changes (157.5429ms)
+✔ WC04: login lock equality, address isolation and expired session cleanup (178.3509ms)
+✔ WX01: one strong corner patch accepted; one noisy patch rejected (11.5655ms)
+✔ WX02: repeated texture has ambiguous minima and must not align (12.2162ms)
+✔ WX03: five individually matching patches with incompatible motion are rejected (14.1992ms)
+✔ WX04: successful alignment shifts points and rejects shifted points outside frame (37.7135ms)
+✔ WB01: redirect validation rejects off-site and control-character paths (0.7348ms)
+✔ WB02: forwarded headers only affect client identity and HTTPS when proxy is trusted (0.2239ms)
+✔ WB03: tenth failed room guess locks one address, expiry and reset release it (0.5913ms)
+✔ WB04: invitation and phone reconnect have separate expiry conditions (0.3632ms)
+✔ WB05: participant filtering and room status follow approval and connection state (0.4678ms)
+✔ WB06: feature indexing rejects invalid coordinates and anchors cap nearby references (0.2956ms)
+✔ WB07: anchor correction accepts 0.6m but rejects larger jumps and disagreement (0.2721ms)
+✔ WB08: frame alignment rejects missing frames and nonfinite target coordinates (0.2296ms)
+✔ WB09: session helpers handle failed transport and invalid JSON (1.1091ms)
+✔ WB10: drop animation respects boundary times and reduced-motion preference (0.212ms)
+✔ WF01: camera/hidden guards, minimum dimensions, replacement and timeout equality (3.2967ms)
+✔ WF02/simulate: capture scales, filters visible arrows and cancels timeout (2.4629ms)
+✔ WF02/ar: capture scales, filters visible arrows and cancels timeout (1.9544ms)
+✔ WF03: stroke lengths, invalid coordinates and stale owner/id do not mutate markers (2.1475ms)
+✔ WF04: undo scans mixed authors and restores movement before deleting own addition (0.635ms)
+✔ WF05: tracking queue flush on recovery/timeout and clear releases each unique resource (0.7006ms)
+✔ WF06: untextured alignment movement and rotation guards (2.8965ms)
+✔ WM01/phone: microphone refusal, concurrent requests and late grant after stop (2.5097ms)
+✔ WM01/expert: microphone refusal, concurrent requests and late grant after stop (0.8468ms)
+✔ WM02: phone replaces one peer, rejects stale signals, retries offer failure and closes all (1.6307ms)
+✔ WM03: approval epoch discards restart after stop and permits a fresh restart (1.5567ms)
+✔ WM04: expert video guards and frozen/fallback display paths (0.4765ms)
+✔ WV01: voice candidate cap 63/64/65, mediaId filtering and peer replacement (1.1628ms)
+✔ WV02: initiator retries once, ignores removed-peer timer and marks microphone failure (0.5457ms)
+✔ WP01/0: queued ICE drains once in order before answering (1.6831ms)
+✔ WP01/1: queued ICE drains once in order before answering (0.2689ms)
+✔ WP01/3: queued ICE drains once in order before answering (0.1954ms)
+✔ WP06/beforeAnswer: close during answer preparation (0.9353ms)
+✔ WP06/answerLocalDescription: close during answer preparation (0.1634ms)
+✔ WP07: concurrent candidate waits for pending remote description (0.2375ms)
+✔ WP08: candidate-drain error rejects, remaining batch is discarded (current behavior) (0.4702ms)
+✔ WP02: offer options, stream tracks and operations after close (0.2687ms)
+✔ WP03/createOffer: closing during awaited operation stops continuation (0.208ms)
+✔ WP03/setLocalDescription: closing during awaited operation stops continuation (0.1292ms)
+✔ WP03/setRemoteDescription: closing during awaited operation stops continuation (0.1068ms)
+✔ WP03/addIceCandidate: closing during awaited operation stops continuation (0.1007ms)
+✔ WP03/createAnswer: closing during awaited operation stops continuation (0.0856ms)
+✔ WP04/createOffer: failures propagate while open and are suppressed after close (0.2606ms)
+✔ WP04/setRemoteDescription: failures propagate while open and are suppressed after close (0.1259ms)
+✔ WP04/addIceCandidate: failures propagate while open and are suppressed after close (0.0972ms)
+✔ WP05: client should ignore invalid room message shapes (13.0855ms)
+✔ WR01: exponential retry cap, online shortcut, stale socket and cleanup (15.5431ms)
+✔ WR02/-1: join before/at/after deadline (1.3602ms)
+✔ WR02/0: join before/at/after deadline (0.536ms)
+✔ WR02/1: join before/at/after deadline (0.3613ms)
+✔ WR03: countdown expiry and heartbeat 25000/25001ms with pong refresh (0.9688ms)
+✔ WR04/ended: terminal messages stop reconnection (0.5178ms)
+✔ WR04/rejected: terminal messages stop reconnection (0.367ms)
+✔ WR04/error: terminal messages stop reconnection (0.3517ms)
+✔ WR05: rejected async callback is logged (1.4172ms)
+✔ WR06: synchronous callback should use the same error handling (0.5169ms)
+✔ WR07: notice countdown, recovery hide timer and media retry success/failure (0.4991ms)
+(node:257612) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WT01/maxRoomsPerUser: configuration rejects non-positive/non-integer values (1.1975ms)
+✔ WT01/maxViewers: configuration rejects non-positive/non-integer values (0.1367ms)
+✔ WT01/annotationIdleMs: configuration rejects non-positive/non-integer values (0.0794ms)
+✔ WT02: room-code collision retries; replaced socket cannot end or mutate the room (82.5417ms)
+✔ WT03: broadcast target cardinality with pending/offline/backpressured viewers (15.7616ms)
+✔ WA01: tracking grace, stale features, jump limit and marker loop combinations (1.8935ms)
+✔ WA02: hit-test priority and empty-result fallback (0.3329ms)
+✔ WA03: freeze movement thresholds and owner-specific cancellation (0.6952ms)
+✔ WA04: exact 8-degree rotation should remain within freeze tolerance (0.151ms)
+(node:300104) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ WS01: sliding failure window, lazy expiry and prune over zero/one/many entries (0.6052ms)
+✔ WS02: expiry equality and viewer-state combinations (0.9487ms)
+✔ WS03: sweep deletes multiple rooms/seats during iteration and honors lock equality (1.9637ms)
+✔ WS04: grayscale loop handles one/multiple pixels and source dimension precedence (6.7049ms)
+✔ WS05: stroke guards, open depth interval, even median and empty/single/multiple points (1.1875ms)
+✔ WS06: cookie parsing loop, malformed encoding and credential boundaries (0.5928ms)
+✔ WS07: invitation origin local/public and fetch/configuration failures (0.7157ms)
+ℹ tests 79
+ℹ suites 0
+ℹ pass 79
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 789.5553
+ℹ start of coverage report
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ file                 | line % | branch % | funcs % | uncovered lines
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ lib                  |        |          |         | 
+ℹ  session.ts          |  95.35 |    85.71 |   50.00 | 38-39
+ℹ server               |        |          |         | 
+ℹ  accounts.js         |  82.96 |    82.00 |   86.84 | 145-147 152-160 188 198-209 212-224 242-249
+ℹ  client-address.js   | 100.00 |   100.00 |  100.00 | 
+ℹ  room-attempts.js    | 100.00 |   100.00 |  100.00 | 
+ℹ  room-model.js       | 100.00 |    94.12 |  100.00 | 
+ℹ  rooms.js            |  55.18 |    65.89 |   56.76 | 36-42 46-49 51-54 56-59 61-64 93-98 101-104 115-121 136-137 141-142 150-152 159-166 169-183 213-216 218-236 247 249 251-265 270-280 286-291 296-306 308-310 312-315 317-318
+ℹ src                  |        |          |         | 
+ℹ  drop.js             |  95.00 |    91.67 |  100.00 | 17
+ℹ  expert              |        |          |         | 
+ℹ   media.js           |  64.58 |    76.19 |   58.82 | 35-43 60-63 73-83 85-95 115-130
+ℹ   voice.js           |  89.89 |    81.25 |   80.00 | 23-24 79-81 84-87
+ℹ  feature-anchor.js   | 100.00 |    90.70 |  100.00 | 
+ℹ  frame-alignment.js  | 100.00 |    98.11 |  100.00 | 
+ℹ  phone               |        |          |         | 
+ℹ   freeze.js          | 100.00 |    96.55 |  100.00 | 
+ℹ   markers.js         |  62.39 |    79.52 |   71.43 | 50 57-59 84-107 125-143 163-169 188-212 215-223
+ℹ   media.js           |  77.34 |    65.75 |   72.22 | 20-21 25-26 54-70 72-73 122-126 139-141 146-150 157-158 168 195-201
+ℹ   spatial.js         | 100.00 |    97.56 |  100.00 | 
+ℹ  protocol.js         | 100.00 |   100.00 |  100.00 | 
+ℹ  room.js             |  98.58 |    89.68 |   92.31 | 87-89
+ℹ  share-link.js       | 100.00 |   100.00 |  100.00 | 
+ℹ  spatial-stroke.js   | 100.00 |    90.91 |  100.00 | 
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ all files            |  80.75 |    83.66 |   81.01 | 
+ℹ ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report

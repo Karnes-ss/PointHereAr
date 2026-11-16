@@ -8,10 +8,18 @@ import {clock, replaceGlobal, element, deferred} from './helpers/white-box.mjs'
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
 function fixture(t) {
   const time = clock(t), nodes = new Map(), sent = [], pcs = []
-  const node = () => ({...element(), dataset: {}, isConnected: true, setAttribute() {}, addEventListener() {},
+  const documentEvents = {}, windowEvents = {}
+  const node = () => ({...element(), dataset: {}, isConnected: true, events: {}, setAttribute() {},
+    addEventListener(name, fn) { this.events[name] = fn },
     play: async () => {}, pause() {}, remove() { this.removed = true }})
-  replaceGlobal(t, 'document', {createElement: node, body: {append() {}}, querySelector: () => ({append() {}}), addEventListener() {}})
-  replaceGlobal(t, 'window', {addEventListener() {}})
+  replaceGlobal(t, 'document', {createElement: node, body: {append() {}}, querySelector: () => ({append() {}}),
+    addEventListener: (name, fn) => { documentEvents[name] = fn }})
+  replaceGlobal(t, 'window', {addEventListener: (name, fn) => { windowEvents[name] = fn }})
+  replaceGlobal(t, 'MediaStream', class {
+    constructor(tracks) { this.tracks = tracks }
+    getTracks() { return this.tracks }
+    getVideoTracks() { return this.tracks.filter(t => t.kind === 'video') }
+  })
   replaceGlobal(t, 'navigator', {mediaDevices: {getUserMedia: async () => { throw new Error('denied') }}})
   replaceGlobal(t, 'RTCPeerConnection', class {
     connectionState = 'new'; signalingState = 'stable'; ice = []; offers = []; tracks = []; closed = false
@@ -30,7 +38,7 @@ function fixture(t) {
   const shared = {$: id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id) }, send: msg => sent.push(msg),
     status() {}, pill() {}, discardFreeze() {}, clearJoinRequests() {}, stopVoicePeers() {}, updateVoiceMicrophone: async () => {},
     renderMembers() {}, showLive() {}, running: true, approved: true, iceServers: []}
-  return {shared, time, nodes, sent, pcs}
+  return {shared, time, nodes, sent, pcs, documentEvents, windowEvents}
 }
 
 for (const side of ['phone', 'expert']) test(`WM01/${side}: microphone refusal, concurrent requests and late grant after stop`, async t => {
@@ -144,4 +152,137 @@ test('WV02: initiator retries once, ignores removed-peer timer and marks microph
   await voice.updateVoiceMicrophone(); assert.equal(c.failed, true)
   voice.stopVoicePeers(); f.time.advance(3000); await flush()
   assert.equal(c.peer.pc.offers.length, 1); assert.equal(s.voicePeers.size, 0)
+})
+
+function phoneConnection(t) {
+  const f = fixture(t), s = f.shared
+  Object.assign(s, createPhoneMedia(s))
+  s.stream = {getTracks: () => [{kind: 'video', stop() {}}], getVideoTracks: () => [{readyState: 'live'}]}
+  s.approveViewer({participantId: 'A'}); s.readyViewer({from: 'A', mediaId: 'first'})
+  return {...f, connection: s.connections.get('A')}
+}
+
+test('WM05: phone recovery waits three seconds, restarts ICE once, then requests one rebuild', async t => {
+  const f = phoneConnection(t), s = f.shared, c = f.connection, pc = c.peer.pc
+  await flush(); pc.connectionState = 'disconnected'; pc.onconnectionstatechange()
+  f.time.advance(2999); await flush(); assert.equal(pc.offers.length, 1)
+  f.time.advance(1); await flush(); assert.deepEqual(pc.offers, [undefined, {iceRestart: true}])
+  f.time.advance(7999); assert.equal(f.sent.filter(m => m.type === 'media-retry').length, 0)
+  f.time.advance(1); assert.deepEqual(f.sent.filter(m => m.type === 'media-retry'), [{type: 'media-retry', to: 'A'}])
+  f.time.advance(60000); await flush(); assert.equal(pc.offers.length, 2)
+  assert.equal(f.sent.filter(m => m.type === 'media-retry').length, 1)
+  pc.connectionState = 'connected'; pc.onconnectionstatechange()
+  assert.equal(c.failed, false); assert.equal(c.iceRestarted, false); assert.equal(c.rebuilt, false)
+  assert.equal(f.time.timers.size, 0)
+  pc.connectionState = 'failed'; pc.onconnectionstatechange(); f.time.advance(0); await flush()
+  assert.equal(pc.offers.length, 3, 'A recovered connection gets a fresh recovery budget')
+  s.stopMedia()
+})
+
+test('WM06: unstable signaling postpones recovery and removed peers cannot send retries', async t => {
+  const f = phoneConnection(t), s = f.shared, pc = f.connection.peer.pc
+  await flush(); pc.signalingState = 'have-local-offer'; pc.connectionState = 'failed'; pc.onconnectionstatechange()
+  f.time.advance(0); await flush(); assert.equal(pc.offers.length, 1)
+  f.time.advance(2000); await flush(); assert.equal(pc.offers.length, 1)
+  pc.signalingState = 'stable'; f.time.advance(2000); await flush(); assert.equal(pc.offers.length, 2)
+  const recovery = [...f.time.timers.values()].find(timer => timer.delay === 8000).fn
+  s.resetConnection('A'); recovery(); f.time.advance(8000)
+  assert.equal(f.sent.filter(m => m.type === 'media-retry').length, 0)
+  assert.equal(f.time.timers.size, 0); assert.equal(pc.closed, true)
+})
+
+test('WM07: foreground and online recovery detect a silently repaired peer', async t => {
+  const f = phoneConnection(t), s = f.shared, c = f.connection, pc = c.peer.pc
+  s.bindPhoneMedia(); await flush()
+  pc.connectionState = 'disconnected'; pc.onconnectionstatechange()
+  document.hidden = true; f.documentEvents.visibilitychange()
+  f.time.advance(0); await flush(); assert.equal(pc.offers.length, 1)
+  document.hidden = false; f.documentEvents.visibilitychange()
+  pc.connectionState = 'connected'; f.time.advance(0); await flush()
+  assert.equal(pc.offers.length, 1); assert.equal(c.failed, false); assert.equal(f.time.timers.size, 0)
+  pc.connectionState = 'failed'; f.windowEvents.online(); f.time.advance(0); await flush()
+  assert.equal(pc.offers.length, 2)
+  s.stopMedia()
+})
+
+test('WM08: audio-only grace waits two seconds then adds late video to the same peer', async t => {
+  const f = fixture(t), s = f.shared; Object.assign(s, createPhoneMedia(s))
+  const audio = {kind: 'audio', stop() {}}
+  s.micStream = {getTracks: () => [audio]}
+  s.approveViewer({participantId: 'A'}); s.readyViewer({from: 'A', mediaId: 'one'})
+  f.time.advance(1999); assert.equal(f.pcs.length, 0)
+  f.time.advance(1); await flush(); assert.equal(f.pcs.length, 1)
+  const pc = f.pcs[0]; assert.deepEqual(pc.tracks, [audio])
+  pc.connectionState = 'connected'; pc.onconnectionstatechange(); assert.deepEqual(s.relayTargets(), ['A'])
+  const video = {kind: 'video', readyState: 'live', stop() {}}
+  s.stream = {getTracks: () => [video], getVideoTracks: () => [video]}; s.shareStream(); await flush()
+  assert.deepEqual(pc.tracks, [audio, video]); assert.equal(f.pcs.length, 1); assert.deepEqual(s.relayTargets(), [])
+  video.readyState = 'ended'; assert.deepEqual(s.relayTargets(), ['A'])
+  s.stopMedia()
+})
+
+test('WM09: force-relay and absent media do not create empty WebRTC peers', t => {
+  const f = fixture(t), s = f.shared; Object.assign(s, createPhoneMedia(s))
+  s.approveViewer({participantId: 'A'}); s.readyViewer({from: 'A', mediaId: 'one'})
+  f.time.advance(2000); assert.equal(f.pcs.length, 0)
+  s.forceRelay = true; s.stream = {getTracks: () => [], getVideoTracks: () => []}; s.startPeer()
+  assert.equal(f.pcs.length, 0); assert.deepEqual(s.relayTargets(), ['A'])
+  f.time.advance(13000); assert.equal(s.connections.get('A').failed, true)
+  s.$('retry-media-phone').onclick(); assert.deepEqual(f.sent, [{type: 'media-retry', to: 'A'}])
+  s.stopMedia(); assert.equal(f.time.timers.size, 0)
+})
+
+for (const side of ['phone', 'expert']) test(`WM10/${side}: microphone retry attaches audio once and stop releases tracks`, async t => {
+  const f = fixture(t), s = f.shared
+  Object.assign(s, side === 'phone' ? createPhoneMedia(s) : createExpertMedia(s))
+  let stops = 0, requests = 0
+  const track = {kind: 'audio', enabled: true, stop: () => stops++}
+  navigator.mediaDevices.getUserMedia = async () => { requests++; return {getTracks: () => [track], getAudioTracks: () => [track]} }
+  if (side === 'expert') s.newPeer()
+  else {
+    s.stream = {getTracks: () => [], getVideoTracks: () => []}
+    s.approveViewer({participantId: 'A'}); s.readyViewer({from: 'A', mediaId: 'one'})
+  }
+  await s.acquireMicrophone(); await s.acquireMicrophone(); await flush()
+  assert.equal(requests, 1); assert.deepEqual(f.pcs[0].tracks, [track])
+  assert.equal(s.$('audio-status').textContent, 'Microphone on')
+  if (side === 'expert') {
+    s.bindExpertMedia(); s.$('mute-expert').onclick(); assert.equal(track.enabled, false)
+    s.$('mute-expert').onclick(); assert.equal(track.enabled, true)
+  }
+  s.stopMedia(); s.stopMedia()
+  assert.equal(stops, 1); assert.equal(f.pcs[0].closed, true); assert.equal(f.time.timers.size, 0)
+})
+
+test('WM11: expert handles streamless tracks, blocked autoplay and video loss', async t => {
+  const f = fixture(t), s = f.shared; Object.assign(s, createExpertMedia(s))
+  s.newPeer(); s.bindExpertMedia()
+  const pc = s.peer.pc, audio = s.$('remote-audio'), video = s.$('live-video')
+  audio.play = async () => { throw new Error('gesture required') }
+  pc.ontrack({streams: [], track: {kind: 'audio'}}); await flush()
+  assert.equal(audio.srcObject.getTracks().length, 1); assert.match(s.$('audio-status').textContent, /Click the page/)
+  audio.paused = true; audio.play = t.mock.fn(async () => {}); f.documentEvents.pointerdown()
+  assert.equal(audio.play.mock.callCount(), 1)
+  pc.connectionState = 'connected'; pc.onconnectionstatechange()
+  assert.equal(s.$('video-status').textContent, 'Waiting for their video')
+  Object.assign(video, {readyState: 2, videoWidth: 640})
+  pc.ontrack({streams: [], track: {kind: 'video', readyState: 'live'}})
+  video.events.loadeddata(); video.events.playing()
+  assert.equal(s.rtcConnected, true); assert.equal(s.$('video-status').textContent, 'Live')
+  pc.connectionState = 'disconnected'; pc.onconnectionstatechange()
+  assert.equal(s.rtcConnected, false); assert.equal(video.classList.contains('hidden'), true)
+  s.stopMedia()
+})
+
+test('WM12: ending while voice microphone replacement is pending must keep microphone controls off', async t => {
+  const f = fixture(t), s = f.shared, gate = deferred()
+  Object.assign(s, createExpertMedia(s)); s.updateVoiceMicrophone = () => gate.promise
+  let stopped = 0
+  navigator.mediaDevices.getUserMedia = async () => ({getTracks: () => [{stop: () => stopped++}]})
+  const acquiring = s.acquireMicrophone(); await flush()
+  assert.ok(s.micStream, 'The permission has completed; only voice-peer replacement is still pending')
+  s.stopMedia(); s.terminalMessage = 'Room ended'; gate.resolve(); await acquiring
+  assert.equal(stopped, 1); assert.equal(s.micStream, null); assert.equal(s.peer, null)
+  assert.equal(s.$('audio-status').textContent, 'Microphone off')
+  assert.equal(s.$('mute-expert').disabled, true)
 })

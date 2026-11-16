@@ -1,0 +1,249 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-contracts,black-box-recovery,black-box-workflows,black-box-expiry,integration,integration-faults
+
+测试服务：http://127.0.0.1:55085（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:55085
+
+运行 test:integration
+
+> point-here-ar@0.1.0 test:integration
+> node --test tests/integration-flows.mjs
+
+✔ IT01-phone: account -> consent -> freeze/result -> HTTP end (221.2278ms)
+✔ IT01-expert: account -> consent -> freeze/result -> HTTP end (202.3328ms)
+✔ IT02: cross-room targets, broadcasts, locks and HTTP ownership stay isolated (263.6049ms)
+✔ IT03: malformed wire input leaves approval and later messages usable (198.0044ms)
+✔ IT04: password rotation revokes HTTP and new-room access, new cookie resumes ownership (169.2125ms)
+✔ IT05: account deletion ends both room origins, invalidates tokens and preserves another owner (299.1191ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1420.2283
+
+运行 test:integration-faults
+
+> point-here-ar@0.1.0 test:integration-faults
+> node --test tests/integration-faults.mjs tests/integration-process.mjs
+
+(node:120768) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ N03-end: terminal HTTP races approval, freeze and token recovery (328.7662ms)
+✔ N03-delete: terminal HTTP races approval, freeze and token recovery (296.8269ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:148:56
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-register: SQLite abort rolls back account/session state and allows retry (161.8736ms)
+Error: injected storage failure
+    at startSession (file:///E:/Code/PointHereAr/server/accounts.js:91:19)
+    at file:///E:/Code/PointHereAr/server/accounts.js:237:51
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-password: SQLite abort rolls back account/session state and allows retry (253.9083ms)
+Error: injected storage failure
+    at deleteById (file:///E:/Code/PointHereAr/server/accounts.js:130:51)
+    at file:///E:/Code/PointHereAr/server/accounts.js:246:9
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.deleteAccount (file:///E:/Code/PointHereAr/server/accounts.js:242:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:115:26) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+✔ N06-delete: SQLite abort rolls back account/session state and allows retry (158.1136ms)
+Error: database is locked
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 5,
+  errstr: 'database is locked'
+}
+✔ N06-lock: actual SQLite writer contention returns generic error and recovers (5705.9461ms)
+Error: injected disk write failure
+    at file:///E:/Code/PointHereAr/server/accounts.js:143:35
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:86:26)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1811,
+  errstr: 'constraint failed'
+}
+user insert storage failure HTTP: 500 { error: 'Something went wrong on the server. Please try again later' }
+✔ N06-insert-error: failed user storage must not be reported as duplicate username (62.7217ms)
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.register (file:///E:/Code/PointHereAr/server/accounts.js:141:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:119:62) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.changePassword (file:///E:/Code/PointHereAr/server/accounts.js:231:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:112:30) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+Error: attempt to write a readonly database
+    at transaction (file:///E:/Code/PointHereAr/server/accounts.js:85:8)
+    at Object.deleteAccount (file:///E:/Code/PointHereAr/server/accounts.js:242:14)
+    at async handleApi (file:///E:/Code/PointHereAr/server/api.js:115:26) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 8,
+  errstr: 'attempt to write a readonly database'
+}
+✔ N06-readonly: SQLite query-only connection preserves state until writes are restored (303.5874ms)
+✔ N08-http: 4096-byte limit rejects request without changing session (55.0353ms)
+✔ N07: paused real TCP reader does not block two peers or controls (359.9287ms)
+✔ N10-boundaries: deadline -1/equal/+1 through HTTP and sockets (136.4176ms)
+(node:132536) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ N05: process restart retains SQLite login but terminates browser room recovery (5859.7408ms)
+oversized close code: 1009 application exit: null
+✔ N08-ws/oversized: closes only offending connection, app and other room survive (850.0396ms)
+invalid-utf8 close code: 1007 application exit: null
+✔ N08-ws/invalid-utf8: closes only offending connection, app and other room survive (851.719ms)
+✔ N06-browser: real database failure preserves signup form and succeeds after storage recovers (1382.4421ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9200.947
+
+运行 test:black-box-contracts
+
+> point-here-ar@0.1.0 test:black-box-contracts
+> node --test tests/black-box-contracts.mjs
+
+✔ BC-U-letters: accepted username character class (65.4512ms)
+✔ BC-U-digits: accepted username character class (44.0661ms)
+✔ BC-U3: username length 3 (1.2422ms)
+✔ BC-U4: username length 4 (41.5274ms)
+✔ BC-U20: username length 20 (42.7295ms)
+✔ BC-U21: username length 21 (1.8876ms)
+✔ BC-U-empty: reject invalid username (0.8529ms)
+✔ BC-U-spaces: reject invalid username (0.6818ms)
+✔ BC-U-chinese: reject invalid username (0.6062ms)
+✔ BC-U-underscore: reject invalid username (0.6554ms)
+✔ BC-U-hyphen: reject invalid username (0.5442ms)
+✔ BC-U-punctuation: reject invalid username (0.5349ms)
+✔ BC-U-emoji: reject invalid username (0.5189ms)
+✔ BC-U-internalSpace: reject invalid username (0.4724ms)
+✔ BC-P7: password registration boundary (0.6568ms)
+✔ BC-P8: password registration boundary (41.026ms)
+✔ BC-P128: password registration boundary (41.4677ms)
+✔ BC-P129: password registration boundary (0.8295ms)
+✔ BC-P-symbols: accepted password survives login roundtrip (41.0746ms)
+✔ BC-P-unicode: accepted password survives login roundtrip (42.0848ms)
+✔ BC-P-spaces: accepted password survives login roundtrip (40.9443ms)
+✔ BC-CASE: case-insensitive login and duplicate registration (43.9765ms)
+✔ BC-REGISTER-RACE: concurrent same-name registration creates only one account (43.1441ms)
+✔ BC-JSON-broken-json: malformed request cannot create a session (0.7214ms)
+✔ BC-JSON-null: malformed request cannot create a session (0.4702ms)
+✔ BC-JSON-array: malformed request cannot create a session (0.4212ms)
+✔ BC-JSON-missing-fields: malformed request cannot create a session (0.398ms)
+✔ BC-JSON-wrong-content-type: malformed request cannot create a session (0.3807ms)
+✔ BC-CHANGE: password change boundaries preserve or revoke other sessions correctly (347.3348ms)
+✔ BC-SESSION: logout revokes only current session; forged cookie has no privileges (43.9742ms)
+✔ BC-ROOM-LIMIT: concurrent creation cannot exceed three active rooms (50.9734ms)
+✔ BC-ROOM-RACES: last seat, annotation contention, removal, end while disconnected (265.4716ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1274.7049
+
+运行 test:black-box-recovery
+
+> point-here-ar@0.1.0 test:black-box-recovery
+> node --test tests/black-box-recovery.mjs
+
+✔ BU01: invalid registration input can be corrected and submitted (948.7726ms)
+✔ BU02: invalid registration input can be corrected and submitted (932.3108ms)
+✔ BU03: invalid registration input can be corrected and submitted (1365.6614ms)
+✔ BU04: invalid registration input can be corrected and submitted (1001.5951ms)
+✔ BU05: invalid registration input can be corrected and submitted (898.7747ms)
+✔ BU06: accepted password boundary completes signup, logout and login (1085.8622ms)
+✔ BU07: accepted password boundary completes signup, logout and login (1049.5607ms)
+✔ BU08: terms/privacy open without losing registration fields; password visibility toggles (1105.549ms)
+✔ BU09: failed HTTP response leaves form recoverable (826.4722ms)
+✔ BU10: failed HTTP response leaves form recoverable (866.9981ms)
+✔ BU11: pending signup disables resubmission and sends one request (1250.4658ms)
+✔ BU12: local invitation cannot falsely report a shareable link (1297.1766ms)
+✔ BU13: empty, short and illegal room codes fail before navigation (1293.8194ms)
+✔ BU14: cancel room ending preserves it; confirm invalidates invitation (1666.3211ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15919.4411
+
+运行 test:black-box-workflows
+
+> point-here-ar@0.1.0 test:black-box-workflows
+> node --test tests/black-box-workflows.mjs
+
+✔ BW01: repeated reset invalidates the first password while its old dialog is open (941.5161ms)
+✔ BW02: resetting again revokes an already issued restricted session (105.5532ms)
+✔ BW03: disabling then enabling never resurrects old sessions (63.735ms)
+✔ BW04: account deletion ends owned rooms but preserves a room the account joined (163.3845ms)
+✔ BW05: committed registration with lost response can recover through sign-in (1080.6382ms)
+✔ BW06: stale room list handles another client ending the room (989.7047ms)
+✔ BW07: clearing annotations empties undo history and a new annotation still works (3366.7891ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7157.3032
+
+运行 test:black-box-expiry
+
+> point-here-ar@0.1.0 test:black-box-expiry
+> node --test tests/black-box-expiry.mjs
+
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:61013
+✔ BT01: unactivated invitation accepts early join and rejects late join (4859.0516ms)
+✔ BT02: activated room accepts a new viewer after original invitation lifetime (4448.3443ms)
+✔ BT03: temporary password works before expiry and fails after expiry (2461.3844ms)
+✔ BT04: real idle timer releases annotation ownership without a client command (1708.3429ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13648.7991

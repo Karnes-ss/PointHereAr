@@ -1,0 +1,27 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-expiry
+
+测试服务：http://127.0.0.1:55425（独立临时数据库）
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:55425
+
+运行 test:black-box-expiry
+
+> point-here-ar@0.1.0 test:black-box-expiry
+> node --test tests/black-box-expiry.mjs
+
+✓ Running next.config.mjs took 17ms
+Demo: http://localhost:55429
+✔ BT01: unactivated invitation accepts early join and rejects late join (4847.9279ms)
+✔ BT02: activated room accepts a new viewer after original invitation lifetime (4443.1685ms)
+✔ BT03: temporary password works before expiry and fails after expiry (2465.9691ms)
+✔ BT04: real idle timer releases annotation ownership without a client command (1712.5036ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13640.7669

@@ -13,10 +13,11 @@ function fixture(t) {
   replaceGlobal(t, 'performance', {now: time.now})
   replaceGlobal(t, 'document', {hidden: false, createElement: () => ({width: 0, height: 0,
     toDataURL: () => 'data:image/jpeg;base64,test',
-    getContext: () => ({drawImage() {}, getImageData: (x, y, w, h) => ({data: new Uint8Array(w * h * 4)})}),
+    getContext: () => ({drawImage() {}, beginPath() {}, arc() {}, fill() {}, fillText() {},
+      getImageData: (x, y, w, h) => ({data: new Uint8Array(w * h * 4)})}),
   })})
   const shared = {canvas: {width: 320, height: 240}, sim: {x: 0, y: 0}, $: () => banner, status() {}, running: true,
-    TRACKING_GRACE_MS: 1500, lastNormalTrackingAt: time.now()}
+    TRACKING_GRACE_MS: 1500, lastNormalTrackingAt: time.now(), markColor: 0xff5522, markCss: '#ff5522'}
   const dependencies = {getMode: () => mode, getTracking: () => tracking, getCamera: () => camera, getScene: () => scene, sendResult: msg => sent.push(msg)}
   Object.assign(shared, createPhoneMarkers(shared, dependencies), createPhoneFreeze(shared, dependencies))
   t.after(() => shared.discardFreeze())
@@ -123,4 +124,96 @@ test('WF06: untextured alignment movement and rotation guards', t => {
     f.camera.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(angle))
     assert.equal(spatial.alignedFrozenPoints(points, {from: 'A'}), accepted ? points : null)
   }
+})
+
+for (const [distance, scale] of [[0.01, 0.1], [2.2, 1], [22, 3]]) test(`WF07/${distance}m: AR arrow scale clamps and undo restores all spatial state`, t => {
+  const f = fixture(t), s = f.shared
+  f.setMode('ar'); replaceGlobal(t, 'matchMedia', () => ({matches: false}))
+  let hit = {position: {x: 0, y: 0, z: -distance}}
+  s.alignedFrozenPoints = points => points; s.hitAt = () => hit; s.anchorNear = () => ({references: ['original']})
+  s.movedSinceFreeze = () => false; s.frozen = {id: 'F', owner: 'A'}
+  const msg = {id: 'F', from: 'A', x: 0.5, y: 0.5}
+  s.annotate(msg)
+  const marker = s.markers[0], original = {position: marker.object.position.clone(), anchor: marker.anchor, at: marker.anchorLastSeen}
+  assert.equal(marker.object.scale.x, scale); assert.equal(f.scene.children.length, 1)
+  assert.equal(f.sent.at(-1).anchored, true); assert.equal(f.sent.at(-1).action, 'added')
+  const number = s.nextMarkerNumber
+  f.time.advance(100); hit = {position: {x: 0.2, y: 0.1, z: -4.4}}; s.anchorNear = () => null
+  s.annotate({...msg, markerId: marker.id})
+  assert.equal(s.markers.length, 1); assert.equal(s.nextMarkerNumber, number)
+  assert.equal(marker.anchor, null); assert.equal(f.sent.at(-1).action, 'moved')
+  assert.notEqual(marker.object.scale.x, scale)
+  s.undo('A')
+  assert.ok(marker.object.position.equals(original.position)); assert.ok(marker.basePosition.equals(original.position))
+  assert.equal(marker.object.scale.x, scale); assert.equal(marker.anchor, original.anchor); assert.equal(marker.anchorLastSeen, original.at)
+  const resources = []
+  marker.object.traverse(object => {
+    for (const resource of [object.geometry, object.material, object.material?.map]) if (resource && !resources.includes(resource)) resources.push(resource)
+  })
+  const disposed = new Set()
+  resources.forEach(resource => resource.addEventListener('dispose', () => disposed.add(resource)))
+  s.undo('A')
+  assert.equal(s.markers.length, 0); assert.equal(f.scene.children.length, 0)
+  assert.equal(disposed.size, resources.length, 'Removing the arrow releases geometry, materials and badge texture')
+})
+
+test('WF08: AR failures leave geometry and undo history unchanged', t => {
+  const f = fixture(t), s = f.shared
+  f.setMode('ar'); s.movedSinceFreeze = () => false
+  s.frozen = {id: 'F', owner: 'A'}; s.alignedFrozenPoints = points => points
+  s.hitAt = () => null
+  const msg = {id: 'F', from: 'A', x: 0.5, y: 0.5}
+  s.annotate(msg); assert.match(f.sent.at(-1).reason, /No surface/)
+  s.annotate({...msg, markerId: 'removed'}); assert.match(f.sent.at(-1).reason, /no longer exists/)
+  s.drawStroke({...msg, points: [[0, 0], [1, 1]]}); assert.match(f.sent.at(-1).reason, /surface/)
+  s.alignedFrozenPoints = () => null
+  const count = f.sent.length
+  s.annotate(msg); s.drawStroke({...msg, points: [[0, 0], [1, 1]]})
+  assert.equal(f.sent.length, count, 'Alignment failure is reported by the alignment module, without a second result')
+  assert.deepEqual(s.actions, []); assert.deepEqual(s.markers, []); assert.equal(f.scene.children.length, 0)
+  f.setTracking('LIMITED'); s.annotate(msg); assert.match(f.sent.at(-1).reason, /surroundings/)
+  f.setTracking('NORMAL'); s.movedSinceFreeze = () => true; s.annotate(msg)
+  assert.match(f.sent.at(-1).reason, /phone moved/); assert.equal(f.banner.classList.contains('hidden'), true)
+})
+
+test('WF09: AR stroke interpolates missing hits, preserves point count and disposes on clear', t => {
+  const f = fixture(t), s = f.shared
+  f.setMode('ar'); s.movedSinceFreeze = () => false; s.frozen = {id: 'F', owner: 'A'}
+  s.alignedFrozenPoints = points => points; s.anchorNear = () => null
+  s.hitAt = x => x === 0.5 ? null : {position: {x: 0, y: 0, z: -2}}
+  s.drawStroke({id: 'F', from: 'A', points: [[0.2, 0.5], [0.5, 0.5], [0.8, 0.5]]})
+  assert.equal(s.markers.length, 1); assert.equal(f.scene.children.length, 1)
+  assert.deepEqual({kept: f.sent.at(-1).kept, total: f.sent.at(-1).total, anchored: f.sent.at(-1).anchored}, {kept: 2, total: 3, anchored: false})
+  const marker = s.markers[0]
+  assert.ok(Math.abs(marker.basePosition.z + 2) < 1e-9)
+  const mesh = marker.object.children[0]
+  const disposed = []
+  mesh.geometry.addEventListener('dispose', () => disposed.push('geometry'))
+  mesh.material.addEventListener('dispose', () => disposed.push('material'))
+  s.clearMarkers()
+  assert.deepEqual(disposed, ['geometry', 'material']); assert.equal(f.scene.children.length, 0)
+  assert.deepEqual(s.actions, []); assert.equal(s.nextMarkerNumber, 1)
+})
+
+test('WF10: drop animation changes only arrow body and settles after one second', t => {
+  const f = fixture(t), s = f.shared
+  const arrow = s.makeArrow(1); arrow.position.set(1, 2, 3); arrow.userData.droppedAt = f.time.now()
+  s.markers = [{object: arrow}, {type: 'stroke'}, {object: new THREE.Group()}]
+  s.animateDrops(); assert.equal(arrow.userData.body.position.y, s.DROP_FALL)
+  assert.deepEqual(arrow.position.toArray(), [1, 2, 3])
+  f.time.advance(1000); s.animateDrops()
+  assert.equal(arrow.userData.body.position.y, 0); assert.equal(arrow.userData.droppedAt, null)
+  s.disposeMarker({object: arrow})
+})
+
+test('WF11: exact tracking-grace deadline rejects instead of queueing stale annotation', t => {
+  const f = fixture(t), s = f.shared
+  f.setMode('ar'); f.setTracking('LIMITED'); s.frozen = {id: 'F', owner: 'A'}
+  f.time.advance(1499); s.handleAnnotation({type: 'annotate', id: 'F', from: 'A', x: 0.5, y: 0.5})
+  assert.equal(s.pendingAnnotations.length, 1)
+  s.discardFreeze('A'); assert.equal(s.pendingAnnotations.length, 0); assert.equal(f.time.timers.size, 0)
+  s.frozen = {id: 'F2', owner: 'A'}; f.time.advance(1)
+  s.handleAnnotation({type: 'annotate', id: 'F2', from: 'A', x: 0.5, y: 0.5})
+  assert.equal(s.pendingAnnotations.length, 0); assert.equal(f.sent.at(-1).ok, false)
+  assert.equal(f.sent.at(-1).id, 'F2'); assert.deepEqual(s.markers, [])
 })

@@ -1,0 +1,34 @@
+[
+  {
+    "suite": "ar-startup",
+    "exitCode": 0
+  },
+  {
+    "suite": "integration",
+    "exitCode": 0
+  },
+  {
+    "suite": "integration-faults",
+    "exitCode": 0
+  },
+  {
+    "suite": "integration-browser",
+    "exitCode": 0
+  },
+  {
+    "suite": "black-box-contracts",
+    "exitCode": 0
+  },
+  {
+    "suite": "black-box-recovery",
+    "exitCode": 0
+  },
+  {
+    "suite": "black-box-workflows",
+    "exitCode": 0
+  },
+  {
+    "suite": "black-box-expiry",
+    "exitCode": 0
+  }
+]

@@ -1,0 +1,48 @@
+
+> point-here-ar@0.1.0 test
+> node scripts/run-tests.mjs --prod --only=black-box-transport
+
+测试服务：http://127.0.0.1:56954（独立临时数据库）
+✓ Running next.config.mjs took 16ms
+Demo: http://localhost:56954
+
+运行 test:black-box-transport
+
+> point-here-ar@0.1.0 test:black-box-transport
+> node --test tests/black-box-transport.mjs
+
+✔ BH01/length/4095: JSON byte limit preserves registration atomicity (53.9801ms)
+✔ BH01/length/4096: JSON byte limit preserves registration atomicity (40.7931ms)
+✔ BH01/length/4097: JSON byte limit preserves registration atomicity (23.0033ms)
+✔ BH01/chunked/4095: JSON byte limit preserves registration atomicity (41.2121ms)
+✔ BH01/chunked/4096: JSON byte limit preserves registration atomicity (41.2069ms)
+✔ BH01/chunked/4097: JSON byte limit preserves registration atomicity (20.9388ms)
+✔ BH02/null: rejected content type does not log out the current session (23.973ms)
+✔ BH02/text/plain: rejected content type does not log out the current session (22.4058ms)
+✔ BH02/application/jsonp: rejected content type does not log out the current session (22.2322ms)
+✔ BH03/GET/api/register: unsupported method cannot mutate account/session state (41.4875ms)
+✔ BH03/PUT/api/login: unsupported method cannot mutate account/session state (40.6243ms)
+✔ BH03/GET/api/logout: unsupported method cannot mutate account/session state (40.459ms)
+✔ BH03/PATCH/api/password: unsupported method cannot mutate account/session state (40.5413ms)
+✔ BH03/DELETE/api/account/password: unsupported method cannot mutate account/session state (41.2325ms)
+✔ BH03/GET/api/account/delete: unsupported method cannot mutate account/session state (40.9888ms)
+✔ BH03/POST/api/rooms/mine: unsupported method cannot mutate account/session state (40.9793ms)
+✔ BH03/POST/api/rooms/ABC234/lookup: unsupported method cannot mutate account/session state (40.5964ms)
+✔ BH04: fragmented Unicode password survives registration and login without byte corruption (59.9131ms)
+✔ BH05: session responses expose only public fields and ignore untrusted HTTPS forwarding (21.179ms)
+✔ BH06/ph_session=%ZZ: malformed cookies stay anonymous without a server error (1.7359ms)
+✔ BH06/ph_session=: malformed cookies stay anonymous without a server error (1.241ms)
+✔ BH06/ph_session=forged; role=admin: malformed cookies stay anonymous without a server error (1.3083ms)
+Error: aborted
+    at ignore-listed frames {
+  code: 'ECONNRESET'
+}
+✔ BH07: aborted partial request never commits and the account remains usable (43.6346ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 802.8209

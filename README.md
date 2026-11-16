@@ -178,6 +178,8 @@ The project documents are written in Chinese.
 | [Black-box supplement](docs/黑盒测试补充报告-2026-11-12.md) | Additional cases and results |
 | [Black-box cases and device checks](docs/黑盒补充用例与真机验收.md) | Supplemental cases and physical-device acceptance |
 | [White-box report](docs/白盒测试报告-2026-11-12.md) | White-box coverage and results |
+| [Complete test report and manual acceptance checklist](docs/完整测试报告与手工验收清单-2026-11-15.md) | Consolidated results, known failures and acceptance checks |
+| [Supplementary test report](docs/测试补充报告-2026-11-15.md) | Additional white-box tests and regression results |
 | [Mobile fixes and regression checks](docs/testing/2026-11-13-mobile-fixes.md) | Camera controls, room re-entry, invitation roles and robustness fixes |
 | [Interaction ambiguity audit](docs/testing/2026-11-13-interaction-audit.md) | Explicit role choices, camera states, consent wording and recovery actions |
 

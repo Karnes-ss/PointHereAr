@@ -39,6 +39,7 @@
     "test:ice": "node tests/ice-servers.mjs",
     "test:black-box": "node tests/black-box-ui.mjs",
     "test:white-box": "node --test tests/white-box-*.mjs",
+    "coverage:white-box": "node --test --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=server/** --test-coverage-include=lib/** tests/white-box-*.mjs",
     "test:integration": "node --test tests/integration-flows.mjs",
     "test:integration-faults": "node --test tests/integration-faults.mjs tests/integration-process.mjs",
     "test:integration-browser": "node --test tests/integration-browser-races.mjs",
@@ -48,7 +49,11 @@
     "test:black-box-contracts": "node --test tests/black-box-contracts.mjs",
     "test:black-box-recovery": "node --test tests/black-box-recovery.mjs",
     "test:black-box-workflows": "node --test tests/black-box-workflows.mjs",
-    "test:black-box-expiry": "node --test tests/black-box-expiry.mjs"
+    "test:black-box-expiry": "node --test tests/black-box-expiry.mjs",
+    "test:black-box-transport": "node --test tests/black-box-transport.mjs",
+    "test:integration-transitions": "node --test tests/integration-transitions.mjs",
+    "test:black-box-recovery-round2": "node --test tests/black-box-recovery-round2.mjs",
+    "test:integration-browser-lifecycle": "node --test tests/integration-browser-lifecycle.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

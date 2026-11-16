@@ -34,6 +34,7 @@ export function createExpertMedia(shared) {
         if (epoch !== shared.mediaEpoch || shared.terminalMessage) { acquired.getTracks().forEach(track => track.stop()); return }
         shared.micStream = acquired
         await shared.updateVoiceMicrophone()
+        if (epoch !== shared.mediaEpoch || shared.terminalMessage) return
         shared.$('mute-expert').disabled = false
         shared.$('enable-mic-expert').classList.add('hidden')
         shared.$('audio-status').textContent = 'Microphone on'

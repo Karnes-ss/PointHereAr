@@ -72,6 +72,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     if (msg.markerId && !existing) return shared.failAnnotation(msg, 'That arrow no longer exists. Freeze again')
     const markerId = existing?.id || crypto.randomUUID()
     if (getMode() === 'simulate') {
+      shared.sim.dirty = true
       const next = {x: x * shared.canvas.width + shared.sim.x, y: y * shared.canvas.height + shared.sim.y}
       if (existing) {
         shared.actions.push({author: msg.from, type: 'move', markerId, previous: {x: existing.x, y: existing.y}})
@@ -108,6 +109,9 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     shared.$('freeze-banner').classList.add('hidden')
     const anchored = getMode() === 'ar' ? !!shared.markers.find(marker => marker.id === markerId)?.anchor : null
     shared.status(anchored === false ? 'Arrow placed. This area has little texture, so it may drift' : 'Arrow placed. Move your phone slowly to check it stays in place')
+    // The viewer switches to live on success. Let video travel alongside the
+    // result, keeping the lock and snapshot until the actual release arrives.
+    shared.frozen.liveFrameDue = true
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, count: shared.markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
   }
 
@@ -120,6 +124,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     const points = msg.points.map(point => [Number(point[0]), Number(point[1])])
     let kept = points.length
     if (getMode() === 'simulate') {
+      shared.sim.dirty = true
       shared.markers.push({id: markerId, type: 'stroke', points: points.map(([x, y]) => ({x: x * shared.canvas.width + shared.sim.x, y: y * shared.canvas.height + shared.sim.y}))})
     } else {
       const aligned = shared.alignedFrozenPoints(points, msg)
@@ -168,6 +173,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
         marker.anchorLastSeen = action.previous.anchorLastSeen
       }
     }
+    if (getMode() === 'simulate') shared.sim.dirty = true
     shared.status('Undone')
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, kind: 'undo', count: shared.markers.length})
   }
@@ -224,6 +230,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
 
   function clearMarkers() {
     if (getMode() === 'ar') shared.markers.forEach(shared.disposeMarker)
+    if (getMode() === 'simulate') shared.sim.dirty = true
     shared.markers.length = 0
     shared.actions.length = 0
     shared.nextMarkerNumber = 1

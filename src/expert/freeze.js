@@ -70,6 +70,9 @@ export function createExpertFreeze(shared) {
     shared.resetZoom()
     shared.frozenArrows = Array.isArray(msg.arrows) ? msg.arrows : []
     shared.$('freeze-image').src = msg.image
+    // The phone suspends redundant previews during annotation. On resume,
+    // keep this still visible until the first new JPEG replaces it.
+    if (!shared.rtcConnected) shared.$('relay-frame').src = msg.image
     shared.$('freeze-stage').classList.remove('hidden')
     shared.$('live-video').classList.add('hidden')
     shared.$('relay-frame').classList.add('hidden')

@@ -44,7 +44,7 @@ test('WT02: room-code collision retries; replaced socket cannot end or mutate th
   }
 })
 
-test('WT03: broadcast target cardinality with pending/offline/backpressured viewers', async () => {
+test('WT03: broadcast target cardinality with pending/offline/backpressured viewers', async t => {
   const service = createRoomServer({accounts: {userFor: () => ({id: 1, username: 'owner'})}, iceServers: () => []})
   const server = createServer((req, res) => res.end())
   server.on('upgrade', service.upgrade)
@@ -54,17 +54,31 @@ test('WT03: broadcast target cardinality with pending/offline/backpressured view
     phone = roomSocket(`ws://127.0.0.1:${server.address().port}`, 'role=phone', 'ph_session=owner')
     const info = await phone.take('joined'), room = service.rooms.get(info.room)
     const seen = new Map(), viewers = []
-    for (const state of ['ready', 'pending', 'offline', 'backpressure']) {
+    for (const state of ['ready', 'ready2', 'ready3', 'pending', 'offline', 'backpressure']) {
       const p = participant(room, 'expert', null), messages = []
       Object.assign(p, {approved: state !== 'pending', approvedOnce: state !== 'pending', ws: {readyState: state === 'offline' ? 3 : 1,
         bufferedAmount: state === 'backpressure' ? 1 : 0, send: data => messages.push(JSON.parse(data)), close() {}}})
       room.viewers.set(p.id, p); viewers.push(p); seen.set(state, messages)
     }
     const dispatch = message => room.phone.ws.emit('message', Buffer.from(JSON.stringify(message)))
-    for (const targets of [[], [viewers[0].id], viewers.map(v => v.id), undefined]) {
+    const image = 'data:image/jpeg;base64,' + 'YQAB'.repeat(32_768)
+    for (const targets of [[], viewers.slice(3).map(v => v.id), [viewers[0].id], viewers.map(v => v.id), undefined]) {
       for (const messages of seen.values()) messages.length = 0
-      dispatch({type: 'fallback-frame', image: 'data:image/jpeg;base64,YQ==', ...(targets === undefined ? {} : {targets})})
-      assert.equal(seen.get('ready').length, targets?.length === 0 ? 0 : 1)
+      const wire = Buffer.from(JSON.stringify({type: 'fallback-frame', image, targets, from: 'forged'}))
+      const stringify = t.mock.method(JSON, 'stringify')
+      room.phone.ws.emit('message', wire)
+      stringify.mock.restore()
+      let delivered = 0
+      for (const [index, state] of ['ready', 'ready2', 'ready3'].entries()) {
+        const expected = targets === undefined || targets.includes(viewers[index].id)
+        assert.equal(seen.get(state).length, Number(expected))
+        if (expected) {
+          delivered++
+          assert.equal(seen.get(state)[0].from, 'phone')
+          assert.equal(seen.get(state)[0].image, image)
+        }
+      }
+      assert.equal(stringify.mock.callCount(), delivered ? 1 : 0, 'Serialize a preview once only if someone can receive it')
       for (const state of ['pending', 'offline', 'backpressure']) assert.equal(seen.get(state).length, 0)
     }
     dispatch({type: 'status', from: 'forged'})

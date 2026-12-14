@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
+import {createPhoneFreeze} from '../src/phone/freeze.js'
+import {createPhoneMarkers} from '../src/phone/markers.js'
 import {clock, replaceGlobal, element, deferred} from './helpers/white-box.mjs'
 
 // glass-tone creates its sampling canvas when imported; camera tests use their own canvases.
@@ -30,7 +32,7 @@ function fixture(t) {
   replaceGlobal(t, 'location', {reload: t.mock.fn()})
   t.mock.method(console, 'error', () => {})
   t.mock.method(console, 'warn', () => {})
-  const s = {$: id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id) },
+  const s = {approved: true, $: id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id) },
     status: msg => messages.push(msg), pill: t.mock.fn(), acquireMicrophone: t.mock.fn(async () => {}),
     updateApprovalButton: t.mock.fn(), updateCameraLabel: t.mock.fn(), startPeer: t.mock.fn(),
     shareStream: t.mock.fn(), animateDrops: t.mock.fn(), captureFreeze: t.mock.fn(),
@@ -222,15 +224,299 @@ test('WC13: simulation moves in canvas coordinates and stops scheduling after me
 test('WC14: relay frames require running, approval, targets and nonzero dimensions', t => {
   const {s, time, sent} = fixture(t)
   s.bindPhoneCamera()
-  // Run only the relay interval; glass-tone has its own DOM sampling tests.
-  const relay = [...time.timers.values()].at(-1).fn
+  // A relay tick now consumes the next rendered frame, before WebGL clears it.
+  const relay = () => { time.advance(500); s.updateSharedFrame() }
+  s.approved = false
   relay(); assert.deepEqual(sent, [])
   s.running = true; relay(); assert.deepEqual(sent, [])
   s.approved = true; s.relayTargets = () => []; relay(); assert.deepEqual(sent, [])
-  s.relayTargets = () => ['A', 'B']; s.sharedCanvas.width = 0; relay(); assert.deepEqual(sent, [])
-  s.sharedCanvas.width = 1920; s.sharedCanvas.height = 1080; relay()
+  s.relayTargets = () => ['A', 'B']; s.canvas.width = s.canvas.clientWidth = 0; relay(); assert.deepEqual(sent, [])
+  s.canvas.width = 1920; s.canvas.height = 1080; relay()
   assert.equal(s.relayCanvas.width, 720); assert.equal(s.relayCanvas.height, 405)
   assert.deepEqual(sent, [{type: 'fallback-frame', targets: ['A', 'B'], image: 'data:image/jpeg;base64,YQ=='}])
   s.relayCanvas.toDataURL = () => { throw new Error('tainted canvas') }
   assert.doesNotThrow(relay); assert.equal(sent.length, 1)
+})
+
+test('WC15: consent gates capture, last departure stops it and a new viewer gets a fresh frame', t => {
+  const {s, time} = fixture(t)
+  const stop = t.mock.fn()
+  s.running = true
+  s.approved = false
+  s.sharedCanvas.captureStream = () => ({getTracks: () => [{stop}]})
+  s.bindPhoneCamera()
+  for (let i = 0; i < 600; i++) { time.advance(17); s.updateSharedFrame() }
+  assert.equal(s.sharedContext.draws.length, 0)
+  assert.equal(s.shareStream.mock.callCount(), 0)
+  s.approved = true; s.updateSharedFrame()
+  assert.equal(s.shareStream.mock.callCount(), 1)
+  s.stopCapture(); s.approved = false; s.updateSharedFrame()
+  assert.equal(stop.mock.callCount(), 1)
+  assert.equal(s.stream, null)
+  s.approved = true; s.updateSharedFrame()
+  assert.equal(s.sharedContext.draws.length, 2)
+  assert.equal(s.shareStream.mock.callCount(), 2)
+})
+
+test('WC16: relay checks pressure before copying, bounds in-flight work and drops obsolete results', t => {
+  const {s, time, sent} = fixture(t)
+  let writable = false, targets = ['A', 'B'], reader
+  const jobs = []
+  s.running = s.forceRelay = true
+  s.sharedCanvas.captureStream = t.mock.fn()
+  s.room = {canSendPreview: () => writable}
+  s.relayTargets = () => targets
+  s.relayCanvas.toBlob = (fn, type, quality) => {
+    assert.deepEqual([type, quality], ['image/jpeg', 0.48])
+    jobs.push(fn)
+  }
+  replaceGlobal(t, 'FileReader', class {
+    readAsDataURL() { reader = this; this.result = 'data:image/jpeg;base64,YQ==' }
+  })
+  s.bindPhoneCamera()
+  const tick = () => { time.advance(500); s.updateSharedFrame() }
+  tick(); tick()
+  assert.equal(s.sharedContext.draws.length, 0)
+  assert.equal(jobs.length, 0)
+  writable = true; tick(); tick()
+  assert.equal(jobs.length, 1)
+  assert.equal(s.sharedContext.draws.length, 0)
+  assert.equal(s.relayContext.draws.length, 1)
+  assert.equal(s.relayContext.draws[0][0], s.canvas)
+  assert.equal(s.sharedCanvas.captureStream.mock.callCount(), 0)
+  jobs.shift()({}); targets = ['B', 'C']; reader.onload()
+  assert.deepEqual(sent[0].targets, ['B'])
+  tick(); jobs.shift()({}); writable = false; reader.onload()
+  writable = true; tick(); s.stopCapture(); jobs.shift()({}); reader.onload()
+  tick(); jobs.shift()({}); document.hidden = true; reader.onload(); tick()
+  assert.equal(sent.length, 1)
+  assert.equal(jobs.length, 0)
+  document.hidden = false; tick(); jobs.shift()({}); reader.onload()
+  assert.equal(sent.length, 2)
+})
+
+test('WC17: unused point clouds are skipped, consumers share the most recent index', async t => {
+  const {s, pipeline} = fixture(t)
+  s.arReady = true; await s.startAR(); pipeline().onStart()
+  let reads = 0
+  const update = i => pipeline().onUpdate({processCpuResult: {reality: {
+    worldPoints: [{id: i, get position() { reads++; return {x: i, y: 0, z: 0} }}],
+  }}})
+  for (let i = 0; i < 600; i++) update(i)
+  assert.equal(reads, 0)
+  const index = s.worldPoints
+  assert.equal(index.get('599').x, 599)
+  assert.equal(index, s.worldPoints)
+  update(600)
+  assert.equal(s.worldPoints.has('599'), false)
+  assert.equal(s.worldPoints.get('600').x, 600)
+})
+
+test('WC18: static simulation preserves capture cadence and redraws for input and animation', async t => {
+  const {s, time} = fixture(t)
+  s.simScene.complete = true; s.simScene.naturalWidth = 1200
+  s.sharedCanvas.captureStream = () => ({})
+  await s.startSim()
+  const frame = () => { time.advance(17); s.drawSim() }
+  for (let i = 0; i < 600; i++) frame()
+  assert.equal(s.sim.ctx.draws.length, 1)
+  assert.equal(s.sharedContext.draws.length, 154, 'first frame plus 153 intervals in 10.2s')
+  s.canvas.events.pointerdown({clientX: 0, clientY: 0, pointerId: 1})
+  s.canvas.events.pointermove({clientX: 1, clientY: 0})
+  frame(); frame()
+  assert.equal(s.sim.ctx.draws.length, 2)
+  s.simScene.onload(); frame()
+  assert.equal(s.sim.ctx.draws.length, 3)
+  s.markers.push({type: 'arrow', droppedAt: time.now(), x: 1, y: 1})
+  s.sim.dirty = true
+  for (let i = 0; i < 100; i++) frame()
+  assert.equal(s.sim.ctx.draws.length, 3 + 59)
+})
+
+test('WC19: one frozen viewer leaves audio and capture tracks alive, a second viewer still gets live frames', t => {
+  const {s, time} = fixture(t)
+  s.running = true
+  const pc = {connectionState: 'connected'}
+  s.connections = new Map([['A', {id: 'A', peer: {pc}}]])
+  const stream = {}
+  s.sharedCanvas.captureStream = () => stream
+  s.updateSharedFrame()
+  s.frozen = {owner: 'A'}
+  const frame = () => { time.advance(17); s.updateSharedFrame() }
+  for (let i = 0; i < 600; i++) frame()
+  assert.equal(s.sharedContext.draws.length, 52, 'initial frame and 51 warm copies in 10.2s')
+  assert.equal(s.stream, stream)
+  s.connections.set('B', {id: 'B', peer: {pc}})
+  frame()
+  assert.equal(s.sharedContext.draws.length, 53)
+  s.connections.delete('B')
+  pc.connectionState = 'connecting'
+  for (let i = 0; i < 4; i++) frame()
+  assert.equal(s.sharedContext.draws.length, 54)
+  pc.connectionState = 'connected'
+  s.relayTargets = () => []
+  s.frozen = null; s.refreshLiveView(); frame()
+  assert.equal(s.sharedContext.draws.length, 55)
+  assert.equal(s.shareStream.mock.callCount(), 1)
+})
+
+test('WC20: a broken capture API backs off without slowing JPEG delivery and can recover', t => {
+  const {s, time, sent} = fixture(t)
+  s.running = true
+  s.bindPhoneCamera()
+  let attempts = 0
+  s.sharedCanvas.captureStream = () => { attempts++; throw new Error('unavailable') }
+  for (let i = 0; i < 1000; i++) { time.advance(10); s.updateSharedFrame() }
+  assert.equal(attempts, 5)
+  assert.equal(sent.length, 20)
+  assert.equal(s.sharedContext.draws.length, 5)
+  assert.equal(s.relayContext.draws.length, 20)
+  assert.equal(console.warn.mock.callCount(), 1)
+  s.sharedCanvas.captureStream = () => ({})
+  time.advance(8000); s.updateSharedFrame()
+  assert.equal(s.shareStream.mock.callCount(), 1)
+})
+
+test('WC21: failed RTC sends fresh previews only, ICE recovery resumes live on the next render', t => {
+  const {s, time, sent} = fixture(t)
+  s.running = true
+  const pc = {connectionState: 'connected'}
+  s.connections = new Map([['A', {id: 'A', peer: {pc}}]])
+  s.sharedCanvas.captureStream = () => ({})
+  s.relayTargets = () => pc.connectionState === 'connected' ? [] : ['A']
+  s.bindPhoneCamera()
+  s.updateSharedFrame()
+  pc.connectionState = 'failed'
+  for (let i = 0; i < 1000; i++) { time.advance(10); s.updateSharedFrame() }
+  assert.equal(s.sharedContext.draws.length, 1)
+  assert.equal(s.relayContext.draws.length, 20)
+  assert.equal(sent.length, 20)
+  pc.connectionState = 'connected'
+  s.updateSharedFrame()
+  assert.equal(s.sharedContext.draws.length, 2)
+  assert.equal(s.shareStream.mock.callCount(), 1)
+})
+
+function frozenViewer(t) {
+  const {s, time, sent} = fixture(t)
+  const dependencies = {getMode: () => 'simulate', sendResult: s.send}
+  Object.assign(s, createPhoneMarkers(s, dependencies), createPhoneFreeze(s, dependencies))
+  s.running = true
+  s.relayTargets = () => []
+  const pc = {connectionState: 'connected'}
+  s.connections = new Map([['A', {id: 'A', peer: {pc}}]])
+  const requested = []
+  const track = {requestFrame() { requested.push(s.sharedContext.draws.length) }}
+  s.sharedCanvas.captureStream = () => ({getVideoTracks: () => [track]})
+  const frame = ms => { time.advance(ms); s.updateSharedFrame() }
+  frame(0)
+  s.frozen = {id: 'F', owner: 'A', pose: s.snapshotPose()}
+  frame(70)
+  assert.equal(s.sharedContext.draws.length, 2)
+  return {s, sent, requested, track, frame, arrow: {id: 'F', from: 'A', x: 0.4, y: 0.5}}
+}
+
+test('WC22: the first arrow frame overlaps signalling and counts toward the live cadence', t => {
+  const {s, sent, requested, frame, arrow} = frozenViewer(t)
+  const snapshot = s.frozen
+  s.annotate(arrow)
+  assert.equal(sent[0].action, 'added')
+  frame(12)
+  assert.equal(s.frozen, snapshot)
+  assert.deepEqual(requested, [3])
+  s.discardFreeze('A')
+  frame(12); frame(54)
+  assert.equal(s.sharedContext.draws.length, 3)
+  frame(1)
+  assert.deepEqual(requested, [3, 4])
+  frame(67)
+  assert.equal(s.sharedContext.draws.length, 5)
+  assert.deepEqual(requested, [3, 4])
+  assert.equal(s.shareStream.mock.callCount(), 1)
+})
+
+test('WC23: lost release leaves a moved arrow at 5 fps, with no repeated priority requests', t => {
+  const {s, sent, requested, frame, arrow} = frozenViewer(t)
+  s.markers.push({id: 'move', type: 'arrow', x: 0, y: 0})
+  s.annotate({...arrow, markerId: 'move'})
+  assert.equal(sent[0].action, 'moved')
+  frame(10)
+  for (let i = 0; i < 100; i++) frame(10)
+  assert.equal(s.sharedContext.draws.length, 3 + 5)
+  assert.deepEqual(requested, [3])
+  s.discardFreeze('B')
+  assert.equal(s.frozen.owner, 'A')
+  s.discardFreeze('A')
+  frame(10)
+  assert.equal(s.sharedContext.draws.length, 8)
+})
+
+test('WC24: strokes, invalid arrows and superseded snapshots never request an early paint', t => {
+  const {s, sent, requested, frame, arrow} = frozenViewer(t)
+  s.drawStroke({...arrow, points: [[0, 0], [1, 1]]})
+  assert.equal(sent[0].kind, 'stroke')
+  s.annotate({...arrow, x: NaN})
+  s.annotate({...arrow, from: 'B'})
+  s.annotate({...arrow, id: 'old'})
+  frame(10)
+  assert.equal(s.sharedContext.draws.length, 2)
+  s.annotate(arrow)
+  s.requestFreeze({id: 'new', from: 'A'})
+  frame(10)
+  assert.equal(s.sharedContext.draws.length, 3, 'only capture for the replacement freeze')
+  s.captureFreeze()
+  frame(10)
+  assert.equal(s.frozen.id, 'new')
+  assert.deepEqual(requested, [])
+})
+
+test('WC25: release before the arrow paint and manual release tolerate an unavailable requestFrame', t => {
+  const {s, requested, track, frame, arrow} = frozenViewer(t)
+  s.annotate(arrow)
+  s.discardFreeze('A')
+  frame(10)
+  assert.deepEqual(requested, [3])
+  frame(67); frame(67)
+  assert.deepEqual(requested, [3, 4])
+  s.frozen = {id: 'next', owner: 'A'}
+  frame(75)
+  s.discardFreeze('A')
+  track.requestFrame = () => { throw new Error('unsupported') }
+  frame(10)
+  delete track.requestFrame
+  frame(67)
+  assert.equal(s.sharedContext.draws.length, 8)
+})
+
+test('WC26: manual resume retries only the next scheduled paint, even if the first frame was too small', t => {
+  const {s, frame, requested} = frozenViewer(t)
+  s.discardFreeze('A')
+  s.canvas.width = 1
+  frame(10)
+  assert.deepEqual(requested, [])
+  s.canvas.width = 320
+  frame(10); frame(66)
+  assert.deepEqual(requested, [3])
+  frame(1); frame(67)
+  assert.deepEqual(requested, [3, 4])
+  assert.equal(s.sharedContext.draws.length, 5)
+})
+
+test('WC27: no early work while hidden, unapproved, on fallback, or with another live viewer', t => {
+  const {s, frame, requested, arrow} = frozenViewer(t)
+  s.annotate(arrow)
+  document.hidden = true; frame(10)
+  document.hidden = false; s.approved = false; frame(10)
+  s.approved = true; s.forceRelay = true; frame(10)
+  assert.equal(s.sharedContext.draws.length, 2)
+  s.forceRelay = false
+  s.connections.set('B', {id: 'B', peer: {pc: {connectionState: 'connected'}}})
+  frame(10) // Normal reconnect paint for the live viewer.
+  assert.deepEqual(requested, [3])
+  s.annotate(arrow)
+  frame(10)
+  assert.equal(s.sharedContext.draws.length, 3)
+  frame(57)
+  assert.equal(s.sharedContext.draws.length, 4)
+  assert.deepEqual(requested, [3])
 })

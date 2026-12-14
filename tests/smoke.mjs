@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import {launchBrowser} from './helpers/browser.mjs'
 import {signInContext} from './helpers/account.mjs'
 import {openViewer} from './helpers/viewer.mjs'
@@ -102,6 +103,14 @@ try {
 
   console.log('中继准备：打开第二个相机页')
   const relayPhone = await guest.newPage()
+  await relayPhone.addInitScript(() => {
+    window.previewCount = 0
+    const encode = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) {
+      if (type === 'image/jpeg' && quality === 0.48) window.previewCount++
+      return encode.call(this, done, type, quality)
+    }
+  })
   console.log('中继准备：打开第二个观看页')
   const relayExpert = await context.newPage()
   console.log('中继准备：进入首页')
@@ -120,11 +129,16 @@ try {
   await relayPhone.getByText(`${helper.username} wants to see your camera. Allow?`).waitFor({timeout: 5000})
   await relayPhone.getByRole('button', {name: 'Allow sharing'}).click()
   await relayExpert.getByText('Slow connection, video may be choppy').waitFor({timeout: 10000})
+  await relayPhone.waitForFunction(() => window.previewCount > 0)
   await relayExpert.getByRole('button', {name: 'Freeze'}).click()
   await waitForFrozenFrame(relayExpert)
+  const previews = await relayPhone.evaluate(() => window.previewCount)
+  await relayPhone.waitForTimeout(1100)
+  assert.equal(await relayPhone.evaluate(() => window.previewCount), previews, 'no preview encoding while the only viewer is frozen')
   await relayExpert.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
   await relayExpert.getByText(/\(1 total\)/).waitFor({timeout: 5000})
   await waitForVisibleMarker(relayExpert, 'relay-frame')
+  assert.ok(await relayPhone.evaluate(() => window.previewCount) > previews)
   console.log('PASS: 帮助者发邀请、WebSocket 视频中继、冻结和标注')
 } finally {
   await browser.close()

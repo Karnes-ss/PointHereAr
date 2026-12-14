@@ -1,0 +1,81 @@
+diff --git a/src/phone/camera.js b/src/phone/camera.js
+index c345763..28997b8 100644
+--- a/src/phone/camera.js
++++ b/src/phone/camera.js
+@@ -38,6 +38,7 @@ export function createPhoneCamera(shared) {
+   shared.sharedCanvas = document.createElement('canvas')
+   shared.sharedContext = shared.sharedCanvas.getContext('2d', {alpha: false})
+   let nextFrameAt = FRAME_MS, lastInterval = FRAME_MS
++  let resumeFrames = 0
+   let captureFailures = 0, retryCaptureAt = 0
+   shared.relayCanvas = document.createElement('canvas')
+   shared.relayContext = shared.relayCanvas.getContext('2d')
+@@ -72,6 +73,7 @@ export function createPhoneCamera(shared) {
+     shared.stream?.getTracks().forEach(track => track.stop())
+     shared.stream = null
+     nextFrameAt = 0
++    resumeFrames = 0
+     captureFailures = retryCaptureAt = 0
+     relayDue = false
+   }
+@@ -91,7 +93,12 @@ export function createPhoneCamera(shared) {
+   }
+
+   function refreshLiveView() {
+-    nextFrameAt = 0
++    // A fast release may follow the arrow frame by only a few milliseconds.
++    // Count that frame towards the live cadence rather than copying it twice.
++    const copiedAt = shared.frozen?.liveFrameAt
++    const primed = copiedAt != null && lastInterval === FROZEN_FRAME_MS
++    nextFrameAt = primed ? copiedAt + FRAME_MS : 0
++    resumeFrames = primed ? 1 : 2
+     relayDue = true
+   }
+
+@@ -109,12 +116,10 @@ export function createPhoneCamera(shared) {
+     }
+     const freezeDue = shared.pendingFreeze && !shared.pendingFreeze.encoding
+     const interval = canCapture ? captureInterval() : Infinity
+-    if (interval < lastInterval) {
+-      nextFrameAt = 0
+-      // Ask for the next paint immediately instead of waiting for the
+-      // captureStream timer when resuming or adding a live viewer.
+-      try { shared.stream?.getVideoTracks?.()[0]?.requestFrame?.() } catch {}
+-    }
++    const arrowDue = interval === FROZEN_FRAME_MS && shared.frozen.liveFrameDue && !shared.pendingFreeze
++    if (interval !== FRAME_MS || shared.pendingFreeze) resumeFrames = 0
++    const wake = (interval < lastInterval && !resumeFrames) || arrowDue
++    if (wake) nextFrameAt = 0
+     lastInterval = interval
+     if (interval === Infinity) {
+       // No active video sender. Scale directly from this render to JPEG,
+@@ -124,6 +129,16 @@ export function createPhoneCamera(shared) {
+     }
+     if (now >= nextFrameAt || freezeDue || (targets?.length && interval > FRAME_MS)) {
+       if (!copySharedFrame()) return
++      if (arrowDue || (interval === FROZEN_FRAME_MS && shared.frozen.liveFrameAt != null)) {
++        shared.frozen.liveFrameDue = false
++        shared.frozen.liveFrameAt = now
++      }
++      if (wake || resumeFrames) {
++        // If the first paint misses capture, request the next regular paint
++        // too. No extra draws, timers or change to the steady-state rate.
++        try { shared.stream?.getVideoTracks?.()[0]?.requestFrame?.() } catch {}
++        if (resumeFrames) resumeFrames--
++      }
+       // Preserve the cadence across small scheduling delays. After a pause
+       // start a fresh period, never replay the missed frames in a burst.
+       const late = now - nextFrameAt
+diff --git a/src/phone/markers.js b/src/phone/markers.js
+index 2824abc..8e48989 100644
+--- a/src/phone/markers.js
++++ b/src/phone/markers.js
+@@ -109,5 +109,8 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
+     shared.$('freeze-banner').classList.add('hidden')
+     const anchored = getMode() === 'ar' ? !!shared.markers.find(marker => marker.id === markerId)?.anchor : null
+     shared.status(anchored === false ? 'Arrow placed. This area has little texture, so it may drift' : 'Arrow placed. Move your phone slowly to check it stays in place')
++    // The viewer switches to live on success. Let video travel alongside the
++    // result, keeping the lock and snapshot until the actual release arrives.
++    shared.frozen.liveFrameDue = true
+     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, count: shared.markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
+   }

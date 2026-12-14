@@ -1,6 +1,7 @@
 import {MSG} from '../protocol.js'
 import * as THREE from 'three'
 import {sampleFrame} from '../frame-alignment.js'
+import {encodeJpeg} from './jpeg.js'
 
 export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, sendResult}) {
   shared.FREEZE_WAIT_MS = 4000
@@ -14,7 +15,7 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
 
   function captureFreeze() {
     const request = shared.pendingFreeze
-    if (!request) return
+    if (!request || request.encoding) return
     const width = shared.canvas.width || shared.canvas.clientWidth
     const height = shared.canvas.height || shared.canvas.clientHeight
     if (width < 160 || height < 120) return
@@ -23,19 +24,37 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     copy.width = Math.round(width * scale)
     copy.height = Math.round(height * scale)
     copy.getContext('2d').drawImage(shared.canvas, 0, 0, copy.width, copy.height)
-    const image = copy.toDataURL('image/jpeg', 0.72)
-    clearTimeout(request.timeout)
-    shared.pendingFreeze = null
-    shared.frozen = {id: request.id, owner: request.owner, pose: shared.snapshotPose(), frame: getMode() === 'ar' ? sampleFrame(copy) : null}
+    // Pose, tracking status and projected handles must describe exactly the
+    // captured frame, even if the camera moves before encoding finishes.
+    const frozen = {id: request.id, owner: request.owner, pose: shared.snapshotPose(), frame: getMode() === 'ar' ? sampleFrame(copy) : null}
     if (getMode() === 'ar') getCamera().updateMatrixWorld(true)
     const arrows = shared.markers.filter(marker => marker.type === 'arrow').map(marker => {
       if (getMode() === 'simulate') return {id: marker.id, x: (marker.x - shared.sim.x) / width, y: (marker.y - shared.sim.y) / height}
       const projected = marker.object.position.clone().project(getCamera())
       return {id: marker.id, x: (projected.x + 1) / 2, y: (1 - projected.y) / 2, z: projected.z}
     }).filter(arrow => arrow.x >= 0 && arrow.x <= 1 && arrow.y >= 0 && arrow.y <= 1 && (arrow.z === undefined || (arrow.z >= -1 && arrow.z <= 1)))
-    sendResult({type: MSG.FROZEN_FRAME, to: request.owner, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady: getMode() !== 'ar' || getTracking() === 'NORMAL'})
-    shared.$('freeze-banner').textContent = 'They’re annotating. Hold your phone still'
-    shared.status('Image sent. Hold your phone still')
+    const trackingReady = getMode() !== 'ar' || getTracking() === 'NORMAL'
+    request.encoding = true
+    shared.frozen = null
+    encodeJpeg(copy, 0.72, image => {
+      if (shared.pendingFreeze !== request) return
+      clearTimeout(request.timeout)
+      if (!image) return failFreeze(request)
+      shared.pendingFreeze = null
+      shared.frozen = frozen
+      sendResult({type: MSG.FROZEN_FRAME, to: request.owner, id: request.id, kind: 'spatial', image, width: copy.width, height: copy.height, arrows, trackingReady})
+      shared.$('freeze-banner').textContent = 'They’re annotating. Hold your phone still'
+      shared.status('Image sent. Hold your phone still')
+    })
+  }
+
+  function failFreeze(request) {
+    if (shared.pendingFreeze !== request) return
+    shared.pendingFreeze = null
+    shared.$('freeze-banner').classList.add('hidden')
+    const reason = 'Couldn’t get a camera frame. Reopen the camera and try again'
+    shared.status(reason)
+    sendResult({type: MSG.FREEZE_RESULT, to: request.owner, id: request.id, ok: false, reason})
   }
 
   function movedSinceFreeze() {
@@ -55,14 +74,7 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     }
     if (shared.pendingFreeze) clearTimeout(shared.pendingFreeze.timeout)
     const request = {id: msg.id, owner: msg.from}
-    request.timeout = setTimeout(() => {
-      if (shared.pendingFreeze !== request) return
-      shared.pendingFreeze = null
-      shared.$('freeze-banner').classList.add('hidden')
-      const reason = 'Couldn’t get a camera frame. Reopen the camera and try again'
-      shared.status(reason)
-      sendResult({type: MSG.FREEZE_RESULT, to: request.owner, id: request.id, ok: false, reason})
-    }, shared.FREEZE_WAIT_MS)
+    request.timeout = setTimeout(() => failFreeze(request), shared.FREEZE_WAIT_MS)
     shared.pendingFreeze = request
     shared.$('freeze-banner').classList.remove('hidden')
     shared.$('freeze-banner').textContent = 'They’re annotating. Hold your phone still'
@@ -73,7 +85,10 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     if (!owner || shared.pendingFreeze?.owner === owner) {
       clearTimeout(shared.pendingFreeze?.timeout); shared.pendingFreeze = null
     }
-    if (!owner || shared.frozen?.owner === owner) shared.frozen = null
+    if (!owner || shared.frozen?.owner === owner) {
+      if (shared.frozen) shared.refreshLiveView?.()
+      shared.frozen = null
+    }
     shared.pendingAnnotations = shared.pendingAnnotations.filter(msg => owner && msg.from !== owner)
     if (!shared.pendingAnnotations.length) {
       clearTimeout(shared.annotationRecoveryTimer); shared.annotationRecoveryTimer = null

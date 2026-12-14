@@ -16,14 +16,17 @@ globalThis.WebSocket = class {
 }
 const room = connectRoom('phone', null, () => {}, () => {})
 socket.bufferedAmount = 1024
+assert.equal(room.canSendPreview(), false)
 room.send({type: 'fallback-frame', image: 'old'})
 room.send({type: 'frozen-frame', image: 'required'})
 room.send({type: 'annotation-result', ok: true})
 assert.deepEqual(socket.sent.map(msg => msg.type), ['frozen-frame', 'annotation-result'])
 socket.bufferedAmount = 0
+assert.equal(room.canSendPreview(), true)
 room.send({type: 'fallback-frame', image: 'fresh'})
 assert.equal(socket.sent.at(-1).image, 'fresh')
 room.close()
+assert.equal(room.canSendPreview(), false)
 
 // Measure capture cadence against a controlled clock, without camera/network jitter.
 let now = 0, draws = 0, fps = null, shares = 0
@@ -34,7 +37,7 @@ globalThis.document = {createElement: () => ({
   getContext: () => ({drawImage() { draws++ }}),
   captureStream(rate) { fps = rate; return {} },
 })}
-const shared = {$: () => ({width: 800, height: 1200}), shareStream() { shares++ }}
+const shared = {approved: true, $: () => ({width: 800, height: 1200}), shareStream() { shares++ }}
 const {createPhoneCamera} = await import('../src/phone/camera.js')
 const camera = createPhoneCamera(shared)
 for (now = 0; now <= 1000; now++) camera.updateSharedFrame()

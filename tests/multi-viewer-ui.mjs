@@ -66,6 +66,9 @@ try {
 
   await freeze(a)
   await phone.getByText('Alex (guest) is annotating. Hold your phone still', {exact: true}).waitFor()
+  const framesBefore = await b.evaluate(() => document.querySelector('#live-video').getVideoPlaybackQuality().totalVideoFrames)
+  await b.waitForFunction(n => document.querySelector('#live-video').getVideoPlaybackQuality().totalVideoFrames >= n + 3,
+    framesBefore, {timeout: 5000})
   await a.locator('#annotation-overlay').click({position: {x: 100, y: 100}})
   await a.getByText(/\(1 total\)/).waitFor()
   await b.waitForFunction(() => {

@@ -19,15 +19,28 @@ export function containRect(sourceWidth, sourceHeight, width, height) {
 
 // paint(context, width, height) draws a small copy of what the window shows under the glass (false skips this round);
 // panels() lists the glass elements. Each gets data-tone="light" or "dark"; panels with the class "thick" use the thicker tint.
-export function watchGlassTone(paint, panels, every = 500) {
-  setInterval(() => {
+// A non-null frame key identifies unchanged background pixels. Panels can still move independently.
+export function watchGlassTone(paint, panels, every = 500, frameKey) {
+  setInterval(createGlassToneSampler(paint, panels, frameKey), every)
+}
+
+export function createGlassToneSampler(paint, panels, frameKey) {
+  let cachedKey, pixels
+  return () => {
+    if (globalThis.document?.hidden || !globalThis.innerWidth || !globalThis.innerHeight) return
     const width = 96, height = Math.max(1, Math.round(96 * innerHeight / innerWidth))
-    if (model.width !== width || model.height !== height) { model.width = width; model.height = height }
-    modelContext.fillStyle = '#111'
-    modelContext.fillRect(0, 0, width, height)
-    try { if (paint(modelContext, width, height) === false) return } catch { return }
-    let pixels
-    try { pixels = modelContext.getImageData(0, 0, width, height).data } catch { return }
+    const key = frameKey?.()
+    if (key == null || key !== cachedKey || model.width !== width || model.height !== height) {
+      cachedKey = undefined
+      if (model.width !== width || model.height !== height) { model.width = width; model.height = height }
+      modelContext.fillStyle = '#111'
+      modelContext.fillRect(0, 0, width, height)
+      try {
+        if (paint(modelContext, width, height) === false) return
+        pixels = modelContext.getImageData(0, 0, width, height).data
+        cachedKey = key
+      } catch { return }
+    }
     const kx = width / innerWidth, ky = height / innerHeight
     for (const element of panels()) {
       const rect = element.getBoundingClientRect()
@@ -43,7 +56,8 @@ export function watchGlassTone(paint, panels, every = 500) {
       // The light glass: white at 24% (40% when thick) over the picture brightened by 10%
       const tint = element.classList.contains('thick') ? 0.4 : 0.24
       const light = [r, g, b].map(c => tint * 255 + (1 - tint) * Math.min(255, c / n * 1.1))
-      element.dataset.tone = contrast(luminance(...light), ink) >= 4.5 ? 'light' : 'dark'
+      const tone = contrast(luminance(...light), ink) >= 4.5 ? 'light' : 'dark'
+      if (element.dataset.tone !== tone) element.dataset.tone = tone
     }
-  }, every)
+  }
 }

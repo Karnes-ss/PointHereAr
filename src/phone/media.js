@@ -89,6 +89,7 @@ export function createPhoneMedia(shared) {
     }
     shared.approved = connections.size > 0
     shared.peerOnline = shared.approved
+    if (!shared.approved) shared.stopCapture?.()
     shared.updateCameraLabel?.()
     updateRetry()
   }
@@ -189,7 +190,12 @@ export function createPhoneMedia(shared) {
   }
   function relayTargets() {
     const videoAvailable = shared.stream?.getVideoTracks().some(track => track.readyState === 'live')
-    return [...connections.values()].filter(c => !videoAvailable || c.peer?.pc.connectionState !== 'connected').map(c => c.id)
+    const targets = []
+    for (const c of connections.values()) {
+      if (c.id === shared.frozen?.owner) continue
+      if (!videoAvailable || c.peer?.pc.connectionState !== 'connected') targets.push(c.id)
+    }
+    return targets
   }
   function bindPhoneMedia() {
     document.addEventListener('pointerdown', () => {

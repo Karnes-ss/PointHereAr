@@ -23,6 +23,19 @@ function fixture(t) {
   return {s, time, sent}
 }
 
+test('the tracking pill writes once per change, including a change in active state alone', t => {
+  const {s} = fixture(t)
+  const pill = s.$('tracking-pill'), writes = []
+  Object.defineProperty(pill, 'textContent', {set: value => writes.push(value)})
+  for (let i = 0; i < 600; i++) s.pill('Tracking', true)
+  assert.equal(pill.classList.contains('good'), true)
+  s.pill('Tracking')
+  assert.equal(pill.classList.contains('good'), false)
+  s.pill('Camera off')
+  assert.equal(pill.title, 'Camera off')
+  assert.deepEqual(writes, ['Tracking', 'Camera off'])
+})
+
 test('WU01: repeated toggles preserve accessible state; ordinary status does not expand', t => {
   const {s} = fixture(t)
   for (const collapsed of [true, false, true, false]) {

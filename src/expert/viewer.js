@@ -15,16 +15,34 @@ export function createExpertViewer(shared) {
   }
 
   function bindExpertViewer() {
+    // The relay and freeze elements are reused for successive images. Track
+    // successful loads instead of comparing their large data URLs on each tick.
+    let stillSource = null, revision = 0
+    for (const id of ['freeze-image', 'relay-frame']) {
+      const image = shared.$(id)
+      image.addEventListener('load', () => {
+        if (image === stillSource) stillSource = null
+      })
+    }
     setInterval(() => {
-      if (document.body.dataset.stage !== 'session') return
+      if (document.hidden || document.body.dataset.stage !== 'session' || !innerWidth || !innerHeight) return
       const source = shared.visibleSource()
       shared.ambient.classList.toggle('on', !!source)
       if (!source) return
       const width = 64, height = Math.max(1, Math.round(64 * innerHeight / innerWidth))
-      if (shared.ambient.width !== width || shared.ambient.height !== height) { shared.ambient.width = width; shared.ambient.height = height }
+      if (source === stillSource && shared.ambient.width === width && shared.ambient.height === height) return
+      stillSource = null
+      if (shared.ambient.width !== width) shared.ambient.width = width
+      if (shared.ambient.height !== height) shared.ambient.height = height
       const [sourceWidth, sourceHeight] = shared.sourceSize(source)
       const rect = coverRect(sourceWidth, sourceHeight, width, height)
-      try { shared.ambientContext.drawImage(source, rect.x, rect.y, rect.w, rect.h) } catch {}
+      try {
+        shared.ambientContext.drawImage(source, rect.x, rect.y, rect.w, rect.h)
+        if (source.complete) {
+          stillSource = source
+          revision++
+        }
+      } catch {}
     }, 120)
     watchGlassTone((context, width, height) => {
       if (document.body.dataset.stage !== 'session') return false
@@ -38,7 +56,11 @@ export function createExpertViewer(shared) {
       const shown = source === shared.$('freeze-image') ? {x: 0, y: 0, w: box.width, h: box.height} : containRect(sourceWidth, sourceHeight, box.width, box.height)
       const kx = width / innerWidth, ky = height / innerHeight
       context.drawImage(source, (box.left + shown.x) * kx, (box.top + shown.y) * ky, shown.w * kx, shown.h * ky)
-    }, () => document.querySelectorAll('.viewer .glass, .status-bar, .connection-notice'))
+    }, () => document.querySelectorAll('.viewer .glass, .status-bar, .connection-notice'), 500, () => {
+      if (!stillSource || document.body.dataset.stage !== 'session' || shared.visibleSource() !== stillSource) return
+      const box = stillSource.getBoundingClientRect()
+      return [revision, innerWidth, innerHeight, box.left, box.top, box.width, box.height].join('/')
+    })
     if (!document.fullscreenEnabled) shared.fullscreenButton.classList.add('hidden')
     shared.fullscreenButton.onclick = () => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})

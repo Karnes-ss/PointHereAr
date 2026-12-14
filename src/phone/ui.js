@@ -41,10 +41,18 @@ export function createPhoneUi(shared) {
     shared.$('phone-mode-label').textContent = !shared.running ? 'Camera off' : shared.approved ? 'Sharing camera' : 'Camera preview'
   }
 
+  let lastMessage, lastActive
   function pill(message, active = false) {
-    shared.$('tracking-pill').textContent = message
-    shared.$('tracking-pill').title = message
-    shared.$('tracking-pill').classList.toggle('good', active)
+    if (message === lastMessage && active === lastActive) return
+    const pill = shared.$('tracking-pill')
+    if (message !== lastMessage) {
+      pill.textContent = pill.title = message
+      lastMessage = message
+    }
+    if (active !== lastActive) {
+      pill.classList.toggle('good', active)
+      lastActive = active
+    }
   }
 
   function updateApprovalButton() {

@@ -25,11 +25,13 @@ function median(values) {
   return sorted[Math.floor(sorted.length / 2)]
 }
 
-function matchPatch(before, after, centerX, centerY, radius, range) {
+function matchPatch(before, after, centerX, centerY, radius, range, scores, hint) {
   const {width, height} = before
   const cx = Math.round(centerX * width), cy = Math.round(centerY * height)
   if (cx - radius - range < 0 || cy - radius - range < 0 || cx + radius + range >= width || cy + radius + range >= height) return null
-  const count = (radius * 2 + 1) ** 2
+  const side = radius * 2 + 1, count = side * side
+  const start = (cy - radius) * width + cx - radius
+  const a = before.pixels, b = after.pixels
   let sum = 0, square = 0
   for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) {
     const value = before.pixels[(cy + y) * width + cx + x]
@@ -38,27 +40,44 @@ function matchPatch(before, after, centerX, centerY, radius, range) {
   const variance = (square - sum * sum / count) / count
   if (variance < 90) return null
 
-  function score(dx, dy) {
+  function score(dx, dy, limit) {
+    const offset = dy * width + dx
     let difference = 0, squared = 0
-    for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) {
-      const delta = before.pixels[(cy + y) * width + cx + x] - after.pixels[(cy + y + dy) * width + cx + x + dx]
-      difference += delta; squared += delta * delta
+    for (let row = 0; row < side; row++) {
+      const first = start + row * width
+      for (let i = first; i < first + side; i++) {
+        const delta = a[i] - b[i + offset]
+        difference += delta; squared += delta * delta
+      }
+      // Even the best brightness correction for these rows already costs
+      // this much. Adding pixels cannot reduce the minimum *sum* of errors.
+      if (squared - difference * difference / ((row + 1) * side) > limit) return Infinity
     }
     return (squared - difference * difference / count) / count
   }
 
-  // A one-pixel change can completely alter a small textured patch, so search
-  // every offset instead of skipping pixels and missing the correct position.
-  let best = {dx: 0, dy: 0, score: Infinity}
-  const candidates = []
+  const margin = Math.max(8, variance * 0.08)
+  // A nearby patch gives an upper bound only. Still visit every offset in
+  // the original order for ties. Retain possible runners-up plus rounding slack.
+  const seed = score(hint?.dx ?? 0, hint?.dy ?? 0, Infinity)
+  let limit = (Math.min(seed, variance * 0.7) + margin) * count + 1
+  let best = Infinity, bestX = 0, bestY = 0, index = 0
   for (let dy = -range; dy <= range; dy++) for (let dx = -range; dx <= range; dx++) {
-    const value = score(dx, dy)
-    candidates.push({dx, dy, score: value})
-    if (value < best.score) best = {dx, dy, score: value}
+    const value = score(dx, dy, limit)
+    scores[index++] = value
+    if (value < best) {
+      best = value; bestX = dx; bestY = dy
+      limit = Math.min(limit, (best + margin) * count + 1)
+    }
+    // The first exact match cannot be beaten, even by another zero.
+    if (best === 0 && value < margin && (dx - bestX) ** 2 + (dy - bestY) ** 2 >= 16) return null
   }
-  const second = Math.min(...candidates.filter(candidate => Math.hypot(candidate.dx - best.dx, candidate.dy - best.dy) >= 4).map(candidate => candidate.score))
-  if (best.score > variance * 0.7 || second - best.score < Math.max(8, variance * 0.08)) return null
-  return {...best, quality: best.score / variance}
+  if (best > variance * 0.7) return null
+  index = 0
+  for (let dy = -range; dy <= range; dy++) for (let dx = -range; dx <= range; dx++) {
+    if (scores[index++] - best < margin && (dx - bestX) ** 2 + (dy - bestY) ** 2 >= 16) return null
+  }
+  return {dx: bestX, dy: bestY, quality: best / variance}
 }
 
 export function alignFrames(before, after, target) {
@@ -67,7 +86,12 @@ export function alignFrames(before, after, target) {
   const radius = Math.max(5, Math.round(Math.min(before.width, before.height) * 0.035))
   const range = Math.min(24, Math.round(Math.min(before.width, before.height) * 0.11))
   const nearby = [[0, 0], [-0.12, 0], [0.12, 0], [0, -0.12], [0, 0.12]]
-  const matches = nearby.map(([x, y]) => matchPatch(before, after, target.x + x, target.y + y, radius, range)).filter(Boolean)
+  const scores = new Float64Array((2 * range + 1) ** 2)
+  const matches = []
+  for (const [x, y] of nearby) {
+    const match = matchPatch(before, after, target.x + x, target.y + y, radius, range, scores, matches[0])
+    if (match) matches.push(match)
+  }
   if (!matches.length) return null
   const dx = median(matches.map(match => match.dx))
   const dy = median(matches.map(match => match.dy))

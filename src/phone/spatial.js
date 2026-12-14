@@ -8,6 +8,8 @@ export function createPhoneSpatial(shared, {getCamera, getMode, getTracking}) {
   shared.UNTEXTURED_TURN_DEGREES = 2.5
   shared.MAX_ANCHOR_JUMP_METERS = 0.12
   shared.lastNormalTrackingAt = 0
+  const scratch = {xs: [], ys: [], zs: [], sorted: []}
+  const target = new THREE.Vector3()
 
   function alignedFrozenPoints(points, msg) {
     if (getMode() !== 'ar') return points
@@ -54,6 +56,7 @@ export function createPhoneSpatial(shared, {getCamera, getMode, getTracking}) {
       return
     }
     shared.lastNormalTrackingAt = now
+    const fresh = now - shared.lastWorldPointsAt < 750
     let missing = false, unanchored = false
     for (const marker of shared.markers) {
       if (!marker.anchor) {
@@ -61,9 +64,9 @@ export function createPhoneSpatial(shared, {getCamera, getMode, getTracking}) {
         unanchored = true
         continue
       }
-      const offset = estimateAnchorOffset(marker.anchor, shared.worldPoints)
-      if (offset && now - shared.lastWorldPointsAt < 750) {
-        const target = marker.basePosition.clone().add(new THREE.Vector3(offset.x, offset.y, offset.z))
+      const offset = fresh && estimateAnchorOffset(marker.anchor, shared.worldPoints, scratch)
+      if (offset) {
+        target.copy(marker.basePosition).add(offset)
         if (marker.object.position.distanceTo(target) > shared.MAX_ANCHOR_JUMP_METERS) {
           marker.object.visible = true
           missing = true

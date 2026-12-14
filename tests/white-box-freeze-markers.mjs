@@ -58,6 +58,40 @@ for (const mode of ['simulate', 'ar']) test(`WF02/${mode}: capture scales, filte
   f.time.advance(4000); assert.equal(f.sent.length, 1)
 })
 
+test('async JPEG keeps the original pose and ignores superseded, discarded and timed-out frames', t => {
+  const f = fixture(t), s = f.shared, jobs = []
+  const create = document.createElement
+  document.createElement = () => ({...create(), toBlob: (done, type, quality) => {
+    assert.deepEqual([type, quality], ['image/jpeg', 0.72])
+    jobs.push(done)
+  }})
+  replaceGlobal(t, 'FileReader', class {
+    readAsDataURL(blob) { this.result = 'data:image/jpeg;base64,' + blob; this.onload() }
+  })
+  const start = id => {
+    s.requestFreeze({id, from: 'A'})
+    s.captureFreeze(); s.captureFreeze()
+  }
+  start('old'); start('new')
+  assert.equal(jobs.length, 2)
+  s.sim.x = 50
+  jobs[1]('new'); jobs[0]('old')
+  assert.equal(s.frozen.id, 'new')
+  assert.equal(s.frozen.pose.x, 0)
+  assert.equal(s.movedSinceFreeze(), true)
+  assert.equal(f.sent.length, 1)
+  start('cancel'); s.discardFreeze('A'); jobs[2]('cancel')
+  assert.equal(f.sent.length, 1)
+  start('timeout'); f.time.advance(4000); jobs[3]('timeout')
+  assert.equal(f.sent.length, 2)
+  assert.equal(f.sent.at(-1).ok, false)
+  start('failed'); jobs[4](null)
+  assert.equal(f.sent.at(-1).ok, false)
+  assert.equal(f.sent.at(-1).id, 'failed')
+  assert.equal(s.pendingFreeze, null)
+  assert.equal(f.time.timers.size, 0)
+})
+
 test('WF03: stroke lengths, invalid coordinates and stale owner/id do not mutate markers', t => {
   const f = fixture(t), s = f.shared
   s.frozen = {id: 'F', owner: 'A', pose: {x: 0, y: 0}}

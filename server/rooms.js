@@ -20,17 +20,25 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
   const isExpired = room => expired(room, now(), reconnectLifetimeMs)
   function send(person, message) {
     const ws = person?.ws || person
-    if (message.type === MSG.FALLBACK_FRAME && ws?.bufferedAmount > 0) return
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
   }
-  const control = send
-  const broadcastMembers = room => all(room).forEach(p => control(p, {type: MSG.PARTICIPANTS, participants: members(room)}))
+  function broadcast(recipients, message) {
+    // A JPEG can be large. Serialize it once, and only if a recipient can accept it now.
+    let encoded
+    for (const person of recipients) {
+      if (!online(person)) continue
+      if (message.type === MSG.FALLBACK_FRAME && person.ws.bufferedAmount > 0) continue
+      encoded ??= JSON.stringify(message)
+      person.ws.send(encoded)
+    }
+  }
+  const broadcastMembers = room => broadcast(all(room), {type: MSG.PARTICIPANTS, participants: members(room)})
   const lockMessage = room => ({type: MSG.ANNOTATION_LOCK, holder: room.lock?.holder || null, name: room.viewers.get(room.lock?.holder)?.name || ''})
-  const broadcastLock = room => all(room).forEach(p => control(p, lockMessage(room)))
+  const broadcastLock = room => broadcast(all(room), lockMessage(room))
   function releaseLock(room, holder) {
     if (room.lock?.holder !== holder) return
     room.lock = null
-    control(room.phone, {type: MSG.RELEASE_ANNOTATION, from: holder}); broadcastLock(room)
+    send(room.phone, {type: MSG.RELEASE_ANNOTATION, from: holder}); broadcastLock(room)
   }
   function approvePair(room, viewer, resumed = false, auto = false) {
     if (!online(room.phone) || !online(viewer)) return
@@ -38,7 +46,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     viewer.rejected = viewer.declined = false
     if (viewer.userId !== null) { room.approvedUserIds.add(viewer.userId); room.declinedUserIds.delete(viewer.userId) }
     const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(viewer.id), resumed, auto}
-    send(room.phone, message); send(viewer, message)
+    broadcast([room.phone, viewer], message)
   }
   // Once the phone has agreed to share, later viewers come straight in unless it asked to approve each one.
   // An account it already let in comes back without asking; anyone it turned down is always asked.
@@ -200,7 +208,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       ...(ws.role === 'phone' ? {askEach: room.askEach} : {})})
     if (room.createdBy === 'phone' && ws.role === 'expert') send(person, {type: MSG.INVITATION, name: room.ownerName})
     for (const viewer of ws.role === 'phone' ? activeViewers(room) : [person]) admit(room, viewer)
-    broadcastMembers(room); control(person, lockMessage(room))
+    broadcastMembers(room); send(person, lockMessage(room))
     ws.on('message', data => {
       let msg
       try { msg = JSON.parse(data.toString()) } catch { return }
@@ -236,13 +244,10 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
         }
         if ([MSG.CLEAR, MSG.STATUS, MSG.FALLBACK_FRAME].includes(msg.type)) {
           if (msg.type === MSG.FALLBACK_FRAME && (typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return
-          if (msg.type === MSG.FALLBACK_FRAME && msg.targets !== undefined && !Array.isArray(msg.targets)) return
-          for (const viewer of activeViewers(room)) {
-            if (viewer.approved && (msg.type !== MSG.FALLBACK_FRAME || msg.targets === undefined || msg.targets.includes(viewer.id))) {
-              send(viewer, {...msg, from: person.id})
-            }
-          }
-          return
+          const targets = msg.type === MSG.FALLBACK_FRAME ? msg.targets : undefined
+          if (targets !== undefined && !Array.isArray(targets)) return
+          const recipients = activeViewers(room).filter(viewer => viewer.approved && (targets === undefined || targets.includes(viewer.id)))
+          return broadcast(recipients, {...msg, from: person.id})
         }
         if (![MSG.SIGNAL, MSG.MEDIA_RETRY, MSG.FROZEN_FRAME, MSG.FREEZE_RESULT, MSG.ANNOTATION_RESULT].includes(msg.type)) return
         if (msg.type === MSG.FROZEN_FRAME && (typeof msg.image !== 'string' || !msg.image.startsWith('data:image/jpeg;base64,'))) return

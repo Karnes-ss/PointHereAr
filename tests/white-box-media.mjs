@@ -72,6 +72,13 @@ test('WM02: phone replaces one peer, rejects stale signals, retries offer failur
   assert.equal(current.remoteDescription.type, 'answer')
   current.connectionState = 'connected'; current.onconnectionstatechange()
   assert.deepEqual(media.relayTargets(), ['B'])
+  s.frozen = {owner: 'B'}
+  assert.deepEqual(media.relayTargets(), [])
+  current.connectionState = 'disconnected'
+  assert.deepEqual(media.relayTargets(), ['A'])
+  s.frozen = null
+  assert.deepEqual(media.relayTargets(), ['A', 'B'])
+  current.connectionState = 'connected'
   b.createOffer = async () => { throw new Error('offer failure') }
   t.mock.method(console, 'warn', () => {})
   media.shareStream(); await flush()

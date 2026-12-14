@@ -1,0 +1,28 @@
+[
+  {"name":"preFlat","chromium":"156.0.8078.4","arrow":false,"releaseDelay":0,"flat":true,"source":[720,960],"received":[240,320],"copies":298,"idleCopies":116,"frozenMs":21374.66,"sentBytes":34871,"encoded":113,"missed":1,"rows":[
+    {"gap":141.3,"draw":9,"first":true,"width":240,"priorWidth":240,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":600000,"sent":0,"toReceiver":5.8,"decode":0.1,"playout":11.1,"total":25.9},
+    {"gap":28.3,"draw":5,"first":true,"width":240,"priorWidth":240,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":600000,"sent":0,"toReceiver":2.9,"decode":0.1,"playout":30.3,"total":38.2},
+    {"gap":105.9,"draw":10.2,"first":true,"width":360,"priorWidth":240,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":600000,"sent":0,"toReceiver":5.5,"decode":0.4,"playout":10.9,"total":26.6},
+    {"gap":175.5,"draw":8,"first":true,"width":360,"priorWidth":360,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1416667,"sent":0,"toReceiver":3.2,"decode":0.1,"playout":12.6,"total":23.8},
+    {"gap":85.1,"draw":14.8,"first":true,"width":360,"priorWidth":360,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1416667,"sent":0,"toReceiver":3.4,"decode":0.1,"playout":13.7,"total":31.9},
+    {"gap":107.1,"draw":9.8,"first":true,"width":360,"priorWidth":360,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1416667,"sent":0,"toReceiver":2.7,"decode":0.3,"playout":13.8,"total":26.3},
+    {"gap":50.5,"draw":15.7,"first":true,"width":360,"priorWidth":360,"keyFrames":0,"bytes":819,"encMs":0,"bitrate":1700000,"sent":1,"toReceiver":3.7,"decode":0.2,"playout":12.7,"total":32.1},
+    {"gap":71.8,"draw":11.6,"first":true,"width":360,"priorWidth":360,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1700000,"sent":0,"toReceiver":2.9,"decode":0.1,"playout":13.6,"total":28.1},
+    {"gap":182.2,"draw":1.4,"first":true,"width":360,"priorWidth":360,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1700000,"sent":0,"toReceiver":3.3,"decode":0.1,"playout":13.1,"total":17.8},
+    {"gap":196.9,"draw":3.4,"first":true,"width":480,"priorWidth":480,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1416667,"sent":0,"toReceiver":3.2,"decode":0.2,"playout":13,"total":19.6},
+    {"gap":75.2,"draw":8.3,"first":true,"width":480,"priorWidth":480,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1416667,"sent":0,"toReceiver":3.6,"decode":0.2,"playout":12.9,"total":24.8},
+    {"gap":1.9,"draw":14.6,"first":false,"width":480,"priorWidth":480,"keyFrames":0,"bytes":1914,"encMs":3,"bitrate":1416667,"sent":3,"toReceiver":136.7,"decode":0.2,"playout":12.7,"total":164},
+    {"gap":5.5,"draw":10.6,"first":true,"width":480,"priorWidth":480,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1700000,"sent":0,"toReceiver":3.3,"decode":0.2,"playout":13.2,"total":27.1},
+    {"gap":160,"draw":6.6,"first":true,"width":480,"priorWidth":480,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1700000,"sent":0,"toReceiver":3.3,"decode":0.2,"playout":13.3,"total":23.2},
+    {"gap":30.2,"draw":2.9,"first":true,"width":480,"priorWidth":480,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":1700000,"sent":0,"toReceiver":3.8,"decode":0.3,"playout":14.1,"total":20.8},
+    {"gap":58.3,"draw":8.6,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2083333,"sent":0,"toReceiver":3.6,"decode":0.8,"playout":12.3,"total":24.5},
+    {"gap":112.7,"draw":3.8,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2083333,"sent":0,"toReceiver":3.3,"decode":0.6,"playout":29.6,"total":36.7},
+    {"gap":2.5,"draw":13.8,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2083333,"sent":0,"toReceiver":3.6,"decode":0.5,"playout":13.6,"total":31},
+    {"gap":109.6,"draw":7.7,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2083333,"sent":0,"toReceiver":3.9,"decode":0.5,"playout":12.6,"total":24.2},
+    {"gap":146.5,"draw":2.8,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2500000,"sent":0,"toReceiver":3.9,"decode":0.5,"playout":13.5,"total":20.2},
+    {"gap":4.2,"draw":12.4,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":1349,"encMs":2,"bitrate":2500000,"sent":1,"toReceiver":3.7,"decode":0.5,"playout":29,"total":45.1},
+    {"gap":77.8,"draw":5.8,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2500000,"sent":0,"toReceiver":4.5,"decode":0.5,"playout":12.1,"total":22.4},
+    {"gap":198.3,"draw":1.7,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2500000,"sent":0,"toReceiver":3.8,"decode":0.8,"playout":12.4,"total":17.9},
+    {"gap":25.7,"draw":8,"first":true,"width":720,"priorWidth":720,"keyFrames":0,"bytes":0,"encMs":0,"bitrate":2500000,"sent":0,"toReceiver":3.9,"decode":0.6,"playout":12.2,"total":24.1}
+  ]}
+]

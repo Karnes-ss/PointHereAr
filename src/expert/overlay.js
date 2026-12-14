@@ -7,23 +7,55 @@ export function createExpertOverlay(shared) {
   shared.queuedGesture = null
   shared.overlay = shared.$('annotation-overlay')
   shared.overlayContext = shared.overlay.getContext('2d')
+  let framePending = false
+  let painted = null
+  let stroke = null
 
   function syncOverlay() {
     if (!shared.frozen) return
     const image = shared.$('freeze-image')
     const width = image.clientWidth, height = image.clientHeight
     if (!width || !height) return
-    shared.overlay.width = width; shared.overlay.height = height
+    // Assigning even the current size clears the bitmap and resets the context.
+    if (shared.overlay.width !== width) shared.overlay.width = width
+    if (shared.overlay.height !== height) shared.overlay.height = height
     shared.setView(shared.view.scale, shared.view.x, shared.view.y)
     if (shared.touches.size >= 2) shared.startPinch()
-    shared.overlay.dataset.arrows = JSON.stringify(shared.frozenArrows)
-    shared.drawOverlay()
+    const arrows = JSON.stringify(shared.frozenArrows)
+    if (shared.overlay.dataset.arrows !== arrows) shared.overlay.dataset.arrows = arrows
+    paintOverlay()
   }
 
   function drawOverlay() {
+    // Keep every input point for submission, but only rasterize once per display frame.
+    if (framePending) return
+    framePending = true
+    requestAnimationFrame(() => {
+      framePending = false
+      paintOverlay()
+    })
+  }
+
+  function paintOverlay() {
+    if (!shared.frozen) {
+      painted = stroke = null
+      return
+    }
     const width = shared.overlay.width, height = shared.overlay.height
+    const visibleGesture = shared.gesture || shared.queuedGesture
+    const points = visibleGesture?.points
+    const x = visibleGesture?.x, y = visibleGesture?.y
+    // Frozen arrows are replaced as a group. Panning changes only the CSS transform.
+    if (painted && painted.arrows === shared.frozenArrows && painted.width === width && painted.height === height &&
+        painted.points === points && painted.count === points?.length && painted.x === x && painted.y === y) return
+    painted = {arrows: shared.frozenArrows, width, height, points, count: points?.length, x, y}
+    if (!points) stroke = null
     shared.overlayContext.clearRect(0, 0, width, height)
-    if (!shared.frozen) return
+    if (points) {
+      // Keep the same caps when an entire burst of pen events paints at once.
+      shared.overlayContext.lineCap = 'round'
+      shared.overlayContext.lineJoin = 'round'
+    }
     for (const arrow of shared.frozenArrows) {
       const x = arrow.x * width, y = arrow.y * height
       shared.overlayContext.beginPath()
@@ -32,7 +64,6 @@ export function createExpertOverlay(shared) {
       shared.overlayContext.lineWidth = 3
       shared.overlayContext.stroke()
     }
-    const visibleGesture = shared.gesture || shared.queuedGesture
     if (visibleGesture?.type === 'arrow') {
       const x = visibleGesture.x * width, y = visibleGesture.y * height
       shared.overlayContext.fillStyle = shared.markColor
@@ -48,11 +79,17 @@ export function createExpertOverlay(shared) {
     } else if (visibleGesture?.type === 'draw') {
       shared.overlayContext.strokeStyle = shared.markColor
       shared.overlayContext.lineWidth = 5
-      shared.overlayContext.lineCap = 'round'
-      shared.overlayContext.lineJoin = 'round'
-      shared.overlayContext.beginPath()
-      visibleGesture.points.forEach(([x, y], index) => index ? shared.overlayContext.lineTo(x * width, y * height) : shared.overlayContext.moveTo(x * width, y * height))
-      shared.overlayContext.stroke()
+      // Points are appended while drawing. Frame alignment replaces the array.
+      if (stroke?.points !== points || stroke.width !== width || stroke.height !== height) {
+        stroke = {points, width, height, path: new Path2D(), count: 0}
+      }
+      while (stroke.count < points.length) {
+        const [x, y] = points[stroke.count]
+        if (stroke.count === 0) stroke.path.moveTo(x * width, y * height)
+        else stroke.path.lineTo(x * width, y * height)
+        stroke.count++
+      }
+      shared.overlayContext.stroke(stroke.path)
     }
   }
 

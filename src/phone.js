@@ -47,7 +47,7 @@ shared.notice = connectionNotice(shared.$('connection-notice'))
 
 // The AR SDK expects Three.js here; application state stays in the shared object.
 window.THREE = THREE
-shared.simScene.src = '/sim-scene.jpg'
+if (shared.simulationEnabled) shared.simScene.src = '/sim-scene.jpg'
 shared.bindPhoneMedia()
 const openRoom = () => {
   shared.status(shared.resumeCode ? 'Joining the room…' : 'Creating room…')

@@ -82,10 +82,14 @@ export function connectRoom(role, room, onMessage, onState, token, create = fals
   window.addEventListener('online', online)
   window.addEventListener('pagehide', close)
   open()
+  function canSendPreview() {
+    return !stopped && ws.readyState === WebSocket.OPEN && !ws.bufferedAmount
+  }
   return {
+    canSendPreview,
     send(message) {
       // Preview frames expire quickly; keep the queue available for controls.
-      if (message.type === MSG.FALLBACK_FRAME && ws.bufferedAmount > 0) return
+      if (message.type === MSG.FALLBACK_FRAME && !canSendPreview()) return
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
     },
     close,

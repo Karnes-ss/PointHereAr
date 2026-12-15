@@ -9,6 +9,7 @@ export function createExpertFreeze(shared) {
   shared.previewFrame = null
 
   function showLive(release = true) {
+    const returning = shared.frozen || shared.freezeWanted
     if (release) shared.releaseAnnotation()
     shared.frozen = false
     shared.resetZoom()
@@ -22,6 +23,7 @@ export function createExpertFreeze(shared) {
     shared.$('live-btn').disabled = true
     shared.$('video-status').textContent = shared.rtcConnected ? 'Live' : 'Slow connection, video may be choppy'
     shared.updateLockControls()
+    if (release && returning && shared.rtcConnected) shared.resumeVideo?.()
   }
 
   function showInstantPreview() {
@@ -52,6 +54,7 @@ export function createExpertFreeze(shared) {
   }
 
   function requestFrozenFrame() {
+    shared.cancelVideoResume?.()
     shared.resetZoom()
     shared.freezeWanted = true
     shared.frozenId = null
@@ -70,8 +73,7 @@ export function createExpertFreeze(shared) {
     shared.resetZoom()
     shared.frozenArrows = Array.isArray(msg.arrows) ? msg.arrows : []
     shared.$('freeze-image').src = msg.image
-    // The phone suspends redundant previews during annotation. On resume,
-    // keep this still visible until the first new JPEG replaces it.
+    // Keep the still visible until the next relay frame arrives.
     if (!shared.rtcConnected) shared.$('relay-frame').src = msg.image
     shared.$('freeze-stage').classList.remove('hidden')
     shared.$('live-video').classList.add('hidden')

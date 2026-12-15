@@ -44,6 +44,7 @@ try {
   await openViewer(expert, `${baseUrl}/expert.html?room=${code}`)
   await phone.getByRole('button', {name: 'Allow sharing'}).click()
   await expert.getByText('You’re connected. Click “Freeze” to point at something').waitFor({timeout: 15000})
+  assert.equal(await expert.locator('#freeze-btn + #live-btn').count(), 1)
   await expert.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().length === 1, {timeout: 10000})
   await phone.waitForFunction(() => document.querySelector('#remote-audio').srcObject?.getAudioTracks().length === 1, {timeout: 10000})
   await expert.getByRole('button', {name: 'Freeze'}).click()
@@ -82,6 +83,26 @@ try {
   await expert.mouse.move(brushBox.x + 220, brushBox.y + 275, {steps: 12})
   await expert.mouse.up()
   await expert.waitForFunction(previous => document.querySelector('#freeze-image').getAttribute('src') !== previous, secondStrokeFrame, {timeout: 5000})
+  // A hidden player can pause while its peer stays connected. Check for new frames on resume.
+  await expert.evaluate(() => {
+    const video = document.querySelector('#live-video')
+    window.beforeResume = video.srcObject
+    video.pause()
+  })
+  await expert.getByRole('button', {name: 'Back to live'}).click()
+  await expert.waitForFunction(() => !document.querySelector('#live-video').paused, null, {timeout: 2000})
+  assert.ok(await expert.evaluate(async () => {
+    const video = document.querySelector('#live-video')
+    const paint = () => new Promise(resolve => video.requestVideoFrameCallback((_, metadata) => resolve(metadata.mediaTime)))
+    return Promise.race([
+      (async () => {
+        const first = await paint()
+        return (await paint()) > first && video.srcObject === window.beforeResume &&
+          !video.classList.contains('hidden') && document.querySelector('#freeze-stage').classList.contains('hidden')
+      })(),
+      new Promise(resolve => setTimeout(() => resolve(false), 3000)),
+    ])
+  }), 'video must present new frames on the existing stream after drawing')
   await expert.getByRole('button', {name: 'Undo'}).click()
   await expert.getByText(/Undone \(2 left\)/).waitFor({timeout: 5000})
   await expert.getByRole('button', {name: 'Undo'}).click()
@@ -99,9 +120,9 @@ try {
   await expert.getByText(/Their phone moved/).waitFor({timeout: 5000})
   await phone.getByRole('button', {name: 'Clear all', exact: true}).click()
   await phone.getByText('Annotations cleared').waitFor({timeout: 5000})
-  console.log('PASS: 双向语音、WebRTC 视频、箭头拖动、空间笔迹、撤销、移动拒绝、清除')
+  console.log('PASS: Two-way audio, WebRTC video, arrow drag, spatial strokes, undo, motion rejection and clear')
 
-  console.log('中继准备：打开第二个相机页')
+  console.log('Opening the second camera page for relay testing')
   const relayPhone = await guest.newPage()
   await relayPhone.addInitScript(() => {
     window.previewCount = 0
@@ -111,9 +132,9 @@ try {
       return encode.call(this, done, type, quality)
     }
   })
-  console.log('中继准备：打开第二个观看页')
+  console.log('Opening the second viewer page for relay testing')
   const relayExpert = await context.newPage()
-  console.log('中继准备：进入首页')
+  console.log('Opening the home page for relay testing')
   await relayExpert.goto(baseUrl)
   await relayExpert.locator('#home-hero a.primary').filter({hasText: /^Create room$/}).click()
   await relayExpert.getByRole('link', {name: 'Watch & annotate', exact: true}).click()
@@ -139,7 +160,7 @@ try {
   await relayExpert.getByText(/\(1 total\)/).waitFor({timeout: 5000})
   await waitForVisibleMarker(relayExpert, 'relay-frame')
   assert.ok(await relayPhone.evaluate(() => window.previewCount) > previews)
-  console.log('PASS: 帮助者发邀请、WebSocket 视频中继、冻结和标注')
+  console.log('PASS: Viewer invitations, WebSocket video relay, freeze and annotation')
 } finally {
   await browser.close()
 }

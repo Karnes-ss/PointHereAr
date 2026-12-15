@@ -5,7 +5,7 @@ import {roomSocket} from './helpers/socket.mjs'
 import {createExpertOverlay} from '../src/expert/overlay.js'
 
 let time = 1_000_000
-const service = createRoomServer({accounts: {userFor: token => token === 'owner' ? {id: 1, username: '林予'} : null},
+const service = createRoomServer({accounts: {userFor: token => token === 'owner' ? {id: 1, username: '\u6797\u4e88'} : null},
   iceServers: () => [], now: () => time, reconnectLifetimeMs: 120_000, inviteLifetimeMs: 900_000})
 const server = createServer((req, res) => res.end())
 server.on('upgrade', service.upgrade)
@@ -84,7 +84,7 @@ try {
   assert.equal((await b.take('viewer-signal')).from, aj.participantId)
   await barrier(a, c); absent(c, 'viewer-signal')
   b.send({type: 'clear'}); await barrier(b, phone); absent(phone, 'clear')
-  console.log('PASS: 三观看者逐人审批、人数限制、手机唯一、定向与广播隔离、防伪来源和清除权限')
+  console.log('PASS: Three viewer approvals, room capacity, one camera, routing isolation, sender identity and clear permissions')
 
   a.send({type: 'freeze-request', id: 'A'})
   assert.equal((await phone.take('freeze-request')).from, aj.participantId)
@@ -132,7 +132,7 @@ try {
   await phone.take('approved'); await barrier(phone)
   absent(phone, 'join-request')
   assert.equal(service.listRooms()[0].viewerCount, 3)
-  console.log('PASS: 互斥标注权、刷新和 60 秒超时、主动释放、断线释放、移出作废凭据及原座位免二次同意')
+  console.log('PASS: Exclusive annotation control, renewal, 60-second expiry, release on exit, credential revocation and seat recovery')
 
   await c.close(); await phone.take('peer-left')
   time += 120_001; service.sweep()
@@ -150,7 +150,7 @@ try {
   assert.equal(service.rooms.has(p.room), false)
 
   const owner = connect('role=expert&create=1', true), oj = await owner.take('joined')
-  assert.equal(oj.name, '林予'); assert.equal(oj.isCreator, true)
+  assert.equal(oj.name, '\u6797\u4e88'); assert.equal(oj.isCreator, true)
   const camera = connect(`role=phone&room=${oj.room}`); await camera.take('joined')
   await approve(camera, owner, oj)
   owner.send({type: 'clear', from: 'fake'})
@@ -166,7 +166,7 @@ try {
   assert.equal((await other.take('clear')).from, 'phone')
   camera.send({type: 'end-room'})
   assert.equal((await other.take('ended')).code, 'PHONE_ENDED')
-  console.log('PASS: 座位与整房间过期独立、重试不延长手机期限、创建者清除权限、普通观看者不能结束房间')
+  console.log('PASS: Independent seat and room expiry, fixed phone recovery deadline, and creator-only clear and end controls')
 } finally {
   await Promise.all(clients.map(client => client.close()))
   service.close(); await new Promise(resolve => server.close(resolve))

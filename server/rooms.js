@@ -11,7 +11,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
   maxRoomsPerUser = Number(process.env.MAX_ROOMS_PER_USER || 3), maxViewers = Number(process.env.MAX_VIEWERS || 3),
   annotationIdleMs = Number(process.env.ANNOTATION_IDLE_MS || 60_000)}) {
   for (const [key, value] of Object.entries({MAX_ROOMS_PER_USER: maxRoomsPerUser, MAX_VIEWERS: maxViewers, ANNOTATION_IDLE_MS: annotationIdleMs})) {
-    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${key} 必须是正整数`)
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`${key} must be a positive integer`)
   }
   const rooms = new Map(), roomAttempts = createRoomAttempts(now)
   const wss = new WebSocketServer({noServer: true, maxPayload: 2_000_000})
@@ -23,7 +23,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message))
   }
   function broadcast(recipients, message) {
-    // A JPEG can be large. Serialize it once, and only if a recipient can accept it now.
+    // Serialize each JPEG once, after checking for available recipients.
     let encoded
     for (const person of recipients) {
       if (!online(person)) continue
@@ -48,8 +48,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     const message = {type: MSG.APPROVED, participantId: viewer.id, name: viewer.name, iceServers: iceServers(viewer.id), resumed, auto}
     broadcast([room.phone, viewer], message)
   }
-  // Once the phone has agreed to share, later viewers come straight in unless it asked to approve each one.
-  // An account it already let in comes back without asking; anyone it turned down is always asked.
+  // Prior approval survives reconnects. Declined viewers always need consent.
   function admitsWithoutAsking(room, viewer) {
     const account = viewer.userId !== null
     if (viewer.declined || (account && room.declinedUserIds.has(viewer.userId))) return false
@@ -130,8 +129,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
   const selectViewer = (room, msg) => room.viewers.get(msg.participantId)
   const targetViewer = (room, msg) => room.viewers.get(msg.to)
   wss.on('connection', ws => {
-    // Protocol errors (including maxPayload/invalid UTF-8) belong to this socket;
-    // an unhandled EventEmitter error would otherwise bring down every room.
+    // Keep protocol errors local to this socket.
     ws.on('error', () => ws.close())
     sweep()
     if (roomAttempts.blocked(ws.address)) return fail(ws, ERR.TOO_MANY_ATTEMPTS, 'Too many attempts. Please try again later')
@@ -158,7 +156,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       const locked = roomAttempts.fail(ws.address)
       return fail(ws, locked ? ERR.TOO_MANY_ATTEMPTS : ERR.ROOM_NOT_FOUND, locked ? 'Too many attempts. Please try again later' : 'The room doesn’t exist or the invite expired')
     }
-    // The signed-in initiator gets their side back from any tab or device, not only the one holding the token.
+    // Hosts can reclaim their seat from another device.
     const owner = !!ws.user && ws.user.id === room.createdById && ws.role === (room.createdBy === 'phone' ? 'phone' : 'expert')
     let person
     if (ws.role === 'phone') {
@@ -166,8 +164,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
       if (person && !creating && person.token !== ws.ownerToken && !owner) {
         if (online(person)) return fail(ws, ERR.ROLE_TAKEN, 'Someone is already in this role')
         if (room.createdBy === 'phone') return fail(ws, ERR.OWNER_ONLY, 'Only the creator can continue with this invite')
-        // The invited phone reopened its link in a new tab or app. Whoever holds this page
-        // decides afresh what to share, so every viewer asks again.
+        // Reopening the camera link in a new session resets viewer consent.
         Object.assign(person, {token: randomBytes(24).toString('base64url'), userId: ws.user?.id ?? null, name: ws.user?.username || 'Camera'})
         for (const viewer of room.viewers.values()) viewer.approved = viewer.approvedOnce = false
         room.consented = false; room.approvedUserIds.clear()
@@ -195,8 +192,7 @@ export function createRoomServer({accounts, iceServers, inviteLifetimeMs = 15 * 
     ws.participantId = person.id
     if (ws.requestedRoom) roomAttempts.reset(ws.address)
     if (previous && previous !== ws) {
-      // A page still holding the seat is another tab or device: say why, so it stops instead of
-      // reconnecting and taking the seat back. A dead connection never receives this.
+      // Tell the previous tab to stop reconnecting.
       send(previous, {type: MSG.ENDED, code: END.REPLACED, reason: 'This room is open in another tab'})
       previous.close()
       setTimeout(() => previous.terminate(), 1000).unref()

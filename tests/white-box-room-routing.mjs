@@ -9,7 +9,7 @@ import {roomSocket} from './helpers/socket.mjs'
 
 for (const key of ['maxRoomsPerUser', 'maxViewers', 'annotationIdleMs']) test(`WT01/${key}: configuration rejects non-positive/non-integer values`, () => {
   for (const value of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-    assert.throws(() => createRoomServer({accounts: {}, iceServers: () => [], [key]: value}), /正整数/)
+    assert.throws(() => createRoomServer({accounts: {}, iceServers: () => [], [key]: value}), /positive integer/)
   }
 })
 

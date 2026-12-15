@@ -1,5 +1,4 @@
-// Match a few textured patches near an annotation. Coordinates always refer to
-// the full image, so the same function works for the expert preview and phone.
+// Both views use normalized coordinates over the full image.
 export function sampleFrame(source) {
   const sourceWidth = source.videoWidth || source.naturalWidth || source.width
   const sourceHeight = source.videoHeight || source.naturalHeight || source.height
@@ -49,16 +48,14 @@ function matchPatch(before, after, centerX, centerY, radius, range, scores, hint
         const delta = a[i] - b[i + offset]
         difference += delta; squared += delta * delta
       }
-      // Even the best brightness correction for these rows already costs
-      // this much. Adding pixels cannot reduce the minimum *sum* of errors.
+      // Adding rows cannot reduce the minimum brightness-adjusted sum of squared errors.
       if (squared - difference * difference / ((row + 1) * side) > limit) return Infinity
     }
     return (squared - difference * difference / count) / count
   }
 
   const margin = Math.max(8, variance * 0.08)
-  // A nearby patch gives an upper bound only. Still visit every offset in
-  // the original order for ties. Retain possible runners-up plus rounding slack.
+  // The hint only bounds error. Preserve scan order for ties and allow rounding slack.
   const seed = score(hint?.dx ?? 0, hint?.dy ?? 0, Infinity)
   let limit = (Math.min(seed, variance * 0.7) + margin) * count + 1
   let best = Infinity, bestX = 0, bestY = 0, index = 0
@@ -69,7 +66,7 @@ function matchPatch(before, after, centerX, centerY, radius, range, scores, hint
       best = value; bestX = dx; bestY = dy
       limit = Math.min(limit, (best + margin) * count + 1)
     }
-    // The first exact match cannot be beaten, even by another zero.
+    // A distant near-match makes an exact match ambiguous.
     if (best === 0 && value < margin && (dx - bestX) ** 2 + (dy - bestY) ** 2 >= 16) return null
   }
   if (best > variance * 0.7) return null

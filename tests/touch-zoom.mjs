@@ -137,7 +137,7 @@ try {
   const pannedArrow = await phone.take('annotate')
   near(pannedArrow.x, plainArrow.x, 'Panned arrow x remains in original image')
   near(pannedArrow.y, plainArrow.y, 'Panned arrow y remains in original image')
-  console.log('PASS: 双指缩放和平移不误标注，放大及平移后的箭头坐标与原图一致')
+  console.log('PASS: Pinch and pan avoid unintended marks and preserve arrow coordinates')
 
   await reset()
   await page.getByRole('button', {name: 'Draw', exact: true}).click()
@@ -161,7 +161,7 @@ try {
     await touch('touchMove', [touchPoint(next.x + 5, next.y + 5, 1)])
     await touch('touchEnd')
   }, 'The second finger must cancel an unfinished stroke without sending it')
-  console.log('PASS: 画笔放大后单指画线坐标一致，画线中第二指落下会取消且不发送')
+  console.log('PASS: Zoomed drawing preserves stroke coordinates. A second touch cancels the stroke before sending')
 
   await reset()
   await page.getByRole('button', {name: 'Arrow', exact: true}).click()
@@ -184,7 +184,7 @@ try {
   const moved = await phone.take('annotate')
   assert.equal(moved.markerId, 'existing-arrow')
   near(moved.x, 0.65, 'Existing arrow drag x'); near(moved.y, 0.45, 'Existing arrow drag y')
-  console.log('PASS: 箭头短按阈值、已有箭头拖动、空白拖动仅在放大时平移')
+  console.log('PASS: Arrow tap threshold, existing arrow drag and zoom-only panning on empty space')
 
   await reset()
   await noAnnotation(() => pinch(10, 20), 'Zooming to the maximum must not annotate')
@@ -229,9 +229,14 @@ try {
   assert.ok(Math.abs(rotated.x) <= rotated.maxX + 1 && Math.abs(rotated.y) <= rotated.maxY + 1, 'Rotation must constrain pan to the new image dimensions')
   await reset()
 
-  for (const viewport of [{width: 320, height: 844}, {width: 390, height: 844}, {width: 844, height: 390}]) {
+  for (const viewport of [{width: 320, height: 844}, {width: 390, height: 844}, {width: 844, height: 390}, {width: 1440, height: 900}]) {
     await page.setViewportSize(viewport)
     await page.waitForTimeout(50)
+    const freeze = await page.locator('#freeze-btn').boundingBox()
+    const live = await page.locator('#freeze-btn + #live-btn').boundingBox()
+    assert.ok(Math.abs(live.y - freeze.y) < 1 && live.x >= freeze.x + freeze.width - 1 &&
+      live.x - freeze.x - freeze.width < 10, 'Back to live must sit just to the right of Freeze')
+    if (viewport.width === 1440) assert.equal(await page.locator('.dock .sep:visible').count(), 1)
     if (viewport.width === 320) {
       await pinch(2)
       assert.equal(await page.locator('#reset-zoom').isEnabled(), true)
@@ -255,7 +260,7 @@ try {
     await page.screenshot({path: fileURLToPath(new URL(`../test-results/touch-zoom-${viewport.width}x${viewport.height}.png`, import.meta.url))})
     if (viewport.width === 320) await reset()
   }
-  console.log('PASS: 1–4 倍范围、还原及冻结/实时重置，鼠标操作不变，窄屏工具与状态条避开中心')
+  console.log('PASS: 1–4x zoom, reset on freeze and resume, mouse controls and unobstructed narrow-screen layout')
 } finally {
   await touch('touchCancel').catch(() => {})
   await browser.close()

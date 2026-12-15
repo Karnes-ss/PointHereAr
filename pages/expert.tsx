@@ -5,7 +5,7 @@ import {currentUser, loginUrl, passwordUrl, logout, type User} from '@/lib/sessi
 export default function ExpertPage() {
   const [user, setUser] = useState<User | null>(null)
 
-  // Initiators sign in; invited viewers can join as guests.
+  // Only the host needs an account.
   useEffect(() => {
     let active = true
     document.body.classList.add('expert-page', 'checking')
@@ -67,7 +67,20 @@ export default function ExpertPage() {
       <div id="image-stage" className="image-stage"><video id="live-video" className="hidden" autoPlay playsInline muted /><img id="relay-frame" alt="Live view" className="hidden" /><div id="freeze-stage" className="freeze-stage hidden"><img id="freeze-image" alt="Frozen image" /><canvas id="annotation-overlay" aria-label="Place arrows or draw on the frozen image" /><div id="freeze-sync" className="freeze-sync glass thick hidden">Loading a sharper image. You can tap now; the annotation is placed when it’s ready</div></div><div id="empty-state" className="empty-state">Waiting for their camera</div></div>
       <div className="hud hud-top"><span className="strip glass"><i className="dot good" /><span id="video-status">No video yet</span></span><span className="hud-right"><span id="session-code" className="strip glass" /><button id="reset-zoom" className="glass glass-btn hidden" disabled>Reset</button><button id="fullscreen-btn" className="glass glass-btn">Full screen</button><button id="leave-room" className="end">Leave</button><button id="end-room" className="end hidden">End room</button></span></div>
       <div className="viewer-members"><details id="expert-viewers" className="member-panel glass"><summary id="expert-viewer-count">0 watching</summary><div id="expert-viewer-list" /></details><span id="annotation-owner" className="strip glass hidden" role="status" /><button id="invite-more-session" className="glass glass-btn hidden">Invite others to watch</button></div>
-      <div className="hud hud-bottom"><div className="dock glass"><button id="freeze-btn" className="primary" disabled>Freeze</button><span className="sep" aria-hidden="true" /><button id="arrow-tool" className="tool-button selected" aria-pressed="true">Arrow</button><button id="draw-tool" className="tool-button" aria-pressed="false">Draw</button><button id="undo-expert" className="secondary" disabled>Undo</button><button id="live-btn" className="secondary" disabled>Back to live</button><span className="sep" aria-hidden="true" /><button id="clear-expert" className="secondary" disabled>Clear all</button></div></div>
+      <div className="hud hud-bottom">
+        <div className="dock glass">
+          <div className="playback-controls">
+            <button id="freeze-btn" className="primary" disabled>Freeze</button>
+            <button id="live-btn" className="secondary" disabled>Back to live</button>
+          </div>
+          <span className="sep" aria-hidden="true" />
+          <button id="arrow-tool" className="tool-button selected" aria-pressed="true">Arrow</button>
+          <button id="draw-tool" className="tool-button" aria-pressed="false">Draw</button>
+          <button id="undo-expert" className="secondary" disabled>Undo</button>
+          <span className="sep" aria-hidden="true" />
+          <button id="clear-expert" className="secondary" disabled>Clear all</button>
+        </div>
+      </div>
     </section>
     <audio id="remote-audio" autoPlay playsInline />
   </>

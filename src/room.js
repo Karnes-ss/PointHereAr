@@ -104,7 +104,6 @@ export function connectionNotice(element) {
     element.textContent = text
     element.classList.remove('hidden')
   }
-  // The default wording is for this page's own network; the other side's absence passes its own words
   function wait(deadline, label = 'Connection lost. Reconnecting…', expiredText) {
     clear(); waiting = true
     const tick = () => {
@@ -157,8 +156,7 @@ export function mediaRetry(button, retry, waiting) {
   }
 }
 
-// ?turn-only=1 sends all media through the TURN relay, to check the relay itself. Read once at
-// load, before the pages rewrite their address.
+// Read the TURN test flag before the page rewrites its URL.
 const relayOnly = new URLSearchParams(globalThis.location?.search).get('turn-only') === '1'
 
 export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{urls: 'stun:stun.l.google.com:19302'}], beforeAnswer = () => {}) {
@@ -173,7 +171,6 @@ export function createPeer(sendSignal, onTrack, onConnection, iceServers = [{url
   return {
     pc,
     addStream(stream) { if (!closed) stream.getTracks().forEach(track => pc.addTrack(track, stream)) },
-    // {iceRestart: true} looks for a new network path on the same connection
     async offer(options) {
       if (closed) return
       try {

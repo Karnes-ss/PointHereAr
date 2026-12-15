@@ -15,8 +15,7 @@ export function createExpertViewer(shared) {
   }
 
   function bindExpertViewer() {
-    // The relay and freeze elements are reused for successive images. Track
-    // successful loads instead of comparing their large data URLs on each tick.
+    // Invalidate cached images on load to avoid comparing large data URLs.
     let stillSource = null, revision = 0
     for (const id of ['freeze-image', 'relay-frame']) {
       const image = shared.$(id)

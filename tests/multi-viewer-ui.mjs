@@ -50,7 +50,7 @@ try {
   await phone.getByRole('button', {name: 'Desktop simulation', exact: true}).click()
   await phone.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
   const code = await phone.locator('#room-code').textContent()
-  // The first viewer is asked for, and the phone learns that later ones come straight in.
+  // The first approval covers later viewers.
   await openViewer(a, `${base}/expert.html?room=${code}`, 'Alex')
   await phone.getByText('Alex (guest) wants to see your camera. Allow?', {exact: true}).waitFor()
   assert.equal(await phone.locator('#join-request-later').isVisible(), true)
@@ -93,7 +93,7 @@ try {
   assert.equal(remaining.length, 1); assert.notEqual(remaining[0].id, arrows[0].id, 'A undo preserves B annotation')
   await b.getByRole('button', {name: 'Back to live', exact: true}).click()
   await release(b)
-  console.log('PASS: 访客填名、首位需同意且提示后来者免询问、第二位自动进入并提示、独立视频/音频、实时共享标注、冻结定向、按作者撤销')
+  console.log('PASS: Guest names, first approval, automatic admission, independent media, shared annotations, private freeze and per-author undo')
 
   await b.evaluate(() => { window.__originalTrack = document.querySelector('#live-video').srcObject.getVideoTracks()[0] })
   await phone.evaluate(() => {
@@ -126,8 +126,8 @@ try {
     assert.ok(panel.x >= 0 && panel.x + panel.width <= width && panel.y + panel.height < height)
     await phone.screenshot({path: `test-results/multi-viewer-phone-${width}.png`})
   }
-  console.log('PASS: 单条连接故障只重试该观看者，其他视频不中断；确认移出与音频节点清理')
-  // Asking each time brings the request back
+  console.log('PASS: Retrying one viewer preserves other streams. Removal prompts for confirmation and cleans up audio')
+  // Require approval for each new viewer.
   await phone.getByLabel('Ask before new viewers join').check()
   const pending = await bc.newPage()
   await openViewer(pending, `${base}/expert.html?room=${code}`)
@@ -141,7 +141,7 @@ try {
   assert.equal(await phone.locator('#connection-notice').isHidden(), true, 'Last approved viewer leaving is not a phone network failure')
   assert.equal(await phone.evaluate(() => window.__primaryAudio === document.querySelector('#remote-audio') && window.__primaryAudio.srcObject === null), true)
   assert.equal(await phone.locator('audio[data-viewer-id]').count(), 0)
-  console.log('PASS: 待审批离开清理请求、最后观看者离开不误报断网、保留并清空页面音频节点')
+  console.log('PASS: Leaving clears pending requests and audio sources without a false disconnect notice')
   const voicePhone = await phoneContext.newPage(), voiceViewer = await ac.newPage()
   await voicePhone.addInitScript(() => { HTMLCanvasElement.prototype.captureStream = undefined })
   await voicePhone.goto(`${base}/phone.html?simulate=1`)
@@ -157,5 +157,5 @@ try {
   await voiceViewer.waitForFunction(before => window.__roomMessages.filter(msg => msg.type === 'fallback-frame').length > before, frames)
   await voiceViewer.waitForFunction(() => document.querySelector('#relay-frame').naturalWidth > 0 && !document.querySelector('#relay-frame').classList.contains('hidden'))
   assert.deepEqual(errors, [])
-  console.log('PASS: 无视频流时双向语音仍可接通，连接后持续图片中继')
+  console.log('PASS: Two-way audio and JPEG previews continue without a video track')
 } finally { await browser.close() }

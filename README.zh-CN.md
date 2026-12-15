@@ -77,7 +77,7 @@ npm run dev
 - 在手机上点 **Share my camera** 开房间，把邀请链接发给观看的人；
 - 手头没有手机时，可以打开 <http://localhost:5173/phone.html?simulate=1> 用桌面模拟调试界面（不能验证空间跟踪）。
 
-**用真手机测试**：手机浏览器只允许 HTTPS 页面使用摄像头，局域网的 `http://` 地址不行。临时测试可以用 `cloudflared tunnel --url http://localhost:5173` 拿到一个 HTTPS 地址，填进 `.env` 的 `PUBLIC_BASE_URL` 后重启。手机和电脑不在同一个网络时还需要 TURN，详见[部署文档](docs/部署文档.md#不同网络测试不部署服务器时)。
+**真机扫码测试**　电脑和手机在同一局域网时，停止旧服务，运行 `npm run dev:mobile`（需 OpenSSL）。电脑打开[首次设置](http://localhost:5173/mobile-setup)，手机核对并信任证书后扫码直连。不同网络才需要 `npm run dev:tunnel`。详见[部署文档](docs/部署文档.md#同一局域网真机测试)。
 
 **生产模式**：
 

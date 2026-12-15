@@ -1,0 +1,10 @@
+{
+  "link": ["Install the local certificate", "首次使用 · 安装本机证书"],
+  "title": ["Connect your phone over Wi-Fi", "手机直连电脑"],
+  "network": ["Connect both devices to the same trusted network. Only install a certificate you generated yourself.", "手机和电脑请连接同一可信局域网。只安装自己生成的证书。"],
+  "download": ["1. Download the certificate in Safari", "1. 首次使用，在 Safari 下载证书"],
+  "verify": ["Open Settings → General → VPN & Device Management. Under More Details, check the name and SHA-256 fingerprint before installing.", "打开设置 → 通用 → VPN 与设备管理。安装前在“更多详细信息”中核对证书名称和 SHA-256 指纹。"],
+  "trust": ["After installation, open Settings → General → About → Certificate Trust Settings and enable full trust for this certificate.", "安装后，打开设置 → 通用 → 关于本机 → 证书信任设置，为该证书开启完全信任。"],
+  "scan": ["2. Scan to open the camera page", "2. 信任证书后，扫码打开相机页"],
+  "reuse": ["Reinstall only if the IP address changes or the certificate expires. After testing, remove the profile in VPN & Device Management.", "IP 地址变化或证书到期后才需要重新安装。测试结束后可在“VPN 与设备管理”中移除描述文件。"]
+}

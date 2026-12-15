@@ -102,6 +102,6 @@ try {
     assert.equal(await page.evaluate(() => window.__cameraRequests), 0)
     await creator.close()
   }
-  console.log('PASS: 房间邀请在手机和电脑明确选择拍摄或观看，选择前不占拍摄位且不请求摄像头')
-  console.log('PASS: 手机和电脑创建房间均明确选择角色；拍摄分支提供开启按钮，观看分支不请求摄像头')
+  console.log('PASS: Invitees on phones and desktops choose a role before reserving the camera or requesting access')
+  console.log('PASS: Room creators choose a role on both devices. Only camera users see the camera prompt')
 } finally { await browser.close() }

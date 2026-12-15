@@ -1,5 +1,4 @@
-// Liquid glass that follows the picture behind it, the way visionOS glass adapts to what is behind it:
-// light glass with ink text over a bright picture, smoked glass with white text over a dark one, chosen so text keeps 4.5:1
+// Choose each panel's tint for a target text contrast of 4.5:1.
 const linear = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
 const luminance = (r, g, b) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
@@ -17,9 +16,8 @@ export function containRect(sourceWidth, sourceHeight, width, height) {
   return {x: (width - sourceWidth * scale) / 2, y: (height - sourceHeight * scale) / 2, w: sourceWidth * scale, h: sourceHeight * scale}
 }
 
-// paint(context, width, height) draws a small copy of what the window shows under the glass (false skips this round);
-// panels() lists the glass elements. Each gets data-tone="light" or "dark"; panels with the class "thick" use the thicker tint.
-// A non-null frame key identifies unchanged background pixels. Panels can still move independently.
+// Return false from paint to skip a sample. A stable frame key reuses background
+// pixels while panels move independently.
 export function watchGlassTone(paint, panels, every = 500, frameKey) {
   setInterval(createGlassToneSampler(paint, panels, frameKey), every)
 }
@@ -53,7 +51,7 @@ export function createGlassToneSampler(paint, panels, frameKey) {
         r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2]; n++
       }
       if (!n) continue
-      // The light glass: white at 24% (40% when thick) over the picture brightened by 10%
+      // Match the white tint and brightness of the light panel in CSS.
       const tint = element.classList.contains('thick') ? 0.4 : 0.24
       const light = [r, g, b].map(c => tint * 255 + (1 - tint) * Math.min(255, c / n * 1.1))
       const tone = contrast(luminance(...light), ink) >= 4.5 ? 'light' : 'dark'

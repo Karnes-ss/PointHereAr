@@ -58,7 +58,7 @@ try {
   await phone.close()
   assert.deepEqual(await lookup(p.room, undefined, 'phone-owner'), {status: 200, body: {room: p.room, camera: 'open'}})
   for (const user of [undefined, 'someone-else']) assert.deepEqual(await lookup(p.room, undefined, user), {status: 200, body: {room: p.room, camera: 'taken'}})
-  console.log('PASS: 手机/电脑发起、手机在线/离线、受邀手机换页面、仅创建者可接回手机座位；响应仅含房间码和拍摄位状态')
+  console.log('PASS: Room lookup returns only the code and camera status, including reconnect and owner-only reclaim cases')
 
   const address = '198.51.100.2'
   for (let n = 0; n < 12; n++) for (const code of ['', 'ABC', 'ABC2345', 'AB01CD', 'AB-234']) {
@@ -72,7 +72,7 @@ try {
   }
   assert.equal((await lookup(h.room, address)).status, 429)
   assert.equal((await lookup(h.room, '198.51.100.3')).status, 200, 'A different proxy-resolved IP has its own counter')
-  console.log('PASS: 大小写、格式校验不计数、405、受限会话403；第10次起锁定且正确码也返回429，IP互不影响')
+  console.log('PASS: Case handling, invalid input, 405 and 403 responses, and per-IP lockout on the tenth failed lookup')
 
   const sharedAddress = '198.51.100.4'
   for (let i = 0; i < 9; i++) assert.equal((await lookup(missing, sharedAddress)).status, 404)
@@ -88,7 +88,7 @@ try {
   assert.equal((await lookup(missing, resetAddress)).status, 429)
   now += 600_001
   assert.equal((await lookup(h.room, sharedAddress)).status, 200)
-  console.log('PASS: 查询与WebSocket双向共享失败计数、成功查询清零、10分钟后解除锁定')
+  console.log('PASS: HTTP and WebSocket joins share failure counts. Successful lookup or ten minutes clears the lockout')
 
   rooms.endRoom(h.room, 'The host ended the room')
   assert.deepEqual(await lookup(h.room), {status: 404, body: {error: 'The room doesn’t exist or the invite expired'}})
@@ -104,7 +104,7 @@ try {
   now += 300_001
   assert.equal((await lookup(r.room)).status, 404)
   assert.equal((await reconnecting.take('ended')).code, 'ROOM_EXPIRED')
-  console.log('PASS: 已结束、首次邀请过期、拍摄端恢复窗口过期均404，并按原协议清理和通知')
+  console.log('PASS: Ended rooms and expired invites or camera recovery windows return 404 and trigger cleanup and notifications')
 } finally {
   await Promise.all(clients.map(ws => ws.readyState === WebSocket.CLOSED ? undefined : new Promise(resolve => { ws.once('close', resolve); ws.close() })))
   rooms.close(); await new Promise(resolve => server.close(resolve))

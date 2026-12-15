@@ -1,0 +1,2 @@
+# Verify against https://localhost.run/docs/security before rotating.
+localhost.run ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILVqOuSMnyeGDVO1lG6EaG5In/dXABCchhmHKkuRU2s9

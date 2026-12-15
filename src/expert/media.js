@@ -10,8 +10,63 @@ export function createExpertMedia(shared) {
   shared.mediaEpoch = 0
   shared.approvalEpoch = 0
   shared.retryMedia = mediaRetry(shared.$('retry-media-expert'), restartMedia, () => shared.status('Video and sound didn’t connect. Click “Reconnect” to try again'))
+  let resume
+
+  function cancelVideoResume() {
+    if (!resume) return
+    clearTimeout(resume.timer)
+    if (resume.frame != null) resume.video.cancelVideoFrameCallback?.(resume.frame)
+    resume = null
+  }
+
+  function hasLiveTrack(video) {
+    return video.srcObject?.getVideoTracks().some(track => track.readyState === 'live' && !track.muted)
+  }
+
+  // A hidden player can stall even while ICE stays connected.
+  function resumeVideo() {
+    cancelVideoResume()
+    const video = shared.$('live-video'), stream = video.srcObject, peer = shared.peer
+    if (!shared.approved || !shared.rtcConnected || !stream || !peer || shared.frozen || shared.freezeWanted) return
+    const check = resume = {video}
+    function watch(rebound) {
+      if (document.hidden) return // visibilitychange will re-arm the check
+      if (video.paused || rebound) video.play().catch(() => {}) // the timeout also covers a rejected play()
+      const progress = () => video.getVideoPlaybackQuality?.().totalVideoFrames ?? video.currentTime
+      const before = video.requestVideoFrameCallback ? null : progress()
+      if (video.requestVideoFrameCallback) {
+        // Revealing the player can present the old buffered frame once.
+        check.frame = video.requestVideoFrameCallback(() => {
+          if (resume !== check) return
+          check.frame = video.requestVideoFrameCallback(() => {
+            if (resume === check && !video.paused && hasLiveTrack(video)) cancelVideoResume()
+          })
+        })
+      }
+      check.timer = setTimeout(() => {
+        if (resume !== check) return
+        if (check.frame != null) video.cancelVideoFrameCallback?.(check.frame)
+        check.frame = null
+        if (shared.peer !== peer || video.srcObject !== stream || !shared.approved || !shared.rtcConnected ||
+          shared.frozen || shared.freezeWanted || peer.pc.connectionState !== 'connected') return cancelVideoResume()
+        if (document.hidden) return
+        if (before != null && !video.paused && hasLiveTrack(video) && progress() > before) return cancelVideoResume()
+        if (!rebound && hasLiveTrack(video)) {
+          // Reset only the video element. Leave audio and the peer intact.
+          video.srcObject = stream
+          return watch(true)
+        }
+        cancelVideoResume()
+        // Reuse the microphone and its mute state.
+        shared.status('Resuming video…')
+        reconnectPeer()
+      }, rebound ? 2000 : 1200)
+    }
+    watch(false)
+  }
 
   function stopMedia() {
+    cancelVideoResume()
     shared.retryMedia.clear()
     shared.stopVoicePeers()
     shared.$('audio-status').textContent = 'Microphone off'
@@ -53,19 +108,21 @@ export function createExpertMedia(shared) {
 
   function showConnectedVideo() {
     const video = shared.$('live-video')
-    if (!shared.approved || shared.peer?.pc.connectionState !== 'connected' || video.readyState < 2 || !video.videoWidth || !video.srcObject?.getVideoTracks().some(track => track.readyState === 'live')) return false
+    if (!shared.approved || shared.peer?.pc.connectionState !== 'connected' || video.readyState < 2 || !video.videoWidth || !hasLiveTrack(video)) return false
+    const wasConnected = shared.rtcConnected
     shared.rtcConnected = true
     shared.$('relay-frame').classList.add('hidden')
     shared.$('empty-state').classList.add('hidden')
     if (!shared.frozen && !shared.freezeWanted) {
       video.classList.remove('hidden')
       shared.$('video-status').textContent = 'Live'
-      shared.status('You’re connected. Click “Freeze” to point at something')
+      if (!wasConnected) shared.status('You’re connected. Click “Freeze” to point at something')
     }
     return true
   }
 
   function newPeer() {
+    cancelVideoResume()
     shared.peer?.close()
     shared.retryMedia.begin()
     shared.rtcConnected = false
@@ -77,6 +134,7 @@ export function createExpertMedia(shared) {
         audio.play().catch(() => { shared.$('audio-status').classList.remove('hidden'); shared.$('audio-status').textContent = 'Sound isn’t playing yet. Click the page to start it' })
       } else if (track.kind === 'video') {
         shared.$('live-video').srcObject = stream || new MediaStream([track])
+        track.onunmute = () => { if (shared.mediaId === id) shared.showConnectedVideo() }
         shared.$('live-video').play().catch(() => {})
         shared.$('empty-state').classList.add('hidden')
         if (!shared.frozen && !shared.freezeWanted) shared.status('Connecting video and sound…')
@@ -91,6 +149,7 @@ export function createExpertMedia(shared) {
         }
       }
       if (connection === 'failed' || connection === 'disconnected') {
+        cancelVideoResume()
         shared.rtcConnected = false
         if (!shared.frozen) { shared.$('live-video').classList.add('hidden'); shared.$('video-status').textContent = 'Video not connected yet' }
       }
@@ -99,20 +158,28 @@ export function createExpertMedia(shared) {
   }
 
   async function restartMedia() {
+    cancelVideoResume()
     if (!shared.approved) return shared.retryMedia.clear()
     const approval = ++shared.approvalEpoch
     shared.status('Reconnecting video and sound…')
     await shared.acquireMicrophone()
     if (!shared.approved || approval !== shared.approvalEpoch) return
     shared.rtcConnected = false
+    shared.showLive()
+    reconnectPeer()
+  }
+
+  function reconnectPeer() {
     shared.$('live-video').srcObject = null
     shared.$('remote-audio').srcObject = null
-    shared.showLive()
     shared.newPeer()
     shared.send({type: MSG.MEDIA_READY, mediaId: shared.mediaId})
   }
 
   function bindExpertMedia() {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && resume) resumeVideo()
+    })
     document.addEventListener('pointerdown', () => {
       const audio = shared.$('remote-audio')
       if (audio.srcObject && audio.paused) audio.play().catch(() => {})
@@ -131,7 +198,9 @@ export function createExpertMedia(shared) {
   }
 
   function receiveFallbackFrame(msg) {
-    if (shared.rtcConnected) return
+    if (shared.rtcConnected && hasLiveTrack(shared.$('live-video'))) return
+    cancelVideoResume()
+    shared.rtcConnected = false
     shared.$('relay-frame').src = msg.image
     shared.$('empty-state').classList.add('hidden')
     if (!shared.frozen) shared.$('video-status').textContent = 'Slow connection, video may be choppy'
@@ -141,5 +210,5 @@ export function createExpertMedia(shared) {
     }
   }
 
-  return {receiveFallbackFrame, stopMedia, acquireMicrophone, showConnectedVideo, newPeer, restartMedia, bindExpertMedia}
+  return {receiveFallbackFrame, stopMedia, acquireMicrophone, showConnectedVideo, resumeVideo, cancelVideoResume, newPeer, restartMedia, bindExpertMedia}
 }

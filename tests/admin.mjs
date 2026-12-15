@@ -141,7 +141,7 @@ try {
   assert.equal((await f.api('/api/me', {method: 'GET', cookie: userCookie})).body.user, null, 'Enabling cannot resurrect revoked sessions')
   const enabled = await f.api('/api/login', {body: user})
   assert.equal(enabled.status, 200)
-  console.log('PASS: 管理员权限、注册不可提权、用户元数据、最近登录、停用与启用、旧会话立即失效')
+  console.log('PASS: Admin access, role escalation prevention, user metadata, sign-in history and session revocation on deactivation')
 
   const owner = testUser()
   const ownerRegistered = await f.api('/api/register', {body: owner})
@@ -205,7 +205,7 @@ try {
   const normalLogin = await f.api('/api/login', {body: {username: user.username, password: newPassword}})
   assert.equal(normalLogin.status, 200)
   assert.equal(normalLogin.body.mustChangePassword, false)
-  console.log('PASS: 重置销旧会话、12位随机密码只存哈希、临时密码仅登录一次、受限接口与房间403、设置新密码及换发正常会话')
+  console.log('PASS: Password reset revokes sessions, stores only a hash and requires a new password after one temporary login')
 
   const race = testUser()
   await f.api('/api/register', {body: race})
@@ -242,7 +242,7 @@ try {
   assert.equal((await f.api('/api/admin/rooms', {method: 'GET', cookie: adminCookie})).body.rooms.some(row => row.code === room.code), false)
   assert.equal((await f.api(`/api/admin/rooms/${room.code}/end`, {cookie: adminCookie})).status, 404)
   assert.equal((await f.api('/api/admin/users/unknown9999/disable', {cookie: adminCookie})).status, 404)
-  console.log('PASS: 临时密码并发仅一次成功及退出、后台只显示元数据、管理员结束双方房间且禁止恢复')
+  console.log('PASS: Only one concurrent login can use a temporary password. Admins see metadata and can end rooms permanently')
 
   const expiry = await fixture('expiry', 300)
   const expiresUser = testUser()
@@ -253,7 +253,7 @@ try {
   assert.equal((await expiry.api('/api/login', {body: {username: expiresUser.username, password: expiresReset.temporaryPassword}})).status, 401)
   const regenerated = await expiry.accounts.resetPassword(expiresUser.username)
   assert.equal((await expiry.api('/api/login', {body: {username: expiresUser.username, password: regenerated.temporaryPassword}})).status, 200)
-  console.log('PASS: 环境变量缩短临时密码有效期，过期失效且管理员可重新生成')
+  console.log('PASS: Configured temporary password expiry and admin reissue')
 
   const legacyFile = join(directory, 'legacy.db')
   const legacyPassword = 'legacy-password-1'
@@ -273,7 +273,7 @@ try {
       assert.equal(migrated.listUsers().find(row => row.username === 'legacyuser').disabledAt, null)
     } finally { migrated.close() }
   }
-  console.log('PASS: 旧版数据库迁移保留用户、密码和会话，重复启动迁移安全')
+  console.log('PASS: Repeatable database migration preserves existing accounts, passwords and sessions')
 
   const cliFile = join(directory, 'cli.db')
   const cliUser = testUser()
@@ -289,7 +289,7 @@ try {
     env: {...process.env, DATABASE_FILE: cliFile}, input: `${cliUser.password}\n${cliUser.password}\n`, encoding: 'utf8', timeout: 10_000,
   })
   assert.notEqual(duplicateCli.status, 0, 'CLI creation must not silently overwrite an existing account')
-  console.log('PASS: 独立管理员交互创建、不回显密码、不覆盖已有账号')
+  console.log('PASS: Interactive admin creation hides passwords and rejects duplicate accounts')
 } finally {
   for (const f of fixtures.reverse()) await f.close()
   // This test owns exactly this generated directory beneath test-results.

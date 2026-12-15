@@ -75,7 +75,7 @@ try {
   await desktop.getByRole('button', {name: 'Share my camera', exact: true}).waitFor()
   await desktop.getByRole('button', {name: 'Just watch', exact: true}).click()
   await guestForm(desktop, openCode)
-  console.log('PASS: 电脑输入房间码后明确选择角色，拍摄位占用时说明原因，选择前不请求摄像头')
+  console.log('PASS: Desktop users choose a role before camera access and see when the camera is taken')
 
   const mobileContext = await context(true), mobile = await mobileContext.newPage()
   await home(mobile, true)
@@ -122,7 +122,7 @@ try {
   await joinCode(otherMobile, phoneCode)
   await otherMobile.getByRole('button', {name: 'Just watch', exact: true}).click()
   await guestForm(otherMobile, phoneCode)
-  console.log('PASS: 手机空拍摄位可选择观看/拍摄及换码，已占用时说明并确认观看；320/390/1280均无横向溢出')
+  console.log('PASS: Mobile users can change codes or choose a role. Occupied cameras offer viewer access. Layout fits 320, 390 and 1280 px')
 
   const phoneEntry = await mobileContext.newPage()
   await phoneEntry.goto(`${base}/phone.html`)
@@ -154,7 +154,7 @@ try {
   await joinCode(invalid, missing)
   await invalid.getByRole('alert').getByText('Couldn’t check the room. Please try again', {exact: true}).waitFor()
   assert.equal(invalid.url(), `${base}/`)
-  console.log('PASS: 未登录手机共用分流；400/404/429/网络错误原地显示，查询中禁用提交，粘贴自动去空格并转大写')
+  console.log('PASS: Guest routing, inline HTTP and network errors, pending submit lock and pasted code normalization')
 
   const blockedContext = await context(true), blocked = await blockedContext.newPage()
   let finishSdk
@@ -181,5 +181,5 @@ try {
   await ownerOnly.getByRole('button', {name: 'Watch this room instead', exact: true}).click()
   await guestForm(ownerOnly, phoneCode)
   assert.deepEqual(errors, [])
-  console.log('PASS: ROLE_TAKEN/OWNER_ONLY保留错误并提供观看入口；SDK晚加载或不兼容不会覆盖兜底按钮')
+  console.log('PASS: ROLE_TAKEN and OWNER_ONLY errors retain the viewer option during delayed or unsupported SDK startup')
 } finally { await browser.close() }

@@ -74,4 +74,4 @@ try {
   await browser.close()
 }
 
-console.log('PASS: 箭头落下回弹曲线、邀请倒计时与过期、同意页相机未开启占位、手机在后台时暂停画面立即说明原因')
+console.log('PASS: Arrow bounce, invite countdown and expiry, camera placeholder and freeze feedback for backgrounded phones')

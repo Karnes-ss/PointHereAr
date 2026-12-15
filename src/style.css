@@ -389,11 +389,13 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .hud-top .end{min-height:38px;padding:0 18px;font-size:14px}
 .hud-bottom{left:16px;right:16px;bottom:20px;justify-content:center}
 .dock{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:6px}
+.playback-controls{display:contents}
 .dock button{min-height:38px;padding:0 15px;font-size:14px}
 .dock .secondary{border-color:transparent}
 .tool-button{border-radius:980px;color:inherit;font-weight:500}
 .tool-button.selected{background:var(--g-fg);color:var(--g-on)}
 .dock .sep{width:1px;height:22px;margin:0 4px;background:currentColor;opacity:.18}
+.dock .sep:has(+ .hidden){display:none}
 .expert-page[data-stage=session] .status-bar{position:fixed;z-index:4;left:50%;bottom:86px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border:0;display:flex;align-items:center;gap:14px}
 .expert-page[data-stage=session] .audio-line button{min-height:30px;padding:0 12px;font-size:13px}
 @media(max-width:720px){
@@ -412,10 +414,14 @@ button:disabled{cursor:not-allowed;opacity:.4}
   .dock button{padding:0 10px;font-size:13px}
   .dock .sep{display:none}
 }
+@media(max-width:480px) and (orientation:portrait){
+  .playback-controls{display:flex;flex-basis:100%;justify-content:center;gap:inherit}
+}
 @media(orientation:landscape) and (max-height:540px) and (max-width:960px){
   .expert-page[data-stage=session] .status-bar{left:10px;top:58px;bottom:auto;transform:none;width:min(30vw,240px);max-height:calc(100dvh - 68px);overflow:auto;flex-direction:column;align-items:stretch;font-size:12px}
-  .hud-bottom{left:auto;right:10px;top:58px;bottom:10px;width:110px;align-items:flex-end}
-  .dock{max-height:100%;overflow:auto;flex-direction:column;width:100%}
+  .hud-bottom{left:auto;right:10px;top:58px;bottom:10px;align-items:flex-end}
+  .dock{max-height:100%;overflow:auto;display:grid;grid-template-columns:auto auto;white-space:nowrap}
+  #undo-expert:has(~ #clear-expert.hidden){grid-column:1/-1}
   .dock button{width:100%;padding:0 6px;font-size:13px}
   .dock .sep{display:none}
 }

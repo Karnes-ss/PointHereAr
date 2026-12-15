@@ -88,8 +88,7 @@ async function pair({relay = false, denyMicrophone = false} = {}) {
   const code = (await phone.locator('#room-code').textContent()).trim()
   await openViewer(expert, `${baseUrl}/expert.html?room=${code}`)
   if (relay) {
-    // Install the timer clock after both clients have joined and approval UI is ready.
-    // Media timers still start only after the approval below.
+    // Start the test clock just before approval starts the media timers.
     await phone.locator('#join-request:not(.hidden)').waitFor()
     await phone.clock.install()
     await expert.clock.install()
@@ -130,9 +129,7 @@ async function failLatest(page) {
   await page.evaluate(() => {
     const pc = window.__pcs.at(-1)
     if (!pc) throw new Error('No peer to fail')
-    // Fire a real connectionstatechange through the browser object while leaving
-    // all close/rebuild/SDP behavior to the production media implementation. The
-    // failure lasts, so the automatic repair cannot see the healthy test link and stand down.
+    // Keep the peer failed until the app replaces it.
     Object.defineProperty(pc, 'connectionState', {configurable: true, value: 'failed'})
     pc.dispatchEvent(new Event('connectionstatechange'))
   })
@@ -160,7 +157,7 @@ try {
   await live.phone.locator('#retry-media-phone').waitFor({state: 'hidden', timeout: 15_000})
   assert.deepEqual(await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => window.__pcs.length))), peersBefore, 'Repair keeps the existing connection')
   await connected(live)
-  console.log('PASS: 连接失败后手机自动在原连接上重新找网络通路，恢复后重试按钮自动收起')
+  console.log('PASS: An ICE restart restores the existing connection and hides the retry button')
 
   for (const [page, button] of [[live.expert, '#retry-media-expert'], [live.phone, '#retry-media-phone']]) {
     const counts = []
@@ -194,7 +191,7 @@ try {
     assert.equal(await freezeCount(live.expert), 1, 'Media retry must keep existing annotations')
     await live.expert.getByRole('button', {name: 'Back to live', exact: true}).click()
   }
-  console.log('PASS: 两端连接失败立即显示重试入口，重试关闭旧连接并恢复新的视频和双向语音，原标注保留')
+  console.log('PASS: Retry restores video and two-way audio without losing annotations')
 
   const concurrentCounts = await Promise.all([live.phone, live.expert].map(page => page.evaluate(() => {
     window.__oldPc = window.__pcs.at(-1)
@@ -205,9 +202,7 @@ try {
   await Promise.all([failLatest(live.phone), failLatest(live.expert)])
   await live.phone.locator('#retry-media-phone').waitFor({state: 'visible'})
   await live.expert.locator('#retry-media-expert').waitFor({state: 'visible'})
-  // Both users can press before the other participant's new media-ready arrives.
-  // Dispatch both already-visible buttons together so actionability polling does
-  // not serialize the clicks after a fast local signaling round trip.
+  // Dispatch both clicks before either side receives the new media-ready.
   await Promise.all([
     live.phone.locator('#retry-media-phone').dispatchEvent('click'),
     live.expert.locator('#retry-media-expert').dispatchEvent('click'),
@@ -221,7 +216,34 @@ try {
   }
   assert.equal(await freezeCount(live.expert), 1, 'Simultaneous retry must also preserve annotations')
   await live.expert.getByRole('button', {name: 'Back to live', exact: true}).click()
-  console.log('PASS: 两端同时重试后仅保留一组有效连接，画面语音及原标注恢复，不出现旧请求错误')
+  console.log('PASS: Concurrent retries leave one working connection and preserve annotations')
+
+  const peerCount = await live.expert.evaluate(() => window.__pcs.length)
+  for (let i = 0; i < 3; i++) {
+    assert.equal(await freezeCount(live.expert), 1)
+    await live.expert.locator('#live-btn').click()
+  }
+  await connected(live)
+  assert.equal(await live.expert.evaluate(() => window.__pcs.length), peerCount)
+  console.log('PASS: Three freeze cycles reuse the connection and keep annotations')
+
+  // Stop inbound video without disconnecting ICE.
+  await live.expert.locator('#mute-expert').click()
+  assert.equal(await freezeCount(live.expert), 1)
+  const previousPeers = await live.expert.evaluate(() => {
+    window.mutedMic = window.__pcs.at(-1).getSenders().find(s => s.track?.kind === 'audio').track
+    document.querySelector('#live-video').srcObject.getVideoTracks()[0].stop()
+    return window.__pcs.length
+  })
+  await live.expert.locator('#live-btn').click()
+  await live.expert.waitForFunction(n => window.__pcs.length > n, previousPeers, {timeout: 6000})
+  await connected(live)
+  assert.equal(await live.expert.evaluate(() => window.__pcs.length), previousPeers + 1)
+  assert.ok(await live.expert.evaluate(() => !window.mutedMic.enabled &&
+    window.__pcs.at(-1).getSenders().some(s => s.track === window.mutedMic)))
+  assert.equal(await freezeCount(live.expert), 1)
+  await live.expert.locator('#live-btn').click()
+  console.log('PASS: Video recovers after the receive track ends, preserving mute and annotations')
 
   const slow = await pair({relay: true, denyMicrophone: true})
   await slow.expert.getByText('Slow connection, video may be choppy', {exact: true}).waitFor()
@@ -253,7 +275,7 @@ try {
     await page.locator(button).click()
     await page.getByText('Microphone on', {exact: true}).waitFor()
   }
-  console.log('PASS: 连接十五秒仍未成功时显示入口，备用画面仍可用，麦克风被拒时原开启按钮并存且可用')
+  console.log('PASS: After 15 seconds, retry is available alongside preview and microphone controls')
 
   const attemptsBefore = slow.received.phone.filter(msg => msg.type === 'media-ready').length
   await slow.expert.locator('#retry-media-expert').click()
@@ -277,7 +299,7 @@ try {
   await slow.expert.getByText('They ended sharing', {exact: true}).waitFor()
   await slow.expert.clock.runFor(16_000)
   assert.equal(await slow.expert.locator('#retry-media-expert').isHidden(), true, 'Ended rooms must not show a stale media retry')
-  console.log('PASS: 重新尝试时隐藏按钮，断线及对方离开取消超时，结束后不再出现过期的重试入口')
+  console.log('PASS: Retry, disconnect and leave clear stale prompts')
 } finally {
   await Promise.all(contexts.map(context => context.close()))
   await browser.close()

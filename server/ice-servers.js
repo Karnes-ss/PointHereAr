@@ -1,5 +1,4 @@
-// STUN/TURN settings handed to browsers. With TURN_SECRET, each hand-out carries its own
-// time-limited TURN login (coturn's use-auth-secret scheme) instead of one fixed password.
+// TURN_SECRET enables temporary coturn credentials.
 import {createHmac} from 'node:crypto'
 
 const parseUrls = value => value?.split(',').map(item => item.trim()).filter(Boolean) || []
@@ -9,13 +8,13 @@ export function createIceServers(env = process.env, now = Date.now) {
   const turnUrls = parseUrls(env.TURN_URLS)
   const username = env.TURN_USERNAME || '', credential = env.TURN_CREDENTIAL || '', secret = env.TURN_SECRET || ''
   const ttl = Number(env.TURN_TTL || 86_400)
-  if (turnUrls.some(url => !/^turns?:/i.test(url))) throw new Error('TURN_URLS 只能包含 turn: 或 turns: 地址')
-  if (secret && (username || credential)) throw new Error('TURN_SECRET 与 TURN_USERNAME/TURN_CREDENTIAL 只能二选一')
+  if (turnUrls.some(url => !/^turns?:/i.test(url))) throw new Error('TURN_URLS accepts only turn: or turns: URLs')
+  if (secret && (username || credential)) throw new Error('TURN_SECRET cannot be combined with TURN_USERNAME or TURN_CREDENTIAL')
   if (secret ? !turnUrls.length : (turnUrls.length || username || credential) && (!turnUrls.length || !username || !credential)) {
-    throw new Error('配置 TURN 时必须设置 TURN_URLS，并同时设置 TURN_SECRET，或同时设置 TURN_USERNAME、TURN_CREDENTIAL')
+    throw new Error('Set TURN_URLS and either TURN_SECRET or both TURN_USERNAME and TURN_CREDENTIAL')
   }
   // Allocations refresh with the same login, so it must outlast the longest call
-  if (!Number.isSafeInteger(ttl) || ttl < 60) throw new Error('TURN_TTL 必须是不小于 60 的整数（秒）')
+  if (!Number.isSafeInteger(ttl) || ttl < 60) throw new Error('TURN_TTL must be an integer of at least 60 seconds')
   return function iceServers(label = 'guest') {
     const servers = [{urls: stunUrls.length ? stunUrls : ['stun:stun.l.google.com:19302']}]
     if (!turnUrls.length) return servers

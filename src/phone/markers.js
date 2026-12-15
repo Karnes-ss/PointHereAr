@@ -3,9 +3,7 @@ import * as THREE from 'three'
 import {projectStrokeOnPlane} from '../spatial-stroke.js'
 import {dropHeight, reducedMotion} from '../drop.js'
 
-// Marks are sized for the distance they are placed at, so a screw up close and a machine across the
-// room both get a mark of about the same size on screen. The geometry below suits a target 2.2 m
-// away (an arrow about an eighth of the view's height); the size then stays fixed on the object.
+// Scale once at placement so the arrow spans about 1/8 of the view, then keep its world size.
 const SIZE_REFERENCE_METERS = 2.2
 
 export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTracking, sendResult}) {
@@ -109,8 +107,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     shared.$('freeze-banner').classList.add('hidden')
     const anchored = getMode() === 'ar' ? !!shared.markers.find(marker => marker.id === markerId)?.anchor : null
     shared.status(anchored === false ? 'Arrow placed. This area has little texture, so it may drift' : 'Arrow placed. Move your phone slowly to check it stays in place')
-    // The viewer switches to live on success. Let video travel alongside the
-    // result, keeping the lock and snapshot until the actual release arrives.
+    // Send the first live frame with the result. Keep the lock and snapshot until release.
     shared.frozen.liveFrameDue = true
     sendResult({type: MSG.ANNOTATION_RESULT, to: msg.from, ok: true, count: shared.markers.length, id: msg.id, kind: 'arrow', action: existing ? 'moved' : 'added', markerId, anchored})
   }
@@ -208,7 +205,7 @@ export function createPhoneMarkers(shared, {getScene, getCamera, getMode, getTra
     ctx.fillStyle = 'white'; ctx.font = 'bold 72px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(number), 64, 69)
     const badge = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(badgeCanvas), depthTest: false}))
     badge.position.y = 0.25; badge.scale.set(0.12, 0.12, 1)
-    // The body sits in its own group so the drop moves it while the group keeps the contact point
+    // Animate the body while keeping the contact point fixed.
     const body = new THREE.Group()
     body.add(shaft, tip, dot, badge)
     group.add(body)

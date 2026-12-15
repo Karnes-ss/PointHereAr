@@ -45,7 +45,7 @@ shared.terminalMessage = null
 
 shared.notice = connectionNotice(shared.$('connection-notice'))
 
-// The AR SDK expects Three.js here; application state stays in the shared object.
+// The AR SDK reads Three.js from the global scope.
 window.THREE = THREE
 if (shared.simulationEnabled) shared.simScene.src = '/sim-scene.jpg'
 shared.bindPhoneMedia()
@@ -75,7 +75,7 @@ const openRoom = () => {
       shared.finishJoinRequest(msg.participantId)
       shared.$('camera-off').classList.add('hidden')
       if (msg.auto) shared.joinedToast(msg.name)
-      // A reloaded page lets viewers back in without asking, but the camera only starts on a tap
+      // A returning viewer keeps approval. Camera startup still requires a tap.
       if ((msg.resumed || msg.auto) && !shared.running) {
         shared.$('startup').classList.remove('hidden')
         shared.status('They’re still in the room. Tap “Open camera” to keep sharing')
@@ -148,8 +148,7 @@ function suggestWatchingRoom() {
   shared.$('start-ar').onclick = () => { location.href = `/expert.html?room=${shared.resumeCode}` }
   shared.status(shared.terminalMessage)
 }
-// A computer that cannot open the AR camera would only hold a useless room against the account's
-// limit, so a new room waits for the camera check and computers are sent to the computer flow.
+// Check camera support before counting a new room against the account limit.
 function suggestComputerRoom() {
   shared.$('room-code').textContent = 'Not created'
   shared.$('start-ar').textContent = 'Create a room on a computer'

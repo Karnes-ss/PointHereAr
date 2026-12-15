@@ -77,7 +77,7 @@ Open <http://localhost:5173> and create an account. Then:
 - On a phone, tap **Share my camera** to start a room, and send the invite link to whoever will watch.
 - No phone at hand? Open <http://localhost:5173/phone.html?simulate=1> for a desktop simulation. It’s for working on the interface and can’t test spatial tracking.
 
-**Testing with a real phone** — Phone browsers only allow the camera on HTTPS pages, so a plain `http://` LAN address won’t work. For a quick test, run `cloudflared tunnel --url http://localhost:5173`, put the HTTPS address it prints into `PUBLIC_BASE_URL` in `.env`, and restart. If the phone and the computer are on different networks you’ll also need TURN; see the [deployment guide](docs/部署文档.md#不同网络测试不部署服务器时) (in Chinese).
+**Testing on a phone** — On a trusted LAN, stop the old server and run `npm run dev:mobile` with OpenSSL installed. Open [local setup](http://localhost:5173/mobile-setup) on the computer, verify and trust the certificate on the phone, then scan the camera QR code. For a temporary public tunnel on separate networks use `npm run dev:tunnel`. See the [deployment guide](docs/部署文档.md).
 
 **Production mode**:
 

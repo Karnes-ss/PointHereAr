@@ -67,7 +67,7 @@ try {
   await row(adminPage, account.username).getByRole('button', {name: `Enable ${account.username}`, exact: true}).click()
   await row(adminPage, account.username).getByRole('cell', {name: 'Active', exact: true}).waitFor()
   assert.equal((await normalContext.request.post(`${baseUrl}/api/login`, {data: account})).status(), 200)
-  console.log('PASS: 管理员真实登录与用户表操作，停用注销旧会话，启用后可登录，窄屏无横向溢出')
+  console.log('PASS: Admin sign-in and account controls revoke sessions on deactivation and fit narrow screens')
 
   await row(adminPage, account.username).getByRole('button', {name: `Reset password ${account.username}`, exact: true}).click()
   const dialog = adminPage.getByRole('dialog')
@@ -123,7 +123,7 @@ try {
   assert.match(roomCode, /^[A-Z2-9]{6}$/)
   assert.equal((await (await normalContext.request.get(`${baseUrl}/api/me`)).json()).mustChangePassword, false)
   assert.equal((await visitorContext.request.post(`${baseUrl}/api/login`, {data: {username: account.username, password: temporaryPassword}})).status(), 401)
-  console.log('PASS: 重置弹窗关闭清除，受限页面保留原地址并阻止建房，校验新密码后正常回原页面建房')
+  console.log('PASS: Closing the reset dialog clears the password. Restricted users resume room creation after setting a new password')
 
   await adminPage.getByRole('tab', {name: 'Rooms', exact: true}).click()
   await row(adminPage, roomCode).getByRole('cell', {name: account.username, exact: true}).waitFor()
@@ -137,7 +137,7 @@ try {
   assert.equal((await visitorContext.request.post(`${baseUrl}/api/login`, {data: {username: account.username, password: newPassword}})).status(), 200)
   await visitorPage.goto(`${baseUrl}/admin`)
   await visitorPage.waitForURL(`${baseUrl}/`)
-  console.log('PASS: 后台房间列表与结束通知，访客和普通账号不能进入后台，新密码可正常登录')
+  console.log('PASS: Admin room list and closure notices, guest and user access restrictions, and sign-in with the new password')
 } finally {
   await browser.close()
 }

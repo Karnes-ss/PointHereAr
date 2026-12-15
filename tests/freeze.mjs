@@ -199,7 +199,7 @@ try {
   await phone.evaluate(() => window.__setTracking('NORMAL'))
   await expert.getByText(/\(6 total\)/).waitFor({timeout: 5000})
 
-  console.log('PASS: 冻结对齐、轻微抖动、短暂跟踪波动自动放置、明显移动拒绝、空间画笔')
+  console.log('PASS: Freeze alignment, jitter tolerance, placement after tracking recovers, motion rejection and spatial drawing')
 } catch (error) {
   console.error('Freeze failure state:', await phone.locator('#phone-status').textContent(), await expert.locator('#expert-status').textContent(), await expert.locator('#video-status').textContent(), await expert.evaluate(() => {
     const video = document.querySelector('#live-video'), image = document.querySelector('#freeze-image'), overlay = document.querySelector('#annotation-overlay')

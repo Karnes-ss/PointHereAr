@@ -50,7 +50,7 @@ try {
   assert.equal((await api('/api/login', user)).status, 401)
   const additional = await api('/api/login', {...user, password: nextPassword})
   assert.equal(additional.status, 200)
-  console.log('PASS: 当前密码校验、新密码规则、拒绝相同密码、旧会话全部失效、新会话有效、旧密码拒绝')
+  console.log('PASS: Password changes validate both passwords, reject reuse, revoke old sessions and issue a fresh session')
 
   const lockedUser = testUser()
   const locked = await api('/api/register', lockedUser)
@@ -75,7 +75,7 @@ try {
   accounts.logout(race.token)
   await assert.rejects(inFlight, error => error.status === 401)
   assert.equal((await api('/api/login', raceUser)).status, 200, 'A revoked session cannot overwrite the password')
-  console.log('PASS: 改密失败复用登录锁定、受限会话拒绝自助接口、异步改密期间退出后不能写入')
+  console.log('PASS: Password changes respect login lockouts, restricted sessions and sign-out during a pending request')
 
   const phone = socket('role=phone', changed.cookie)
   const p = await phone.take('joined')
@@ -115,7 +115,7 @@ try {
   assert.equal(denied.status, 403)
   assert.equal(denied.body.error, 'Admin accounts must be removed by another admin')
   assert.equal((await me(adminLogin.cookie)).body.user.role, 'admin')
-  console.log('PASS: 注销级联会话、两种创建方式和等待房间全部结束、他人房间保留、原凭据失效、管理员禁止自助注销')
+  console.log('PASS: Account deletion revokes credentials and sessions, closes all owned rooms and preserves other rooms. Admins cannot delete themselves')
 } finally {
   await Promise.all(sockets.map(client => client.close()))
   rooms.close()
@@ -172,5 +172,5 @@ try {
   await page.getByRole('link', {name: 'Sign in', exact: true}).waitFor()
   assert.equal((await (await context.request.get(`${base}/api/me`)).json()).user, null)
   assert.equal((await context.request.post(`${base}/api/login`, {data: {...user, password: nextPassword}})).status(), 401)
-  console.log('PASS: 首页账号链接、账号页布局、改密校验与成功、其他设备退出、访客跳登录、确认后注销并退出')
+  console.log('PASS: Account navigation, layout, password validation, remote sign-out, guest redirects and confirmed deletion')
 } finally { await browser.close() }

@@ -39,7 +39,7 @@ const submit = page => page.getByRole('button', {name: 'Create account', exact: 
 for (const [id, user, secret, error] of [
   ['BU01', 'abc', password, 'Username must be 4–20 letters or digits'],
   ['BU02', 'a'.repeat(21), password, 'Username must be 4–20 letters or digits'],
-  ['BU03', '用户测试', password, 'Username must be 4–20 letters or digits'],
+  ['BU03', '\u7528\u6237\u6d4b\u8bd5', password, 'Username must be 4–20 letters or digits'],
   ['BU04', username(), 'x'.repeat(7), 'Password must be at least 8 characters'],
   ['BU05', username(), 'x'.repeat(129), 'Password can be at most 128 characters'],
 ]) test(`${id}: invalid registration input can be corrected and submitted`, () => scenario(id, async page => {
@@ -120,7 +120,7 @@ test('BU12: local invitation cannot falsely report a shareable link', () => scen
 test('BU13: empty, short and illegal room codes fail before navigation', () => scenario('BU13', async page => {
   await page.goto(`${base}/login`, {waitUntil: 'domcontentloaded'})
   await page.getByRole('button', {name: 'Join with a room code', exact: true}).click()
-  for (const code of ['', 'ABCDE', 'ABC!23', '中文房间号码']) {
+  for (const code of ['', 'ABCDE', 'ABC!23', '\u4e2d\u6587\u623f\u95f4\u53f7\u7801']) {
     await page.getByLabel('Room code', {exact: true}).fill(code)
     await page.getByRole('button', {name: 'Join room', exact: true}).click()
     await page.getByRole('alert').getByText('A room code is 6 letters or digits. Please check it', {exact: true}).waitFor()

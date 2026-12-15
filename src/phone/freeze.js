@@ -24,8 +24,7 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
     copy.width = Math.round(width * scale)
     copy.height = Math.round(height * scale)
     copy.getContext('2d').drawImage(shared.canvas, 0, 0, copy.width, copy.height)
-    // Pose, tracking status and projected handles must describe exactly the
-    // captured frame, even if the camera moves before encoding finishes.
+    // Snapshot pose, tracking and handles for this frame before async encoding.
     const frozen = {id: request.id, owner: request.owner, pose: shared.snapshotPose(), frame: getMode() === 'ar' ? sampleFrame(copy) : null}
     if (getMode() === 'ar') getCamera().updateMatrixWorld(true)
     const arrows = shared.markers.filter(marker => marker.type === 'arrow').map(marker => {
@@ -67,7 +66,7 @@ export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, send
 
   function requestFreeze(msg) {
     if (!shared.running) return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: 'The camera isn’t on yet'})
-    // A hidden page stops drawing frames, so waiting would only time out; tell both sides why right away
+    // Hidden pages stop rendering, so fail immediately.
     if (document.hidden) {
       shared.status('They tried to pause the view, but this page wasn’t in front. Keep this page open')
       return sendResult({type: MSG.FREEZE_RESULT, to: msg.from, id: msg.id, ok: false, reason: 'Their phone switched apps or locked. Ask them to return to the page'})

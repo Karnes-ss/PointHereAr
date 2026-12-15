@@ -13,7 +13,7 @@ test('WB01: redirect validation rejects off-site and control-character paths', (
   for (const input of [null, undefined, [], 0, '', 'https://outside.invalid', '//outside.invalid', '/\\outside.invalid', '/\t/outside.invalid', '/\u0000x', '/\u007fx']) {
     assert.equal(safeNext(input, '/account'), '/account')
   }
-  for (const input of ['/', '/account', '/expert?room=ABC234#view', '/路径?q=%20']) assert.equal(safeNext(input), input)
+  for (const input of ['/', '/account', '/expert?room=ABC234#view', '/\u8def\u5f84?q=%20']) assert.equal(safeNext(input), input)
   assert.equal(passwordUrl('//outside.invalid'), '/set-password?next=%2F')
 })
 

@@ -37,7 +37,7 @@ try {
   const twin = connect(`role=expert&room=${p.room}&name=Alex`), t = await twin.take('joined')
   assert.equal(t.name, 'Alex (guest) 2', 'Equal names stay distinguishable')
   await twin.take('approved'); await phone.take('approved')
-  console.log('PASS: 首次同意后排队者与后来者自动进入并通知手机，访客名清洗加 (guest)，重名编号，账号用用户名')
+  console.log('PASS: First approval admits queued and later viewers, notifies the phone and distinguishes guest names from usernames')
 
   // Asking each time brings requests back; an account let in before still comes back without asking.
   phone.send({type: 'join-policy', askEach: true}); await barrier(phone)
@@ -51,7 +51,7 @@ try {
   // Turning it off lets the waiting viewer in
   phone.send({type: 'join-policy', askEach: false})
   assert.equal((await asking.take('approved')).auto, true); await phone.take('approved')
-  console.log('PASS: 打开逐个同意后新人需要同意，已同意过的账号回来不再询问，关闭后等待者自动进入')
+  console.log('PASS: Per-viewer approval remembers returning accounts. Disabling it admits waiting viewers')
 
   // Someone the phone turned down is always asked, by credential and by account.
   for (const viewer of [first, waiting, twin, asking, back]) { viewer.send({type: 'leave'}); await phone.take('peer-left') }
@@ -68,14 +68,14 @@ try {
   assert.equal(guestAgain.messages.some(msg => msg.type === 'approved'), false)
   assert.equal(accountAgain.messages.some(msg => msg.type === 'approved'), false)
   assert.ok(asked(phone, ga.participantId) && asked(phone, sa.participantId))
-  console.log('PASS: 被拒绝的访客凭据和账号再次进入仍需手机同意')
+  console.log('PASS: Rejected guests and accounts must obtain approval again')
 
   // The setting survives a phone reconnect
   phone.send({type: 'join-policy', askEach: true}); await barrier(phone)
   await phone.close()
   const phoneBack = connect(`role=phone&room=${p.room}&token=${p.token}`, 'owner')
   assert.equal((await phoneBack.take('joined')).askEach, true)
-  console.log('PASS: 手机重连后读回逐个同意设置')
+  console.log('PASS: The phone retains its approval setting after reconnecting')
 
   // A different phone taking over an invited camera seat decides afresh: nobody is let in without asking.
   const host = connect('role=expert&create=1', 'host'), h = await host.take('joined')
@@ -89,7 +89,7 @@ try {
   assert.equal(otherPhone.messages.some(msg => msg.type === 'approved'), false)
   const newcomer = connect(`role=expert&room=${h.room}`, 'host-friend'), n = await newcomer.take('joined')
   assert.equal((await otherPhone.take('join-request')).participantId, n.participantId)
-  console.log('PASS: 受邀手机换人接管后同意清零，原观看者与新来者都需重新同意')
+  console.log('PASS: Replacing the invited phone requires fresh consent for all viewers')
 } finally {
   for (const client of clients) await client.close().catch(() => {})
   service.close(); server.close()

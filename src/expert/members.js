@@ -13,7 +13,7 @@ export function createExpertMembers(shared) {
     shared.$('annotation-owner').textContent = lock?.holder ? `${other ? `${lock.name} is annotating` : 'You’re annotating'}` : ''
     shared.$('annotation-owner').classList.toggle('hidden', !lock?.holder)
     shared.$('clear-expert').classList.toggle('hidden', !shared.isCreator)
-    // The creator ends the room for everyone; leaving is then the quieter choice
+    // Only the creator can end the room for everyone.
     shared.$('end-room').classList.toggle('hidden', !shared.isCreator)
     shared.$('leave-room').className = shared.isCreator ? 'glass glass-btn' : 'end'
   }

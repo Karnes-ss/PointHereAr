@@ -62,7 +62,7 @@ try {
 
   phone.send({type: 'end-room'})
   await expert.take('ended')
-  console.log('PASS: 邀请审批前阻断、拒绝、批准后通信、房间隔离、结束会话')
+  console.log('PASS: Blocked access before approval, declined invites, messaging after approval, room isolation and termination')
 } finally {
   clients.forEach(client => client.ws.close())
 }

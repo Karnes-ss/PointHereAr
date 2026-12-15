@@ -51,4 +51,4 @@ const beforeFreeze = draws
 now = 1010
 camera.updateSharedFrame()
 assert.equal(draws, beforeFreeze + 1, 'Freeze requests should bypass normal throttling')
-console.log('PASS: 拥堵时丢弃备用帧且保留控制消息、恢复后发送新帧、15 帧采集与冻结即时更新')
+console.log('PASS: Congestion drops previews and preserves controls. Fresh previews resume after congestion. Capture runs at 15 fps with immediate freeze updates')

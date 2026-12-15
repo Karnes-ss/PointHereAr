@@ -17,13 +17,13 @@ assert.equal(issued.credential, createHmac('sha1', 'shared-secret').update(issue
 assert.equal(createIceServers({TURN_URLS: turn, TURN_SECRET: 's'}, () => 0)()[1].username, '86400:guest', 'Default lifetime is one day')
 
 for (const [env, message] of [
-  [{TURN_URLS: turn, TURN_SECRET: 's', TURN_USERNAME: 'u', TURN_CREDENTIAL: 'p'}, /只能二选一/],
-  [{TURN_SECRET: 's'}, /必须设置 TURN_URLS/],
-  [{TURN_URLS: turn, TURN_USERNAME: 'u'}, /同时设置/],
-  [{TURN_URLS: 'stun:203.0.113.5:3478', TURN_SECRET: 's'}, /只能包含 turn/],
+  [{TURN_URLS: turn, TURN_SECRET: 's', TURN_USERNAME: 'u', TURN_CREDENTIAL: 'p'}, /cannot be combined/],
+  [{TURN_SECRET: 's'}, /Set TURN_URLS/],
+  [{TURN_URLS: turn, TURN_USERNAME: 'u'}, /both TURN_USERNAME and TURN_CREDENTIAL/],
+  [{TURN_URLS: 'stun:203.0.113.5:3478', TURN_SECRET: 's'}, /only turn:/],
   [{TURN_URLS: turn, TURN_SECRET: 's', TURN_TTL: '30'}, /TURN_TTL/],
 ]) assert.throws(() => createIceServers(env), message)
-console.log('PASS: 固定与临时 TURN 凭据、coturn 共享密钥算法、默认有效期及配置校验')
+console.log('PASS: Fixed and temporary TURN credentials, HMAC, default lifetime and configuration checks')
 
 // ?turn-only=1 makes every connection use the relay only
 globalThis.location = {search: '?turn-only=1', protocol: 'http:', host: 'localhost'}
@@ -32,4 +32,4 @@ globalThis.RTCPeerConnection = class { constructor(options) { config = options }
 const {createPeer} = await import('../src/room.js')
 createPeer(() => {}, () => {}, () => {}, [{urls: 'turn:203.0.113.5:3478'}]).close()
 assert.equal(config.iceTransportPolicy, 'relay')
-console.log('PASS: 地址带 turn-only=1 时只走中继')
+console.log('PASS: turn-only=1 forces relay transport')

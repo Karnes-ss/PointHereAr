@@ -95,7 +95,7 @@ try {
   await phone.waitForFunction(() => [...document.querySelectorAll('audio[data-viewer-id]')].filter(element => element.srcObject?.getAudioTracks()[0]?.readyState === 'live').length === 3)
   assert.equal(await a.locator('#clear-expert').isVisible(), true)
   for (const page of [b, c]) assert.equal(await page.locator('#clear-expert').isHidden(), true)
-  console.log('PASS: 同一链接三观看者（首位同意后其余自动进入并提示）、创建者邀请/清除、无凭据加入和三角音频连接')
+  console.log('PASS: Shared invite, guest access, first-viewer approval, creator controls and three-way audio')
 
   await freeze(a)
   for (const page of [b, c]) await page.locator('#annotation-owner').getByText(`${owner.username} is annotating`, {exact: true}).waitFor()
@@ -125,7 +125,7 @@ try {
     await c.screenshot({path: `test-results/viewer-session-${width}.png`})
   }
   await a.getByRole('button', {name: 'Back to live', exact: true}).click()
-  console.log('PASS: 标注权互斥、忙碌提示与界面释放/切换、创建者清除、窄屏横屏工具无覆盖')
+  console.log('PASS: Exclusive annotation control, busy notices, handoff, creator-only clear and narrow landscape toolbar layout')
 
   await pc.setOffline(true)
   await phone.evaluate(() => window.dispatchEvent(new Event('offline')))
@@ -137,7 +137,7 @@ try {
   await pc.setOffline(false)
   await phone.evaluate(() => window.dispatchEvent(new Event('online')))
   for (const page of [a, b, c]) await live(page)
-  console.log('PASS: 手机短暂断线不影响观看者相互语音，恢复后各自视频重新接通')
+  console.log('PASS: Viewer audio survives a brief phone outage and video reconnects for each viewer')
 
   await c.evaluate(() => {
     const mesh = window.__pcs.find(pc => pc.getTransceivers().every(t => t.receiver.track.kind === 'audio'))
@@ -166,5 +166,5 @@ try {
   await phone.getByRole('button', {name: 'End room', exact: true}).click()
   await b.getByText('They ended sharing', {exact: true}).waitFor()
   assert.deepEqual(errors, [])
-  console.log('PASS: 语音失败仅成员提示、移出停媒体不重连、创建者离开房间继续、手机结束全体退出')
+  console.log('PASS: Per-member audio warnings, media shutdown on removal, room continuity after creator exit and termination by phone')
 } finally { await browser.close() }

@@ -52,7 +52,6 @@ export function createExpertOverlay(shared) {
     if (!points) stroke = null
     shared.overlayContext.clearRect(0, 0, width, height)
     if (points) {
-      // Keep the same caps when an entire burst of pen events paints at once.
       shared.overlayContext.lineCap = 'round'
       shared.overlayContext.lineJoin = 'round'
     }
@@ -94,8 +93,7 @@ export function createExpertOverlay(shared) {
   }
 
   function pointOnOverlay(event) {
-    // The transformed bounding box includes the translation and scale, so these ratios
-    // invert the view transform back into the original image's 0–1 space.
+    // The bounding box already includes pan and zoom.
     const rect = shared.overlay.getBoundingClientRect()
     return {
       x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),

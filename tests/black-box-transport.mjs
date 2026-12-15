@@ -35,10 +35,10 @@ function raw(path, chunks, {length, cookie, type = 'application/json'} = {}) {
 
 for (const chunked of [false, true]) for (const bytes of [4095, 4096, 4097]) {
   test(`BH01/${chunked ? 'chunked' : 'length'}/${bytes}: JSON byte limit preserves registration atomicity`, {timeout: 15000}, async () => {
-    const user = username(), original = JSON.stringify({username: user, password, padding: '汉'})
+    const user = username(), original = JSON.stringify({username: user, password, padding: '\u6c49'})
     const body = Buffer.from(original.slice(0, -2) + 'a'.repeat(bytes - Buffer.byteLength(original)) + '"}')
     assert.equal(body.length, bytes)
-    const split = body.indexOf(Buffer.from('汉')) + 1
+    const split = body.indexOf(Buffer.from('\u6c49')) + 1
     const result = await raw('/api/register', [body.subarray(0, split), body.subarray(split, bytes - 1), body.subarray(bytes - 1)],
       chunked ? {} : {length: bytes})
     assert.equal(result.status, bytes <= 4096 ? 201 : 413)
@@ -77,7 +77,7 @@ for (const [path, method] of [
 })
 
 test('BH04: fragmented Unicode password survives registration and login without byte corruption', async () => {
-  const user = username(), secret = '密码😀é边界123', body = Buffer.from(JSON.stringify({username: user, password: secret}))
+  const user = username(), secret = '\u5bc6\u7801😀é\u8fb9\u754c123', body = Buffer.from(JSON.stringify({username: user, password: secret}))
   const result = await raw('/api/register', [...body].map(byte => Buffer.from([byte])))
   assert.equal(result.status, 201)
   assert.equal((await json('/api/login', {method: 'POST', body: {username: user, password: secret}})).status, 200)

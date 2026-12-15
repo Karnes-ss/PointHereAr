@@ -1,5 +1,5 @@
 # One server: the app behind Caddy (HTTPS on the public IP), and coturn for media relay.
-# Values come from .env beside this file; see .env.example and README “部署”.
+# See .env.example for deployment settings.
 
 # Docker keeps container logs forever by default; cap them (they hold visitors' IP addresses)
 x-logging: &logging

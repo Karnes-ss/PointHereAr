@@ -4,6 +4,7 @@ import qrcode from 'qrcode-generator'
 import {currentUser, logout, type User} from '@/lib/session'
 import {invitationLink} from '@/src/share-link.js'
 import {RoomCodeForm} from '@/components/room-code-form'
+import mobile from '@/locales/mobile.json'
 
 function HomeActions({isComputer}: {isComputer: boolean}) {
   return <div className="home-actions">{isComputer
@@ -14,25 +15,41 @@ function HomeActions({isComputer}: {isComputer: boolean}) {
 export default function HomePage() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [qrSvg, setQrSvg] = useState<string | null>(null)
+  const [lanSetup, setLanSetup] = useState(false)
   const [isComputer, setIsComputer] = useState(false)
   useEffect(() => { setIsComputer(!matchMedia('(pointer: coarse)').matches) }, [])
   useEffect(() => { currentUser().then(setUser) }, [])
   useEffect(() => {
     let active = true
+    let revision = 0
+    let lastLink = ''
     async function loadQr() {
+      const request = ++revision
       try {
         const link = await invitationLink('/phone.html')
+        if (!active || request !== revision || link === lastLink) return
         const qr = qrcode(0, 'M')
         qr.addData(link)
         qr.make()
-        if (active) setQrSvg(qr.createSvgTag({margin: 8, scalable: true}))
+        setQrSvg(qr.createSvgTag({margin: 8, scalable: true}))
+        lastLink = link
+        setLanSetup(process.env.NODE_ENV === 'development' && location.protocol === 'http:' &&
+          new URL(link).port === String(Number(location.port) + 1) && /^https:\/\/[\d.]+:/.test(link))
       } catch {
-        // A local-only address cannot be opened by a phone: omit the whole card.
-        if (active) setQrSvg(null)
+        // A phone cannot reach the computer's loopback address.
+        if (active && request === revision) {
+          lastLink = ''
+          setQrSvg(null)
+        }
       }
     }
     void loadQr()
-    return () => { active = false }
+    // Restarting the tunnel can change the address.
+    if (process.env.NODE_ENV === 'development') window.addEventListener('focus', loadQr)
+    return () => {
+      active = false
+      window.removeEventListener('focus', loadQr)
+    }
   }, [])
   const signOut = async () => { await logout(); setUser(null) }
 
@@ -62,7 +79,12 @@ export default function HomePage() {
                 <div className="home-screen"><img src="/showcase/viewer.webp" alt="Viewer's computer with an arrow on the frozen image" /></div>
                 <div className="home-phone"><img src="/showcase/phone-arrow.webp" alt="Phone camera with the arrow on the screw" /></div>
               </div>
-              {qrSvg && <div className="home-qr-card"><div className="home-qr" role="img" aria-label="Scan to open the camera sharing page" dangerouslySetInnerHTML={{__html: qrSvg}} /><div><b>Open on your phone</b><span>Scan to share your camera</span></div></div>}
+              {qrSvg && <div className="home-qr-card">
+                <div className="home-qr" role="img" aria-label="Scan to open the camera sharing page" dangerouslySetInnerHTML={{__html: qrSvg}} />
+                <div><b>Open on your phone</b>
+                  {lanSetup ? <a href="/mobile-setup">{mobile.link[0]}<br /><span lang="zh-CN">{mobile.link[1]}</span></a> : <span>Scan to share your camera</span>}
+                </div>
+              </div>}
             </div>
           </div>
 

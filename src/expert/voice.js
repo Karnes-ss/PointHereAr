@@ -1,7 +1,7 @@
 import {MSG} from '../protocol.js'
 import {createPeer} from '../room.js'
 
-// Audio between viewers has independent peers and never rebuilds the phone connection.
+// Viewer audio uses separate peers so reconnects leave the phone stream intact.
 export function createExpertVoice(shared) {
   const peers = shared.voicePeers = new Map()
   function closeVoice(id) {
@@ -26,7 +26,7 @@ export function createExpertVoice(shared) {
       if (peers.get(id) !== c) return
       c.failed = state === 'failed' || state === 'disconnected'
       if (state === 'connected') c.iceRestarted = false
-      // The side that started the call looks once for a new network path; a lasting failure shows “No audio”
+      // Only the caller retries ICE, once per outage.
       else if (c.failed && c.initiator && !c.iceRestarted) {
         c.iceRestarted = true
         setTimeout(() => {
@@ -35,7 +35,7 @@ export function createExpertVoice(shared) {
       }
       shared.renderMembers()
     }, shared.iceServers, async pc => {
-      // Answer on the transceiver created by the remote offer, rather than adding another m-line.
+      // Reuse the offered transceiver to avoid an extra audio m-line.
       const audio = pc.getTransceivers().find(t => t.receiver.track.kind === 'audio')
       audio.direction = 'sendrecv'
       c.sender = audio.sender

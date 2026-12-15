@@ -1,5 +1,4 @@
-// Keep the existing data-URL wire format, but let the browser schedule JPEG
-// encoding outside the camera callback. Older canvases only support toDataURL.
+// Encode asynchronously where supported and keep the data URL wire format.
 export function encodeJpeg(canvas, quality, done) {
   const failed = () => done(null)
   try {

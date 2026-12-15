@@ -124,7 +124,6 @@ export function createExpertLobby(shared) {
     loadMyRooms()
   }
 
-  // The initiator's open rooms, so reaching the room limit always comes with a way out
   async function loadMyRooms() {
     let rooms
     try {

@@ -42,12 +42,12 @@ try {
   now += 300_001; service.sweep()
   const expired = connect(`role=expert&room=${p.room}&token=${f.token}`), e = await expired.take('joined')
   assert.notEqual(e.token, f.token)
-  // The phone already agreed once, so an expired credential joins afresh without asking
+  // Prior consent covers new joins with expired credentials.
   assert.equal((await expired.take('approved')).auto, true); await phone.take('approved')
   assert.equal(phone.messages.some(msg => msg.type === 'join-request' && msg.participantId === e.participantId), false)
   phone.send({type: 'remove', participantId: e.participantId}); await expired.take('ended')
   assert.equal((await connect(`role=expert&room=${p.room}&token=${e.token}`).take('error')).code, 'REMOVED')
-  console.log('PASS: 待审批离开立即腾位且无断网通知、过期凭据作为新人自动进入、移出凭据仍被拒绝')
+  console.log('PASS: Pending guests release seats silently on exit. Expired credentials allow fresh entry but removed credentials stay blocked')
 
   const creator = connect('role=expert&create=1', 'viewer-owner'), c = await creator.take('joined')
   const camera = connect(`role=phone&room=${c.room}`); await camera.take('joined'); await camera.take('join-request')
@@ -62,7 +62,7 @@ try {
   const recovered = connect(`role=expert&room=${c.room}&token=${c.token}`), r = await recovered.take('joined')
   assert.equal(r.isCreator, true); assert.equal(r.participantId, c.participantId)
   await approve(camera, recovered, r)
-  console.log('PASS: 未审批的创建者离线不占名额、恢复不突破上限且保留创建者身份')
+  console.log('PASS: Offline unapproved creators free a seat and retain ownership without bypassing capacity on return')
 
   // Repeated recreation must not exhaust the quota for either creator role.
   for (const role of ['phone', 'expert']) {
@@ -86,14 +86,14 @@ try {
   await connect('role=expert&create=1', 'waiting-owner').take('joined')
   assert.equal(service.rooms.has(w.room), true)
   assert.equal(service.rooms.has(c.room), true, 'Other accounts are unaffected')
-  console.log('PASS: 两种创建方式连续重建释放空房、保留已激活房间和在线受邀者、不清理他人房间')
+  console.log('PASS: Repeated room creation reclaims only unused rooms and preserves active rooms, online invitees and other owners')
 
-  // Leaving and ending: only the creator ends the room, and their account finds the seat from any tab.
+  // The creator can recover a seat from another tab.
   const host = connect('role=expert&create=1', 'host'), h = await host.take('joined')
   const cam = connect(`role=phone&room=${h.room}`); await cam.take('joined')
   await approve(cam, host, h)
   const guest = connect(`role=expert&room=${h.room}`), g = await guest.take('joined')
-  // The camera already agreed when the host joined, so later viewers come straight in
+  // Host approval covers later viewers.
   assert.equal((await guest.take('approved')).auto, true); await cam.take('approved')
   guest.send({type: 'end-room'}); await barrier(guest)
   assert.equal(service.rooms.has(h.room), true, 'Only the creator ends a room')
@@ -123,13 +123,13 @@ try {
   assert.equal((await ph2.take('joined')).token, pj.token, 'The phone owner resumes without the stored token')
   assert.equal((await connect(`role=phone&room=${pj.room}`, 'stranger').take('error')).code, 'ROLE_TAKEN')
 
-  // A second tab of the same creator takes the seat and tells the first one, which then stops instead of taking it back.
+  // The new tab takes over. The old tab must stop reconnecting.
   const firstTab = connect('role=expert&create=1', 'two-tabs'), ft = await firstTab.take('joined')
   const secondTab = connect(`role=expert&room=${ft.room}`, 'two-tabs')
   assert.equal((await secondTab.take('joined')).participantId, ft.participantId)
   assert.equal((await firstTab.take('ended')).code, 'REPLACED')
 
-  // The invited phone reopens its link without the old page: it gets the camera back, and every viewer asks again.
+  // Reopening the invite restores the camera and resets consent.
   const inviter = connect('role=expert&create=1', 'inviter'), iv = await inviter.take('joined')
   const oldCamera = connect(`role=phone&room=${iv.room}`), oc = await oldCamera.take('joined')
   await approve(oldCamera, inviter, iv)
@@ -158,7 +158,7 @@ try {
     assert.equal((await ph2.take('ended')).code, 'OWNER_ENDED')
     assert.deepEqual((await (await call('/api/rooms/mine', 'phone-owner')).json()).rooms, [])
   } finally { await new Promise(resolve => api.close(resolve)) }
-  console.log('PASS: 主动离开立即腾位、仅创建者可结束、同账号换标签页恢复创建者、移出按账号生效、第二个标签页接管并通知第一个、受邀手机换页面接回相机且需重新同意、我的房间接口只管自己的房间')
+  console.log('PASS: Seat release, creator recovery, tab takeover, account removal, camera handoff with renewed consent and owner-only room management')
 } finally {
   await Promise.all(clients.map(client => client.close()))
   service.close(); await new Promise(resolve => server.close(resolve))

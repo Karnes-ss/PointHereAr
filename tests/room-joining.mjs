@@ -86,7 +86,7 @@ try {
   guesses.reset('expiry')
   for (let i = 0; i < 9; i++) assert.equal(guesses.fail('expiry'), false)
   console.log('PASS: invited phone joins the correct room; invalid room is rejected')
-  console.log('PASS: 连续十次错误锁定、加入清零、按 IP 隔离、十分钟过期与定期清理')
+  console.log('PASS: Ten failed joins lock the IP. Success resets the counter and periodic cleanup removes expired entries after ten minutes')
 } finally {
   clients.forEach(client => client.ws.close())
   fixture?.close()

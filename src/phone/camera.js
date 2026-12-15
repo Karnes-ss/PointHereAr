@@ -20,7 +20,7 @@ export function createPhoneCamera(shared) {
   shared.arCompatible = true
   shared.arStartupTimer = null
   shared.arAttemptFailed = false
-  // Keep only the latest SDK frame. Most frames have no anchor to look up.
+  // Index the latest SDK frame only when placing an anchor.
   let latestPoints, indexedPoints
   Object.defineProperty(shared, 'worldPoints', {
     get() {
@@ -78,8 +78,7 @@ export function createPhoneCamera(shared) {
     relayDue = false
   }
 
-  // Stopping WebRTC completely slows the first new frame after release.
-  // Keep a warm track under the still, and never slow a second live viewer.
+  // Keep the track active for quick resume. Throttle only when all viewers are frozen.
   function captureInterval() {
     if (!shared.stream || !shared.connections) return FRAME_MS
     let interval = Infinity
@@ -93,8 +92,7 @@ export function createPhoneCamera(shared) {
   }
 
   function refreshLiveView() {
-    // A fast release may follow the arrow frame by only a few milliseconds.
-    // Count that frame towards the live cadence rather than copying it twice.
+    // Count the last arrow frame toward the live interval to avoid a duplicate copy.
     const copiedAt = shared.frozen?.liveFrameAt
     const primed = copiedAt != null && lastInterval === FROZEN_FRAME_MS
     nextFrameAt = primed ? copiedAt + FRAME_MS : 0
@@ -103,8 +101,7 @@ export function createPhoneCamera(shared) {
   }
 
   function updateSharedFrame() {
-    // A WebGL drawing buffer may be cleared as soon as onRender returns.
-    // Sample the local preview here without starting a capture track.
+    // Sample before WebGL clears the buffer on return from onRender.
     if (sampleDue) { sampleDue = false; sampleTone() }
     if (!shared.approved || document.hidden) return
     const now = performance.now()
@@ -122,8 +119,7 @@ export function createPhoneCamera(shared) {
     if (wake) nextFrameAt = 0
     lastInterval = interval
     if (interval === Infinity) {
-      // No active video sender. Scale directly from this render to JPEG,
-      // skipping both the large WebRTC canvas and a second resampling pass.
+      // Scale directly to JPEG when no WebRTC sender needs the shared canvas.
       if (targets?.length) sendPreview(targets, shared.canvas)
       return
     }
@@ -134,13 +130,11 @@ export function createPhoneCamera(shared) {
         shared.frozen.liveFrameAt = now
       }
       if (wake || resumeFrames) {
-        // If the first paint misses capture, request the next regular paint
-        // too. No extra draws, timers or change to the steady-state rate.
+        // Capture can miss the first paint, so request the next scheduled paint too.
         try { shared.stream?.getVideoTracks?.()[0]?.requestFrame?.() } catch {}
         if (resumeFrames) resumeFrames--
       }
-      // Preserve the cadence across small scheduling delays. After a pause
-      // start a fresh period, never replay the missed frames in a burst.
+      // Absorb small delays and skip missed frames after a pause.
       const late = now - nextFrameAt
       nextFrameAt = !freezeDue && late >= 0 && late < interval / 2
         ? nextFrameAt + interval : now + interval
@@ -164,8 +158,7 @@ export function createPhoneCamera(shared) {
       try {
         shared.stream = shared.sharedCanvas.captureStream(CAPTURE_FPS)
       } catch (error) {
-        // Some browsers expose captureStream but reject every attempt. Retry
-        // the next frame once, then keep the JPEG path running between probes.
+        // Some browsers expose captureStream but reject it. Use JPEG between retries.
         if (++captureFailures === 1) console.warn('Composited WebRTC capture unavailable; using relay', error)
         else retryCaptureAt = performance.now() + 1000 * 2 ** Math.min(3, captureFailures - 2)
         return true
@@ -195,11 +188,11 @@ export function createPhoneCamera(shared) {
     shared.$('start-ar').disabled = true
     shared.$('start-ar').textContent = 'Preparing camera…'
     try {
-      // Upgrade these pinned SDK versions together, then regress on real phones.
+      // Upgrade the SDK scripts together and test on real phones.
       const extras = 'https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1.0.0/dist/xrextras.js'
       const landing = 'https://cdn.jsdelivr.net/npm/@8thwall/landing-page@1.0.0/dist/landing-page.js'
       const engine = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js'
-      // Fetch in parallel but keep the SDK's execution order and error handling.
+      // Preload in parallel and execute in SDK order.
       for (const href of [landing, engine]) {
         const link = document.createElement('link')
         link.rel = 'preload'; link.as = 'script'; link.crossOrigin = 'anonymous'; link.href = href
@@ -217,7 +210,6 @@ export function createPhoneCamera(shared) {
         shared.$('start-ar').disabled = true
         shared.$('start-ar').textContent = 'Use a phone for the camera'
         shared.updateApprovalButton()
-        // Desktop simulation is already running; keep its status instead of telling the tester to use a phone
         if (shared.mode !== 'simulate') shared.status('This device or browser can’t open the AR camera. Use Safari on iPhone or Chrome on Android')
         return
       }
@@ -261,8 +253,7 @@ export function createPhoneCamera(shared) {
         window.XRExtras.FullWindowCanvas.pipelineModule(),
         window.XRExtras.Loading.pipelineModule(),
         window.XRExtras.RuntimeError.pipelineModule(),
-        // On return from another app or the lock screen the engine alone only replays its video; this
-        // module resumes the session, which reopens the camera if the system has closed it meanwhile.
+        // Resume the AR session to reopen a camera closed while the page was hidden.
         window.XRExtras.PauseOnHidden.pipelineModule(),
         {
           name: 'remote-guidance',
@@ -334,7 +325,7 @@ export function createPhoneCamera(shared) {
     const ctx = shared.sim.ctx, w = shared.canvas.width, h = shared.canvas.height
     ctx.fillStyle = '#f5f5f7'; ctx.fillRect(0, 0, w, h)
     ctx.save(); ctx.translate(-shared.sim.x, -shared.sim.y)
-    // The photo is 1200 x 900; crop a portrait slice around the bracket so nothing is stretched
+    // Crop the 1200 × 900 photo around the bracket for portrait mode.
     if (shared.simScene.complete && shared.simScene.naturalWidth) ctx.drawImage(shared.simScene, 390, 0, 660, 900, -40, 0, 880, 1200)
     shared.markers.forEach(mark => {
       ctx.strokeStyle = shared.markCss; ctx.lineWidth = 7
@@ -345,7 +336,7 @@ export function createPhoneCamera(shared) {
         ctx.stroke()
         return
       }
-      // Flat version of makeArrow(): shaft, downward cone, white contact dot at the tip, number plate above
+      // Match the 3D arrow in makeArrow().
       ctx.save()
       if (mark.droppedAt && now - mark.droppedAt < DROP_MS) {
         ctx.translate(0, -dropHeight(now - mark.droppedAt) * 70)
@@ -418,8 +409,7 @@ export function createPhoneCamera(shared) {
     try {
       shared.relayContext.drawImage(source, 0, 0, width, height)
     } catch (error) { console.warn('Relay preview unavailable', error); return }
-    // Only one lossy preview may be outstanding. Never send it to a new
-    // audience, or after a transport recovered while the JPEG was encoded.
+    // Encode one preview at a time and recheck the original recipients before sending.
     encoding = true
     encodeJpeg(canvas, 0.48, image => {
       encoding = false

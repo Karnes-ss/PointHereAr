@@ -33,7 +33,7 @@ try {
   // First-join expiry must not interrupt an activated room or its recovery.
   await new Promise(resolve => setTimeout(resolve, 420))
   await replacement.close(); await phone.take('peer-left')
-  // Keep the newcomer pending: an activated room otherwise lets later viewers straight in
+  // Ask for each viewer so the newcomer stays pending.
   phone.send({type: 'join-policy', askEach: true})
   const stranger = connect(`role=expert&room=${p.room}`)
   const newcomer = await stranger.take('joined')
@@ -73,7 +73,7 @@ try {
   await new Promise(resolve => setTimeout(resolve, 270))
   const expired = connect(`role=phone&room=${owned.room}&token=${guestJoined.token}`)
   assert.match((await expired.take('error')).message, /doesn’t exist|expired/)
-  console.log('PASS: 双方凭据、免二次同意、首次邀请过期仍可恢复、恢复窗口不延长、超时及结束后禁止恢复')
+  console.log('PASS: Both roles resume with existing credentials and consent after invite expiry but cannot extend the deadline or rejoin an ended room')
 } finally {
   await Promise.all(clients.map(client => client.close()))
   service.close()
@@ -115,7 +115,7 @@ try {
       await offlineContext.setOffline(true)
       await offlineContext.pages()[0].evaluate(() => window.dispatchEvent(new Event('offline')))
     }
-    // The viewer's own outage says so; the phone's outage is described as the other side being away
+    // Distinguish a local outage from the phone going offline.
     await expert.locator('#connection-notice').getByText(offlineContexts.includes(expertContext) ? /Connection lost\. Reconnecting/ : /They disconnected\. Waiting for them to come back/).waitFor()
     await phone.waitForTimeout(2200)
     for (const offlineContext of offlineContexts) {
@@ -128,7 +128,7 @@ try {
     assert.equal(await expert.locator('#freeze-stage').isHidden(), true, 'Recovery returns to live video')
   }
   assert.equal(await markerCount(), 1, 'Existing spatial annotations survive both reconnections')
-  console.log('PASS: 两端短暂断网后自动恢复视频、双向语音和已有标注，帮助端回到实时画面')
+  console.log('PASS: Both sides recover video, two-way audio and annotations after a brief outage. The viewer returns to live video')
 
   // Refusal must release an already-open microphone and any permission request still in flight.
   for (const gate of [false, true]) {
@@ -157,9 +157,9 @@ try {
     await viewer.waitForFunction(() => window.__streams.every(stream => stream.getTracks().every(track => track.readyState === 'ended')))
     await viewer.close(); await camera.close()
   }
-  console.log('PASS: 被拒绝后关闭麦克风，尚未完成的权限请求不能重新挂流')
+  console.log('PASS: Rejection stops the microphone and discards late permission grants')
 
-  // A fake clock checks the full five-minute client deadline without waiting five minutes.
+  // Simulate the five-minute recovery deadline.
   await expert.clock.install()
   await expertContext.setOffline(true)
   await expert.evaluate(() => window.dispatchEvent(new Event('offline')))
@@ -212,7 +212,7 @@ try {
   const stopped = await transport.evaluate(() => window.__attempts.length)
   await transport.clock.fastForward(301_000)
   assert.equal(await transport.evaluate(() => window.__attempts.length), stopped)
-  console.log('PASS: 五分钟失败提示与停止重试，1/2/4/8/15 秒退避、重连使用原凭据、被拒绝后停止')
+  console.log('PASS: Retries reuse credentials, back off at 1/2/4/8/15 seconds and stop on rejection or five-minute timeout')
 } finally {
   await browser.close()
 }

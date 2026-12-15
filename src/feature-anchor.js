@@ -8,8 +8,7 @@ function finitePosition(position) {
   return position && Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z)
 }
 
-// At most 12 values per coordinate. Sort a scratch copy so the three
-// coordinates of each original sample stay together for outlier rejection.
+// Sort a copy to preserve each sample's XYZ coordinates for outlier rejection.
 function median(values, count, sorted) {
   for (let i = 0; i < count; i++) {
     const value = values[i]

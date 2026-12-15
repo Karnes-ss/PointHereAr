@@ -66,8 +66,7 @@ export function createExpertZoom(shared) {
       shared.touches.set(event.pointerId, {x: event.clientX, y: event.clientY})
       shared.freezeStage.setPointerCapture(event.pointerId)
       if (shared.touches.size >= 2) {
-        // A second finger cancels the in-progress annotation. The remaining finger
-        // stays in navigation mode until every finger has lifted.
+        // After a pinch, suppress annotations until all fingers lift.
         shared.gesture = null; shared.touchAction = null; shared.touchNavigation = true
         shared.startPinch(); shared.drawOverlay()
         return

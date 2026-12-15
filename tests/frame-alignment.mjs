@@ -24,4 +24,4 @@ assert.deepEqual(shiftPoint([0.5, 0.5], alignment), [0.5 + 7 / width, 0.5 - 5 / 
 const plain = {width, height, pixels: new Uint8Array(width * height).fill(100)}
 assert.equal(alignFrames(plain, plain, {x: 0.5, y: 0.5}), null, 'Uniform surfaces must not invent a registration')
 assert.equal(alignFrames(before, {width: width - 1, height, pixels: shifted}, {x: 0.5, y: 0.5}), null, 'Orientation or size changes must be rejected')
-console.log('PASS: 冻结帧轻微平移对齐、低纹理和画面尺寸异常保守拒绝')
+console.log('PASS: Frozen frames align small shifts and reject low texture or invalid dimensions')

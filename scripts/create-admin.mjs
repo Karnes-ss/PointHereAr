@@ -1,17 +1,18 @@
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
 import {createAccounts} from '../server/accounts.js'
+import {label, message} from './messages.mjs'
 
 async function readPasswords() {
   if (!process.stdin.isTTY) {
     const input = createInterface({input: process.stdin})
     const lines = input[Symbol.asyncIterator]()
     try {
-      process.stdout.write('管理员密码：')
+      process.stdout.write(label('adminPassword'))
       const first = await lines.next()
-      process.stdout.write('确认密码：')
+      process.stdout.write(label('confirmPassword'))
       const second = await lines.next()
-      if (first.done || second.done) throw new Error('请填写密码并确认')
+      if (first.done || second.done) throw new Error(message('passwordRequired'))
       return [first.value, second.value]
     } finally { input.close() }
   }
@@ -28,7 +29,7 @@ async function readPasswords() {
       }
       function data(chunk) {
         for (const char of chunk.toString('utf8')) {
-          if (char === '\u0003') return finish(new Error('已取消'))
+          if (char === '\u0003') return finish(new Error(message('cancelled')))
           if (char === '\r' || char === '\n') return finish()
           if (char === '\u007f' || char === '\b') value = value.slice(0, -1)
           else if (char >= ' ' && char !== '\u001b') value += char
@@ -37,18 +38,18 @@ async function readPasswords() {
       process.stdin.on('data', data)
     })
   }
-  return [await secret('管理员密码（输入时不显示）：'), await secret('确认密码：')]
+  return [await secret(label('hiddenPassword')), await secret(label('confirmPassword'))]
 }
 
 let accounts
 try {
   const username = process.argv[2]
-  if (!username) throw new Error('用法：npm run admin:create -- <用户名>')
+  if (!username) throw new Error(message('adminUsage'))
   const [password, confirm] = await readPasswords()
-  if (password !== confirm) throw new Error('两次输入的密码不一样')
+  if (password !== confirm) throw new Error(message('passwordMismatch'))
   accounts = createAccounts(process.env.DATABASE_FILE || fileURLToPath(new URL('../data/pointhere.db', import.meta.url)))
   await accounts.createAdmin(username, password)
-  console.log(`管理员 ${username} 已创建，请到 /login 登录后打开 /admin`)
+  console.log(message('adminCreated', {username}))
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

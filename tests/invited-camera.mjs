@@ -77,7 +77,7 @@ try {
   await phone.getByRole('button', {name: 'Allow & open camera'}).click()
   await phone.getByText('Microphone on').waitFor()
   await connected(expert, phone)
-  console.log('PASS: 标注端先建房，手机确认后直接开启 AR、语音和视频')
+  console.log('PASS: Phone consent in a viewer-created room starts AR, audio and video')
 
   // The invited page reloads, as phones often do after time in the background. It rejoins without
   // asking again, but the camera only starts on a tap, so the page must offer that tap.
@@ -85,7 +85,7 @@ try {
   await phone.getByText('They’re still in the room. Tap “Open camera” to keep sharing', {exact: true}).waitFor()
   await phone.getByRole('button', {name: 'Open camera', exact: true}).click()
   await connected(expert, phone)
-  console.log('PASS: 受邀手机页面重新加载后提示并可一键重新打开相机，画面恢复')
+  console.log('PASS: Reloaded phones offer one-tap camera recovery and restore video')
 
   const phoneFirst = await cameraPage(`${baseUrl}/phone.html`)
   await phoneFirst.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#room-code').textContent))
@@ -107,7 +107,7 @@ try {
   await phoneFirst.getByRole('button', {name: 'Allow sharing', exact: true}).click()
   await connected(invitedExpert, phoneFirst)
   await phoneFirst.locator('#phone-mode-label').getByText('Sharing camera', {exact: true}).waitFor()
-  console.log('PASS: 相机端先建房，标注端加入并开启双向语音、视频')
+  console.log('PASS: Joining a phone-created room starts two-way audio and video')
 
   for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}, {width: 320, height: 568}]) {
     await phoneFirst.setViewportSize(viewport)
@@ -136,8 +136,8 @@ try {
   await phoneFirst.screenshot({path: 'test-results/phone-ar-controls-320.png'})
   await phoneFirst.locator('#mute-phone').click()
   await phoneFirst.getByText('You’re muted', {exact: true}).waitFor()
-  console.log('PASS: SDK 改写 body 并移动画布后，手机横竖屏按钮仍在屏幕内且可点击')
-  console.log('PASS: 横竖屏可收起/展开控制栏，键盘操作可用，视频不中断，共享请求自动展开')
+  console.log('PASS: Controls remain visible and usable in both orientations after the SDK moves the canvas')
+  console.log('PASS: Keyboard and touch controls collapse without interrupting video and reopen on sharing requests')
 
   await phoneFirst.goto(`${baseUrl}/expert.html`)
   const row = phoneFirst.locator('#my-rooms-list li').filter({hasText: secondCode})
@@ -145,7 +145,7 @@ try {
   await phoneFirst.waitForURL(`${baseUrl}/phone.html?room=${secondCode}`)
   await phoneFirst.getByRole('button', {name: 'Open camera', exact: true}).click()
   await connected(invitedExpert, phoneFirst)
-  console.log('PASS: 手机创建的房间可从“我的房间”返回并恢复摄像头连接')
+  console.log('PASS: My rooms restores the camera connection for a phone-created room')
 } finally {
   await browser.close()
 }

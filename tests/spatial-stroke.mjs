@@ -24,4 +24,4 @@ for (let i = 0; i < result.points.length; i++) {
   assert.ok(Math.abs((1 - projected.y) / 2 - screenPoints[i][1]) < 1e-6)
 }
 assert.equal(projectStrokeOnPlane(screenPoints, [inconsistentHits[0]], camera), null)
-console.log('PASS: 线条使用统一深度并保留绘制形状；定位点不足时拒绝')
+console.log('PASS: Strokes preserve their shape at a common depth and reject insufficient anchor points')

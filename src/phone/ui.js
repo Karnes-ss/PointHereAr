@@ -139,7 +139,6 @@ export function createPhoneUi(shared) {
     shared.$('join-request-text').textContent = `${request.name || 'Someone'} wants to see your camera. Allow?`
     shared.$('join-request-later').classList.toggle('hidden', shared.consented || shared.$('ask-each').checked)
     shared.$('join-request').classList.remove('hidden')
-    // Invited and asked before the camera is on: say plainly that nothing is being shared yet
     shared.$('camera-off').classList.toggle('hidden', shared.running)
     shared.updateApprovalButton()
   }

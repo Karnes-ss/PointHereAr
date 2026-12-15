@@ -8,7 +8,7 @@ import {openViewer} from './helpers/viewer.mjs'
 for (const value of [null, [], 'https://evil.example', '//evil.example', '//pointhere.invalid/path', '/\\evil.example', '/\t/evil.example', '/\n/evil.example', '/\r/evil.example']) {
   assert.equal(safeNext(value), '/', `Unsafe redirect: ${JSON.stringify(value)}`)
 }
-for (const value of ['/', '/phone.html?room=ABC234', '/expert.html?room=ABC234#view', '/路径?q=%20']) {
+for (const value of ['/', '/phone.html?room=ABC234', '/expert.html?room=ABC234#view', '/\u8def\u5f84?q=%20']) {
   assert.equal(safeNext(value), value)
 }
 assert.equal(safeNext('/\t/evil.example', '/login'), '/login')
@@ -179,4 +179,4 @@ try {
   await browser.close()
 }
 
-console.log('PASS: 注册、重名、输入规则、登录与退出、连续输错锁定、双方发起需登录、受邀免登录与房间码入口、登录后回到原页面')
+console.log('PASS: Registration, duplicate names, validation, sign-in, sign-out, lockouts, host authentication, guest access and return URLs')

@@ -133,7 +133,7 @@ async function handleRoomMessage(connection, msg) {
         shared.terminalMessage = 'This room is no longer available. Create a new room and send the new link'
       }
       if (msg.code === ERR.ROOM_LIMIT) {
-        // The server's count follows MAX_ROOMS_PER_USER; keep it and point at the list below
+        // Keep the server's configured room limit in the first sentence.
         shared.terminalMessage = `${msg.message.split('. ')[0]}. End one you no longer need under “My rooms” below, then create a new room`
         shared.loadMyRooms()
       }
@@ -208,7 +208,6 @@ shared.bindExpertOverlay()
 shared.bindExpertLobby()
 shared.bindExpertViewer()
 
-// Guests name themselves once so the people in the room can tell who joined; this browser remembers it.
 const guestNameKey = 'pointhere-guest-name'
 function rememberedName() { try { return localStorage.getItem(guestNameKey) || '' } catch { return '' } }
 function askGuestName(code) {

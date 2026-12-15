@@ -43,8 +43,7 @@ export function createPhoneMedia(shared) {
     }
     return c
   }
-  // Before waiting on the button: one new network path on the same connection, then one
-  // fresh connection. Both reset once media flows again; the button stays available throughout.
+  // Try one ICE restart and one new peer per outage.
   function healed(c) {
     clearTimeout(c.waitTimer); clearTimeout(c.recoverTimer)
     c.failed = c.iceRestarted = c.rebuilt = false
@@ -54,7 +53,7 @@ export function createPhoneMedia(shared) {
     clearTimeout(c.recoverTimer)
     c.recoverTimer = setTimeout(() => {
       if (connections.get(c.id) !== c || c.peer !== peer) return
-      // A repaired path does not always announce itself, so look at the state too
+      // Recovery can precede the connection event.
       if (peer.pc.connectionState === 'connected') return healed(c)
       if (!c.iceRestarted) {
         if (peer.pc.signalingState !== 'stable') return recover(c, peer, 2000)
@@ -155,7 +154,7 @@ export function createPhoneMedia(shared) {
         healed(c)
         shared.status('They can see your camera and can start annotating')
       } else if (state === 'failed') { clearTimeout(c.waitTimer); c.failed = true; updateRetry(); recover(c, peer) }
-      // A brief drop often heals by itself; look for a new path only if it lasts
+      // Give transient drops time to recover.
       else if (state === 'disconnected') { waitForMedia(c); recover(c, peer, 3000) }
     }, c.iceServers)
     if (shared.stream) peer.addStream(shared.stream)
@@ -189,7 +188,7 @@ export function createPhoneMedia(shared) {
     if (c && c.mediaId === msg.mediaId) await c.peer?.receive(msg.signal)
   }
   function relayTargets() {
-    const videoAvailable = shared.stream?.getVideoTracks().some(track => track.readyState === 'live')
+    const videoAvailable = shared.stream?.getVideoTracks().some(track => track.readyState === 'live' && !track.muted)
     const targets = []
     for (const c of connections.values()) {
       if (c.id === shared.frozen?.owner) continue
@@ -201,7 +200,7 @@ export function createPhoneMedia(shared) {
     document.addEventListener('pointerdown', () => {
       for (const {remoteAudio: audio} of connections.values()) if (audio.srcObject && audio.paused) audio.play().catch(() => {})
     }, {passive: true})
-    // Back on the network, or back from another app or the lock screen: repair at once instead of waiting
+    // Retry immediately after the phone returns online or to the foreground.
     window.addEventListener('online', recoverAll)
     document.addEventListener('visibilitychange', () => { if (!document.hidden) recoverAll() })
   }

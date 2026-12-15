@@ -7,19 +7,19 @@ import {fileURLToPath} from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const args = process.argv.slice(2)
-if (args.some(arg => arg !== '--prod' && !arg.startsWith('--only='))) throw new Error('用法：npm test -- [--prod] [--only=anchors,rooms]')
+if (args.some(arg => arg !== '--prod' && !arg.startsWith('--only='))) throw new Error('Usage: npm test -- [--prod] [--only=anchors,rooms]')
 const production = args.includes('--prod')
 const only = args.filter(arg => arg.startsWith('--only=')).flatMap(arg => arg.slice(7).split(',')).map(name => name.replace(/^test:/, ''))
 const {scripts} = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const names = Object.keys(scripts).filter(name => name.startsWith('test:'))
-for (const name of only) if (!names.includes(`test:${name}`)) throw new Error(`未知测试：${name}`)
+for (const name of only) if (!names.includes(`test:${name}`)) throw new Error(`Unknown test: ${name}`)
 // Keep pure functions first, socket/API fixtures second, browser suites last.
 const first = ['anchors', 'alignment', 'stroke', 'ice', 'realtime', 'room-lifecycle', 'room-code', 'invite', 'rooms', 'admin', 'multi-viewer', 'join-consent', 'server-guards']
 const ordered = [...first.map(name => `test:${name}`), ...names.filter(name => !first.includes(name.slice(5)))]
   .filter(name => names.includes(name) && (!only.length || only.includes(name.slice(5))))
 if (production) {
   try { await access(join(root, '.next/BUILD_ID')) }
-  catch { throw new Error('生产构建不存在，请先运行 npm run build') }
+  catch { throw new Error('Production build missing. Run npm run build first.') }
 }
 
 const listener = createServer()
@@ -55,7 +55,7 @@ async function stop(child) {
     })
     if (code !== 0) {
       child.unref()
-      throw new Error(`无法结束测试进程树 ${child.pid}，请检查进程管理权限`)
+      throw new Error(`Could not stop process tree ${child.pid}. Check process permissions.`)
     }
   } else child.kill('SIGTERM')
   await child.done
@@ -73,7 +73,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
 })
 
 try {
-  console.log(`测试服务：${env.BASE_URL}（独立临时数据库）`)
+  console.log(`Test server: ${env.BASE_URL} (temporary database)`)
   const server = start(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'])
   let exited = false
   void server.done.then(() => { exited = true }, () => { exited = true })
@@ -86,10 +86,10 @@ try {
     } catch {}
     await new Promise(resolve => setTimeout(resolve, 200))
   }
-  if (!ready) throw new Error(exited ? '测试服务提前退出' : '测试服务未在 120 秒内就绪')
+  if (!ready) throw new Error(exited ? 'Test server exited early' : 'Test server was not ready within 120 seconds')
   for (const name of ordered) {
     if (stopping) break
-    console.log(`\n运行 ${name}`)
+    console.log(`\nRunning ${name}`)
     const code = await start(process.execPath, [npmCli, 'run', name]).done
     if (code) { process.exitCode = code; break }
   }

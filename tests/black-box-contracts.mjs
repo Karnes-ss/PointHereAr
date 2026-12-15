@@ -32,7 +32,7 @@ for (const length of [3, 4, 20, 21]) test(`BC-U${length}: username length ${leng
   assert.equal(result.status, [4, 20].includes(length) ? 201 : 400)
   if (result.status === 201) assert.equal((await api('/api/login', {username, password})).status, 200)
 })
-for (const [label, username] of Object.entries({empty: '', spaces: '    ', chinese: '测试用户', underscore: 'a_bcde', hyphen: 'a-bcde', punctuation: 'abcd!', emoji: 'abcd😀', internalSpace: 'ab cd'})) {
+for (const [label, username] of Object.entries({empty: '', spaces: '    ', chinese: '\u6d4b\u8bd5\u7528\u6237', underscore: 'a_bcde', hyphen: 'a-bcde', punctuation: 'abcd!', emoji: 'abcd😀', internalSpace: 'ab cd'})) {
   test(`BC-U-${label}: reject invalid username`, async () => assert.equal((await api('/api/register', {username, password})).status, 400))
 }
 for (const length of [7, 8, 128, 129]) test(`BC-P${length}: password registration boundary`, async () => {
@@ -41,7 +41,7 @@ for (const length of [7, 8, 128, 129]) test(`BC-P${length}: password registratio
   assert.equal(result.status, [8, 128].includes(length) ? 201 : 400)
   if (result.status === 201) assert.equal((await api('/api/login', {username, password: secret})).status, 200)
 })
-for (const [label, secret] of [['symbols', 'Aa !@#$%^123'], ['unicode', '密码测试abcd😀'], ['spaces', '  secret  ']]) {
+for (const [label, secret] of [['symbols', 'Aa !@#$%^123'], ['unicode', '\u5bc6\u7801\u6d4b\u8bd5abcd😀'], ['spaces', '  secret  ']]) {
   test(`BC-P-${label}: accepted password survives login roundtrip`, async () => {
     const account = await register(undefined, secret)
     assert.equal((await api('/api/login', {username: account.username, password: secret})).status, 200)

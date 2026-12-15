@@ -1,5 +1,4 @@
-// Accounts for room initiators and administrators: username and password only, stored in SQLite (Node's built-in driver).
-// Passwords are salted scrypt hashes; sessions are random tokens kept in an httpOnly cookie, stored here as SHA-256 hashes.
+// SQLite stores salted scrypt hashes and SHA-256 digests of session tokens.
 import {DatabaseSync} from 'node:sqlite'
 import {createHash, randomBytes, randomInt, scrypt, timingSafeEqual} from 'node:crypto'
 import {mkdirSync} from 'node:fs'
@@ -44,7 +43,7 @@ export function createAccounts(file) {
   mkdirSync(dirname(file), {recursive: true})
   const db = new DatabaseSync(file)
   const temporaryLifetime = Number(process.env.TEMP_PASSWORD_TTL_MS || 24 * 60 * 60_000)
-  if (!Number.isSafeInteger(temporaryLifetime) || temporaryLifetime < 1) throw new Error('TEMP_PASSWORD_TTL_MS 必须是正整数')
+  if (!Number.isSafeInteger(temporaryLifetime) || temporaryLifetime < 1) throw new Error('TEMP_PASSWORD_TTL_MS must be a positive integer')
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;

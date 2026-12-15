@@ -59,7 +59,7 @@ try {
   assert.equal(await stalled.locator('#phone-controls-toggle').getAttribute('aria-expanded'), 'true', 'Startup failure must reveal the collapsed retry controls')
   await stalled.getByRole('button', {name: 'Refresh camera', exact: true}).click({trial: true})
   assert.equal(await stalled.getByRole('button', {name: 'Refresh and retry'}).isEnabled(), true)
-  console.log('PASS: 不兼容设备明确提示，AR 引擎无响应时超时并提供重试')
+  console.log('PASS: Unsupported devices get a clear message and stalled AR startup offers a retry')
 
   const slowSdk = await context.newPage()
   await slowSdk.clock.install()
@@ -73,7 +73,7 @@ try {
   assert.equal(await slowSdk.getByRole('button', {name: 'Refresh and retry', exact: true}).isEnabled(), true)
   assert.equal(await slowSdk.locator('#room-code').textContent(), 'Not created')
   await slowSdk.close()
-  console.log('PASS: SDK 下载挂起时超时提供重试，不会一直停留在建房中')
+  console.log('PASS: A stalled SDK download times out and offers a retry during room creation')
 
   const host = await context.newPage()
   await host.goto(`${baseUrl}/expert.html?create=1`)
@@ -95,7 +95,7 @@ try {
   assert.equal(await failedPhone.locator('#phone-controls-toggle').getAttribute('aria-expanded'), 'true', 'Download failure must reveal controls on a narrow invited phone')
   await failedPhone.screenshot({path: 'test-results/invited-camera-load-failure-320.png'})
   await invited.close()
-  console.log('PASS: 受邀手机 SDK 失败后底部提供可点击的重试按钮，不会继续提示正在准备')
+  console.log('PASS: Invited phones show a working retry button after SDK failure')
 
   // WeChat's built-in browser gets a hint to open the page in a real browser; others do not
   const wechat = await browser.newContext({userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.50'})
@@ -109,7 +109,7 @@ try {
   await plain.goto(baseUrl)
   await plain.getByRole('heading', {level: 1}).waitFor()
   assert.equal(await plain.locator('.wechat-notice').count(), 0)
-  console.log('PASS: 微信内置浏览器提示在浏览器中打开，可关闭；普通浏览器不显示')
+  console.log('PASS: Only the WeChat browser shows a dismissible prompt to use an external browser')
 } finally {
   await browser.close()
 }

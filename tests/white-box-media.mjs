@@ -122,6 +122,90 @@ test('WM04: expert video guards and frozen/fallback display paths', t => {
   media.stopMedia()
 })
 
+function liveViewer(t) {
+  const f = fixture(t), s = f.shared
+  Object.assign(s, createExpertMedia(s))
+  const track = {kind: 'video', readyState: 'live', muted: false}
+  const video = s.$('live-video')
+  Object.assign(video, {readyState: 4, videoWidth: 640, currentTime: 1, paused: false,
+    srcObject: new MediaStream([track]), play: t.mock.fn(async () => { video.paused = false })})
+  s.peer = {pc: {connectionState: 'connected'}, close() {}}
+  s.showConnectedVideo()
+  return {...f, s, video, track}
+}
+
+test('WM13: resume plays immediately, ignores a single buffered paint and cancels stale checks', t => {
+  const {s, video, time, pcs} = liveViewer(t)
+  const frames = []
+  video.requestVideoFrameCallback = cb => frames.push(cb)
+  video.cancelVideoFrameCallback = t.mock.fn()
+  video.paused = true
+  s.resumeVideo()
+  assert.equal(video.paused, false)
+  frames[0]()
+  assert.equal(time.timers.size, 1)
+  s.cancelVideoResume()
+  assert.equal(video.cancelVideoFrameCallback.mock.calls[0].arguments[0], 2)
+  s.resumeVideo()
+  frames[1]() // callback already queued before the user froze again
+  assert.equal(time.timers.size, 1)
+  frames[2](); frames[3]()
+  assert.equal(time.timers.size, 0)
+  time.advance(5000)
+  assert.equal(video.play.mock.callCount(), 1)
+  assert.equal(pcs.length, 0)
+})
+
+test('WM14: try the same stream before one bounded reconnect without a microphone prompt', t => {
+  const {s, video, time, pcs, sent} = liveViewer(t), stream = video.srcObject
+  navigator.mediaDevices.getUserMedia = t.mock.fn()
+  s.resumeVideo()
+  time.advance(1199); assert.equal(video.play.mock.callCount(), 0)
+  time.advance(1); assert.equal(video.play.mock.callCount(), 1)
+  assert.equal(video.srcObject, stream)
+  video.currentTime++
+  time.advance(2000); assert.equal(pcs.length, 0)
+  s.resumeVideo()
+  time.advance(3199); assert.equal(pcs.length, 0)
+  time.advance(1); assert.equal(pcs.length, 1)
+  time.advance(20000)
+  assert.equal(pcs.length, 1)
+  assert.deepEqual(sent.map(m => m.type), ['media-ready'])
+  assert.equal(navigator.mediaDevices.getUserMedia.mock.callCount(), 0)
+  s.stopMedia()
+})
+
+test('WM15: no reconnect in background, after another freeze, or after leaving', t => {
+  const {s, video, time, pcs, documentEvents} = liveViewer(t)
+  s.bindExpertMedia()
+  s.resumeVideo()
+  document.hidden = true
+  time.advance(5000); assert.equal(video.play.mock.callCount(), 0)
+  document.hidden = false; documentEvents.visibilitychange()
+  time.advance(1200); assert.equal(video.play.mock.callCount(), 1)
+  s.freezeWanted = true
+  time.advance(2000); assert.equal(pcs.length, 0)
+  s.freezeWanted = false
+  s.resumeVideo(); s.stopMedia()
+  assert.equal(time.timers.size, 0)
+})
+
+test('WM16: muted WebRTC video accepts JPEG until the track is usable again', t => {
+  const {s, video, track, time, pcs} = liveViewer(t)
+  s.resumeVideo()
+  track.muted = true
+  s.receiveFallbackFrame({image: 'new-frame'})
+  assert.equal(s.rtcConnected, false)
+  assert.equal(s.$('relay-frame').src, 'new-frame')
+  assert.equal(video.classList.contains('hidden'), true)
+  assert.equal(s.showConnectedVideo(), false)
+  time.advance(5000); assert.equal(pcs.length, 0)
+  track.muted = false
+  assert.equal(s.showConnectedVideo(), true)
+  assert.equal(video.classList.contains('hidden'), false)
+  assert.equal(s.$('relay-frame').classList.contains('hidden'), true)
+})
+
 test('WV01: voice candidate cap 63/64/65, mediaId filtering and peer replacement', async t => {
   const f = fixture(t), s = f.shared
   s.participantId = 'Z'
@@ -224,6 +308,8 @@ test('WM08: audio-only grace waits two seconds then adds late video to the same 
   const video = {kind: 'video', readyState: 'live', stop() {}}
   s.stream = {getTracks: () => [video], getVideoTracks: () => [video]}; s.shareStream(); await flush()
   assert.deepEqual(pc.tracks, [audio, video]); assert.equal(f.pcs.length, 1); assert.deepEqual(s.relayTargets(), [])
+  video.muted = true; assert.deepEqual(s.relayTargets(), ['A'])
+  video.muted = false; assert.deepEqual(s.relayTargets(), [])
   video.readyState = 'ended'; assert.deepEqual(s.relayTargets(), ['A'])
   s.stopMedia()
 })

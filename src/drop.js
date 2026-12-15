@@ -1,11 +1,9 @@
-// A newly placed arrow falls onto its target and bounces twice in one second,
-// the same curve as the prototype and @keyframes auth-drop in src/style.css
+// Keep the arrow bounce in sync with the auth-drop keyframes in style.css.
 export const DROP_MS = 1000
 const ease = {in: t => t * t, out: t => 1 - (1 - t) * (1 - t)}
 // [time 0–1, height as a share of the fall, easing into the next key]
 const keys = [[0, 1, 'in'], [0.4, 0, 'out'], [0.58, 10 / 70, 'in'], [0.74, 0, 'out'], [0.86, 3 / 70, 'in'], [1, 0]]
 
-// Height above the target, from 1 (start of the fall) to 0 (resting)
 export function dropHeight(elapsedMs) {
   const t = elapsedMs / DROP_MS
   if (!(t < 1)) return 0

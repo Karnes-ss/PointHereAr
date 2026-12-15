@@ -98,7 +98,7 @@ try {
       }
       const other = f.socket('role=expert&create=1', registered.cookie, {'X-Forwarded-For': '198.51.100.2'})
       assert.equal((await other.take(trust ? 'joined' : 'error')).type, trust ? 'joined' : 'error')
-      console.log(`PASS: TRUST_PROXY=${trust || '空'} 的真实地址、房间/登录限流隔离与 Secure Cookie`)
+      console.log(`PASS: TRUST_PROXY=${trust || 'unset'} resolves client IPs and isolates room and login limits with secure cookies`)
     } finally { await f.close() }
   }
 
@@ -116,7 +116,7 @@ try {
       assert.equal(await f.denied('https://foreign.example', proxy), 403)
       assert.equal(await f.denied('', proxy), 403)
       assert.equal(await f.denied(trust ? f.origin : f.origin.replace(/^http:/, 'https:'), {'X-Forwarded-Proto': 'https'}), 403)
-      console.log(`PASS: TRUST_PROXY=${trust || '空'} 的同源/公共来源/无 Origin 放行与跨站 403`)
+      console.log(`PASS: TRUST_PROXY=${trust || 'unset'} allows same, public and absent origins and rejects cross-site requests with 403`)
     } finally { await f.close() }
   }
 
@@ -147,7 +147,7 @@ try {
     assert.ok((await f.socket('role=expert&create=1', owner.cookie).take('joined')).room)
     f.rooms.rooms.get(active[1].joined.room).expiresAt = Date.now() - 1
     assert.ok((await f.socket('role=phone', owner.cookie).take('joined')).room, 'Expired rooms do not occupy capacity')
-    console.log('PASS: 按账号累计两端房间、在线房间上限、离线空房回收、他人独立、恢复不计新建、结束/过期释放名额')
+    console.log('PASS: Room limits count both roles per account, exclude resumed rooms and release idle, ended or expired rooms')
   } finally { await f.close() }
 } finally {
   if (previousTrust === undefined) delete process.env.TRUST_PROXY
@@ -185,7 +185,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#my-rooms-list li').length === 2)
   await page.getByRole('button', {name: 'Create room', exact: true}).click()
   await page.locator('#invite-code').filter({hasText: /^[A-Z2-9]{6}$/}).waitFor()
-  console.log('PASS: 手机端和观看端显示房间上限提示，观看端列出我开的房间并可结束一个后重新创建')
+  console.log('PASS: Both roles show room limits. Viewers can close an owned room and create another')
 } finally {
   await browser.close()
   await Promise.all(rooms.map(socket => socket.close()))

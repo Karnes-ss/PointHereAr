@@ -27,4 +27,4 @@ assert.equal(estimateAnchorOffset(anchor, indexWorldPoints([
 ])), null, 'Two visible points are insufficient for a reliable correction')
 
 assert.equal(createFeatureAnchor({x: 10, y: 0, z: 0}, initial), null, 'Distant map points must not anchor a small target')
-console.log('PASS: 局部特征点补偿、离群点过滤、特征点不足时保守回退')
+console.log('PASS: Local feature compensation, outlier removal and fallback with too few points')

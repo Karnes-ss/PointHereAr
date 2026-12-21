@@ -1,5 +1,7 @@
 <h1 align="center"><img src="docs/assets/wordmark.svg" width="360" alt="PointHereAr" /></h1>
 
+<h2 align="center"><a href="https://ar.tingyangxie.com">https://ar.tingyangxie.com</a></h2>
+
 <p align="center"><strong>看见对方的画面，指出具体位置。</strong><br />在浏览器里定格手机画面，点一下，让 AR 箭头指向实物。</p>
 
 <p align="center">
@@ -27,8 +29,6 @@
 3. 缓慢移动手机，观察蓝色箭头是否仍指向同一个网口。如果箭头漂移，试着把接口旁的文字或边缘也拍进去，再重新标注。
 
 默认最多有三名观看者可以和拍摄者通话，同一时间只有一人能标注。拍摄者同意首位观看者加入后，其他访客默认可直接进入，也可以改为逐人确认。
-
-[项目站点](https://pointherear.live/) 的可用性尚未确认。上方录屏可独立于演示服务器查看。
 
 ## 快速开始
 

@@ -1,5 +1,7 @@
 <h1 align="center"><img src="docs/assets/wordmark.svg" width="360" alt="PointHereAr" /></h1>
 
+<h2 align="center"><a href="https://ar.tingyangxie.com">https://ar.tingyangxie.com</a></h2>
+
 <p align="center"><strong>See their view. Point right at it.</strong><br />Freeze a live camera view in your browser and put an AR arrow on the object you mean.</p>
 
 <p align="center">
@@ -27,8 +29,6 @@
 3. Move the phone slowly. The blue marker follows the socket as the angle changes. If it drifts, include a textured edge or label in the frame and try again.
 
 By default, up to three viewers can talk with the camera operator. One viewer annotates at a time. After the first approval, other guests can enter automatically unless the operator enables individual approval.
-
-[Project site](https://pointherear.live/) · The course server may be offline. The recording above works without a running server.
 
 ## Quick start
 

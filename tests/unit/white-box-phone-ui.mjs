@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createPhoneUi} from '../../src/phone/ui.js'
+import {createPhoneUi} from '../../src/client/phone/ui.js'
 import {clock, replaceGlobal, element} from '../helpers/white-box.mjs'
 
 function fixture(t) {

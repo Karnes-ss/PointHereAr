@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {createRoomServer} from '../../server/rooms.js'
 import {roomSocket} from '../helpers/socket.mjs'
-import {createExpertOverlay} from '../../src/expert/overlay.js'
+import {createExpertOverlay} from '../../src/client/expert/overlay.js'
 
 let time = 1_000_000
 const service = createRoomServer({accounts: {userFor: token => token === 'owner' ? {id: 1, username: '\u6797\u4e88'} : null},

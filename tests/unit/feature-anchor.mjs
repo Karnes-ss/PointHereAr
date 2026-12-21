@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from '../../src/feature-anchor.js'
+import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from '../../src/client/ar/feature-anchor.js'
 
 const initial = indexWorldPoints([
   {id: 1, position: {x: -0.1, y: 0, z: -1}},

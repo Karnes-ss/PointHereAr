@@ -18,7 +18,7 @@ export default function ExpertPage() {
       setUser(found)
       if (!found) document.body.dataset.guest = '1'
       document.body.classList.remove('checking')
-      void import('../src/expert.js')
+      void import('../client/expert/index.js')
     })
     return () => {
       active = false

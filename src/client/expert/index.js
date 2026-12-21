@@ -1,13 +1,13 @@
-import {MSG, ERR, END} from './protocol.js'
-import {connectionNotice} from './room.js'
-import {createExpertZoom} from './expert/zoom.js'
-import {createExpertLobby} from './expert/lobby.js'
-import {createExpertMedia} from './expert/media.js'
-import {createExpertFreeze} from './expert/freeze.js'
-import {createExpertOverlay} from './expert/overlay.js'
-import {createExpertViewer} from './expert/viewer.js'
-import {createExpertMembers} from './expert/members.js'
-import {createExpertVoice} from './expert/voice.js'
+import {MSG, ERR, END} from '../../shared/protocol.js'
+import {connectionNotice} from '../shared/room.js'
+import {createExpertZoom} from './zoom.js'
+import {createExpertLobby} from './lobby.js'
+import {createExpertMedia} from './media.js'
+import {createExpertFreeze} from './freeze.js'
+import {createExpertOverlay} from './overlay.js'
+import {createExpertViewer} from './viewer.js'
+import {createExpertMembers} from './members.js'
+import {createExpertVoice} from './voice.js'
 
 const shared = {}
 shared.$ = id => document.getElementById(id)

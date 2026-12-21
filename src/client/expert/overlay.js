@@ -1,4 +1,4 @@
-import {MSG} from '../protocol.js'
+import {MSG} from '../../shared/protocol.js'
 
 export function createExpertOverlay(shared) {
   shared.tool = 'arrow'

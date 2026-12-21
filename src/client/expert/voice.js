@@ -1,5 +1,5 @@
-import {MSG} from '../protocol.js'
-import {createPeer} from '../room.js'
+import {MSG} from '../../shared/protocol.js'
+import {createPeer} from '../shared/room.js'
 
 // Viewer audio uses separate peers so reconnects leave the phone stream intact.
 export function createExpertVoice(shared) {

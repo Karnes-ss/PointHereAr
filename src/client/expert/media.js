@@ -1,5 +1,5 @@
-import {MSG} from '../protocol.js'
-import {createPeer, mediaRetry} from '../room.js'
+import {MSG} from '../../shared/protocol.js'
+import {createPeer, mediaRetry} from '../shared/room.js'
 
 export function createExpertMedia(shared) {
   shared.peer = undefined

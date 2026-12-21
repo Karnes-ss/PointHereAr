@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises'
 import {launchBrowser} from '../helpers/browser.mjs'
 
 const browser = await launchBrowser({headless: true})
-const base = 'd0a3f42'
+const base = '1f66d2ec0bdea0ca5dd17f5e097c9540552cb958'
 async function measure(ref) {
   const page = await browser.newPage()
   await page.route('**/*', async route => {
@@ -19,18 +19,19 @@ async function measure(ref) {
     }
     if (!path) return route.fulfill({contentType: 'text/html', body:
       '<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><canvas id="camera"></canvas><span id="tracking-pill"></span>'})
-    if (!/^(src\/(phone\/)?[\w-]+|node_modules\/three\/build\/three\.(module|core))\.js$/.test(path)) return route.abort()
+    if (!/^(src\/((client\/(phone|ar|shared)|shared|phone)\/)?[\w-]+|node_modules\/three\/build\/three\.(module|core))\.js$/.test(path)) return route.abort()
     const body = ref && path.startsWith('src/') ? execFileSync('git', ['show', ref + ':' + path]) : await readFile(path)
     await route.fulfill({contentType: 'text/javascript', body})
   })
   await page.goto('http://localhost/')
-  const results = await page.evaluate(async rtc => {
+  const results = await page.evaluate(async ({rtc, legacy}) => {
+    const phone = legacy ? '/src/phone' : '/src/client/phone'
     const THREE = await import('three')
-    const {createPhoneCamera} = await import('/src/phone/camera.js')
-    const {createPhoneSpatial} = await import('/src/phone/spatial.js')
-    const {createPhoneUi} = await import('/src/phone/ui.js')
-    const {createPhoneFreeze} = await import('/src/phone/freeze.js')
-    const {indexWorldPoints, createFeatureAnchor} = await import('/src/feature-anchor.js')
+    const {createPhoneCamera} = await import(phone + '/camera.js')
+    const {createPhoneSpatial} = await import(phone + '/spatial.js')
+    const {createPhoneUi} = await import(phone + '/ui.js')
+    const {createPhoneFreeze} = await import(phone + '/freeze.js')
+    const {indexWorldPoints, createFeatureAnchor} = await import(legacy ? '/src/feature-anchor.js' : '/src/client/ar/feature-anchor.js')
     const camera = new THREE.PerspectiveCamera()
     let pipeline
     const module = {pipelineModule() {}}
@@ -103,7 +104,7 @@ async function measure(ref) {
     // Use the app's signaling and canvas capture, local ICE only. Counting
     // decoded frames avoids mistaking capture requests for delivered video.
     async function loopback() {
-      const {createPeer} = await import('/src/room.js')
+      const {createPeer} = await import(legacy ? '/src/room.js' : '/src/client/shared/room.js')
       const video = document.createElement('video')
       video.muted = true
       document.body.append(video)
@@ -173,7 +174,7 @@ async function measure(ref) {
     }
     return {results, sdkOrder: window.sdkOrder, startup, sync: median(sync), total: median(total), dataUrl,
       video: rtc ? await loopback() : null}
-  }, process.argv.includes('--rtc'))
+  }, {rtc: process.argv.includes('--rtc'), legacy: Boolean(ref)})
   await page.close()
   return results
 }

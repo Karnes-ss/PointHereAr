@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {connectRoom, connectionNotice, mediaRetry} from '../../src/room.js'
+import {connectRoom, connectionNotice, mediaRetry} from '../../src/client/shared/room.js'
 import {clock, replaceGlobal, element} from '../helpers/white-box.mjs'
 
 function fixture(t, onMessage) {

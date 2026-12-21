@@ -1,10 +1,10 @@
 // node tests/perf/perf-alignment.mjs [--compare]   (comparison needs git history)
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {alignFrames} from '../../src/frame-alignment.js'
-import {createFeatureAnchor, estimateAnchorOffset, indexWorldPoints} from '../../src/feature-anchor.js'
+import {alignFrames} from '../../src/client/ar/frame-alignment.js'
+import {createFeatureAnchor, estimateAnchorOffset, indexWorldPoints} from '../../src/client/ar/feature-anchor.js'
 
-const baseline = 'd0a3f42'
+const baseline = '1f66d2ec0bdea0ca5dd17f5e097c9540552cb958'
 let original
 if (process.argv.includes('--compare')) {
   const source = execFileSync('git', ['show', `${baseline}:src/frame-alignment.js`])

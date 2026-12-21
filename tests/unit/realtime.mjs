@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {connectRoom} from '../../src/room.js'
+import {connectRoom} from '../../src/client/shared/room.js'
 
 // A blocked uplink must drop previews while preserving control messages.
 globalThis.location = {protocol: 'http:', host: 'localhost'}
@@ -38,7 +38,7 @@ globalThis.document = {createElement: () => ({
   captureStream(rate) { fps = rate; return {} },
 })}
 const shared = {approved: true, $: () => ({width: 800, height: 1200}), shareStream() { shares++ }}
-const {createPhoneCamera} = await import('../../src/phone/camera.js')
+const {createPhoneCamera} = await import('../../src/client/phone/camera.js')
 const camera = createPhoneCamera(shared)
 for (now = 0; now <= 1000; now++) camera.updateSharedFrame()
 assert.ok(draws >= 14 && draws <= 15, 'Capture should stay near fifteen frames per second')

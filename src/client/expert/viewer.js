@@ -1,4 +1,4 @@
-import {watchGlassTone, coverRect, containRect} from '../glass-tone.js'
+import {watchGlassTone, coverRect, containRect} from '../shared/glass-tone.js'
 
 export function createExpertViewer(shared) {
   shared.sourceSize = source => [source.videoWidth || source.naturalWidth, source.videoHeight || source.naturalHeight]

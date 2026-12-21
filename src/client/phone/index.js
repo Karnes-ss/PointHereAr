@@ -1,12 +1,12 @@
-import {MSG, ERR} from './protocol.js'
+import {MSG, ERR} from '../../shared/protocol.js'
 import * as THREE from 'three'
-import {connectRoom, connectionNotice} from './room.js'
-import {createPhoneMedia} from './phone/media.js'
-import {createPhoneUi} from './phone/ui.js'
-import {createPhoneCamera} from './phone/camera.js'
-import {createPhoneFreeze} from './phone/freeze.js'
-import {createPhoneMarkers} from './phone/markers.js'
-import {createPhoneSpatial} from './phone/spatial.js'
+import {connectRoom, connectionNotice} from '../shared/room.js'
+import {createPhoneMedia} from './media.js'
+import {createPhoneUi} from './ui.js'
+import {createPhoneCamera} from './camera.js'
+import {createPhoneFreeze} from './freeze.js'
+import {createPhoneMarkers} from './markers.js'
+import {createPhoneSpatial} from './spatial.js'
 
 const shared = {}
 shared.$ = id => document.getElementById(id)

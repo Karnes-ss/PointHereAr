@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import {createPhoneSpatial} from '../../src/phone/spatial.js'
-import {createPhoneFreeze} from '../../src/phone/freeze.js'
+import {createPhoneSpatial} from '../../src/client/phone/spatial.js'
+import {createPhoneFreeze} from '../../src/client/phone/freeze.js'
 
 function replace(t, name, value) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, name)

@@ -66,11 +66,11 @@ Suppose you click at (320, 360) on an 800 × 600 image. The viewer sends the fra
 {"type":"annotate","id":"F1","x":0.4,"y":0.6}
 ```
 
-If the phone moves during capture, the [viewer](src/expert/freeze.js) matches the preview to the reference image before sending the point. The [phone](src/phone/markers.js) checks that the frame is still valid and accounts for camera movement. An 8th Wall hit test finds a 3D position. Three.js draws the arrow, and [nearby visual features](src/feature-anchor.js) help keep it in place.
+If the phone moves during capture, the [viewer](src/client/expert/freeze.js) matches the preview to the reference image before sending the point. The [phone](src/client/phone/markers.js) checks that the frame is still valid and accounts for camera movement. An 8th Wall hit test finds a 3D position. Three.js draws the arrow, and [nearby visual features](src/client/ar/feature-anchor.js) help keep it in place.
 
 ### After a connection drops
 
-The [media client](src/phone/media.js) tries an ICE restart and then a new peer connection. If WebSocket still works, viewers can receive occasional still frames without voice. Room members have five minutes to rejoin.
+The [media client](src/client/phone/media.js) tries an ICE restart and then a new peer connection. If WebSocket still works, viewers can receive occasional still frames without voice. Room members have five minutes to rejoin.
 
 <details>
 <summary>Technology and source directories</summary>

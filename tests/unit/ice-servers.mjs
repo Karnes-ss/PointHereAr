@@ -29,7 +29,7 @@ console.log('PASS: Fixed and temporary TURN credentials, HMAC, default lifetime 
 globalThis.location = {search: '?turn-only=1', protocol: 'http:', host: 'localhost'}
 let config
 globalThis.RTCPeerConnection = class { constructor(options) { config = options } close() {} }
-const {createPeer} = await import('../../src/room.js')
+const {createPeer} = await import('../../src/client/shared/room.js')
 createPeer(() => {}, () => {}, () => {}, [{urls: 'turn:203.0.113.5:3478'}]).close()
 assert.equal(config.iceTransportPolicy, 'relay')
 console.log('PASS: turn-only=1 forces relay transport')

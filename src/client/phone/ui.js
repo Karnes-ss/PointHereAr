@@ -1,5 +1,5 @@
-import {MSG, ERR, END} from '../protocol.js'
-import {invitationLink} from '../share-link.js'
+import {MSG, ERR, END} from '../../shared/protocol.js'
+import {invitationLink} from '../shared/share-link.js'
 
 export function createPhoneUi(shared) {
   shared.participants = []

@@ -5,8 +5,8 @@ import {PassThrough} from 'node:stream'
 import {createServer} from 'node:http'
 import {sshAddress, startMobile, tunnelAddress, waitForTunnel} from '../../scripts/dev-mobile.mjs'
 import {lanAddress} from '../../scripts/dev-lan.mjs'
-import messages from '../../locales/cli.json' with {type: 'json'}
-import mobile from '../../locales/mobile.json' with {type: 'json'}
+import messages from '../../src/locales/cli.json' with {type: 'json'}
+import mobile from '../../src/locales/mobile.json' with {type: 'json'}
 import {message} from '../../scripts/messages.mjs'
 
 test('mobile and CLI messages use English first and keep the same placeholders in both languages', () => {

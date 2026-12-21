@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createPeer, connectRoom} from '../../src/room.js'
+import {createPeer, connectRoom} from '../../src/client/shared/room.js'
 
 function fixture(t, hooks = {}, beforeAnswer) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'RTCPeerConnection')

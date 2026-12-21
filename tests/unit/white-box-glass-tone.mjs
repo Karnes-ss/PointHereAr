@@ -6,7 +6,7 @@ const context = {fillRect() {}, getImageData() { throw new Error('No sampling fi
 const canvas = {getContext: () => context}
 const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
 globalThis.document = {createElement: () => canvas}
-const glass = await import('../../src/glass-tone.js')
+const glass = await import('../../src/client/shared/glass-tone.js')
 if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor)
 else delete globalThis.document
 

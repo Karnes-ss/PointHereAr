@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {launchBrowser} from '../helpers/browser.mjs'
-import {dropHeight, DROP_MS} from '../../src/drop.js'
+import {dropHeight, DROP_MS} from '../../src/client/ar/drop.js'
 import {signInContext} from '../helpers/account.mjs'
 
 const baseUrl = process.env.BASE_URL || 'http://localhost:5173'

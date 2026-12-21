@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import {alignFrames} from '../../src/frame-alignment.js'
-import {createPhoneSpatial} from '../../src/phone/spatial.js'
+import {alignFrames} from '../../src/client/ar/frame-alignment.js'
+import {createPhoneSpatial} from '../../src/client/phone/spatial.js'
 import {replaceGlobal} from '../helpers/white-box.mjs'
 
 function texture() {

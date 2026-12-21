@@ -66,11 +66,11 @@ npm run dev
 {"type":"annotate","id":"F1","x":0.4,"y":0.6}
 ```
 
-[观看端](src/expert/freeze.js)会先匹配预览图与手机返回的参考帧。[手机端](src/phone/markers.js)检查帧编号是否有效，并根据镜头移动修正位置。8th Wall 通过命中测试找出三维坐标，Three.js 绘制箭头，再利用[附近的视觉特征点](src/feature-anchor.js)修正漂移。
+[观看端](src/client/expert/freeze.js)会先匹配预览图与手机返回的参考帧。[手机端](src/client/phone/markers.js)检查帧编号是否有效，并根据镜头移动修正位置。8th Wall 通过命中测试找出三维坐标，Three.js 绘制箭头，再利用[附近的视觉特征点](src/client/ar/feature-anchor.js)修正漂移。
 
 ### 断线恢复
 
- [媒体模块](src/phone/media.js)先尝试 ICE 重启，失败后再重建连接。若 WebSocket 仍可用，观看者能收到低帧率图片，但此时没有语音。房间保留五分钟的重新加入时间。
+ [媒体模块](src/client/phone/media.js)先尝试 ICE 重启，失败后再重建连接。若 WebSocket 仍可用，观看者能收到低帧率图片，但此时没有语音。房间保留五分钟的重新加入时间。
 
 <details>
 <summary>技术栈与源码目录</summary>

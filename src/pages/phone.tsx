@@ -9,7 +9,7 @@ export default function PhonePage() {
   useEffect(() => {
     let active = true
     document.body.classList.add('phone-page')
-    const launch = () => { if (active) void import('../src/phone.js') }
+    const launch = () => { if (active) void import('../client/phone/index.js') }
     currentUser().then(user => {
       if (!active) return
       if (user?.mustChangePassword) return location.replace(passwordUrl(location.pathname + location.search))

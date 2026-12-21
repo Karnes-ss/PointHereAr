@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import {createPhoneFreeze} from '../../src/phone/freeze.js'
-import {createPhoneMarkers} from '../../src/phone/markers.js'
-import {createPhoneSpatial} from '../../src/phone/spatial.js'
+import {createPhoneFreeze} from '../../src/client/phone/freeze.js'
+import {createPhoneMarkers} from '../../src/client/phone/markers.js'
+import {createPhoneSpatial} from '../../src/client/phone/spatial.js'
 import {clock, replaceGlobal, element} from '../helpers/white-box.mjs'
 
 function fixture(t) {

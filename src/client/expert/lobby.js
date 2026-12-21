@@ -1,6 +1,6 @@
-import {MSG} from '../protocol.js'
-import {connectRoom} from '../room.js'
-import {invitationLink} from '../share-link.js'
+import {MSG} from '../../shared/protocol.js'
+import {connectRoom} from '../shared/room.js'
+import {invitationLink} from '../shared/share-link.js'
 import qrcode from 'qrcode-generator'
 
 export function createExpertLobby(shared) {

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createPhoneMedia} from '../../src/phone/media.js'
-import {createExpertMedia} from '../../src/expert/media.js'
-import {createExpertVoice} from '../../src/expert/voice.js'
+import {createPhoneMedia} from '../../src/client/phone/media.js'
+import {createExpertMedia} from '../../src/client/expert/media.js'
+import {createExpertVoice} from '../../src/client/expert/voice.js'
 import {clock, replaceGlobal, element, deferred} from '../helpers/white-box.mjs'
 
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }

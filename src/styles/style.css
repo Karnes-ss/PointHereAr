@@ -24,7 +24,7 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .text-button:hover:not(:disabled){text-decoration:underline}
 
 /* Liquid glass for anything floating over the camera: thin, a bright rim, a top sheen, no shadow.
-   src/glass-tone.js sets data-tone from the picture behind each panel: light glass with ink text, or smoked glass with white text.
+   src/client/shared/glass-tone.js sets data-tone from the picture behind each panel: light glass with ink text, or smoked glass with white text.
    Panels with a lot of text add .thick */
 .glass,.expert-page[data-stage=session] .status-bar{--g-bg:rgba(255,255,255,.24);--g-fg:var(--ink);--g-on:#fff;--g-line:rgba(0,0,0,.06);--g-rim:rgba(255,255,255,.7);--g-sheen:rgba(255,255,255,.22);--g-filter:blur(24px) saturate(160%) brightness(1.1);position:relative;isolation:isolate;background:var(--g-bg);color:var(--g-fg);-webkit-backdrop-filter:var(--g-filter);backdrop-filter:var(--g-filter);outline:1px solid var(--g-line);transition:background-color .35s ease,color .35s ease}
 .glass.thick,.expert-page[data-stage=session] .status-bar{--g-bg:rgba(255,255,255,.4)}
@@ -291,11 +291,11 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .legal th,.legal td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .legal th{color:var(--ink);font-weight:600}
 .legal .legal-date{font-size:14px;color:var(--gray-2)}
-/* Shown only inside WeChat's built-in browser (components/wechat-notice.tsx) */
+/* Shown only inside WeChat's built-in browser (src/components/wechat-notice.tsx) */
 .wechat-notice{position:fixed;z-index:1000;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#fff3c4;color:var(--ink);font-size:15px;line-height:1.5}
 .wechat-notice span{flex:1}
 .wechat-notice button{flex:none;padding:6px 0;color:#0066cc;font-size:14px}
-/* Unfilled operator facts from components/legal-info.ts */
+/* Unfilled operator facts from src/components/legal-info.ts */
 .legal-gap{background:#fff3c4;color:var(--ink);padding:0 2px}
 
 /* Helper, before the session: an ordinary page with one white card on gray. Structure after Excalidraw's live-collaboration dialog */

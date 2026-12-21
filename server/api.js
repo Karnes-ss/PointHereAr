@@ -1,6 +1,6 @@
 import {AccountError, sessionCookie, sessionToken} from './accounts.js'
 import {clientAddress, isSecure} from './client-address.js'
-import {ERR, END} from '../src/protocol.js'
+import {ERR, END} from '../src/shared/protocol.js'
 
 function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers})

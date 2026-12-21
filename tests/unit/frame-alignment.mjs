@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {alignFrames, shiftPoint} from '../../src/frame-alignment.js'
+import {alignFrames, shiftPoint} from '../../src/client/ar/frame-alignment.js'
 
 const width = 160, height = 240
 let seed = 12345

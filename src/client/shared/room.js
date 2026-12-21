@@ -1,4 +1,4 @@
-import {MSG} from './protocol.js'
+import {MSG} from '../../shared/protocol.js'
 export function connectRoom(role, room, onMessage, onState, token, create = false, name = '') {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
   let ws, stopped = false, deadline = null, attempt = 0, windowMs = 5 * 60_000

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import {projectStrokeOnPlane} from '../../src/spatial-stroke.js'
+import {projectStrokeOnPlane} from '../../src/client/ar/spatial-stroke.js'
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100)
 camera.position.set(0, 0, 0)

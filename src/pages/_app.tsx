@@ -1,6 +1,6 @@
 import type {AppProps} from 'next/app'
-import '../src/tailwind.css'
-import '../src/style.css'
+import '../styles/tailwind.css'
+import '../styles/style.css'
 import {WechatNotice} from '@/components/wechat-notice'
 
 export default function App({Component, pageProps}: AppProps) {

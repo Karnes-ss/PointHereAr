@@ -3,7 +3,7 @@ import {useEffect, useState} from 'react'
 import Head from 'next/head'
 import qrcode from 'qrcode-generator'
 import {currentUser, logout, type User} from '@/lib/session'
-import {invitationLink} from '@/src/share-link.js'
+import {invitationLink} from '@/client/shared/share-link.js'
 import {RoomCodeForm} from '@/components/room-code-form'
 import mobile from '@/locales/mobile.json'
 

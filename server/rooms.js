@@ -1,4 +1,4 @@
-import {MSG, ERR, END} from '../src/protocol.js'
+import {MSG, ERR, END} from '../src/shared/protocol.js'
 import {randomBytes} from 'node:crypto'
 import {WebSocketServer, WebSocket} from 'ws'
 import {sessionToken} from './accounts.js'

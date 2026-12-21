@@ -1,6 +1,6 @@
-import {MSG} from '../protocol.js'
+import {MSG} from '../../shared/protocol.js'
 import * as THREE from 'three'
-import {sampleFrame} from '../frame-alignment.js'
+import {sampleFrame} from '../ar/frame-alignment.js'
 import {encodeJpeg} from './jpeg.js'
 
 export function createPhoneFreeze(shared, {getCamera, getMode, getTracking, sendResult}) {

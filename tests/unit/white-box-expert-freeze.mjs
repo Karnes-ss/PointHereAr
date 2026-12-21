@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createExpertFreeze} from '../../src/expert/freeze.js'
+import {createExpertFreeze} from '../../src/client/expert/freeze.js'
 import {replaceGlobal, element, deferred} from '../helpers/white-box.mjs'
 
 function fixture(t) {

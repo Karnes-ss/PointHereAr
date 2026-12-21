@@ -172,10 +172,10 @@ try {
   assert.equal(await expert.locator('#freeze-btn').isDisabled(), true)
 
   // Check the retry schedule, token reuse and terminal messages with the same client module.
-  const protocolSource = await readFile(new URL('../../src/protocol.js', import.meta.url), 'utf8')
+  const protocolSource = await readFile(new URL('../../src/shared/protocol.js', import.meta.url), 'utf8')
   const protocolUrl = `data:text/javascript;base64,${Buffer.from(protocolSource).toString('base64')}`
-  const source = (await readFile(new URL('../../src/room.js', import.meta.url), 'utf8'))
-    .replace("'../protocol.js'", JSON.stringify(protocolUrl))
+  const source = (await readFile(new URL('../../src/client/shared/room.js', import.meta.url), 'utf8'))
+    .replace("'../../shared/protocol.js'", JSON.stringify(protocolUrl))
   const transport = await browser.newPage()
   await transport.goto(baseUrl)
   await transport.clock.install({time: new Date('2026-01-01T00:00:00Z')})

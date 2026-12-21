@@ -7,7 +7,7 @@ import {BlockList, isIPv4} from 'node:net'
 import {networkInterfaces, tmpdir} from 'node:os'
 import {join} from 'node:path'
 import qr from 'qrcode-generator'
-import mobile from '../locales/mobile.json' with {type: 'json'}
+import mobile from '../src/locales/mobile.json' with {type: 'json'}
 import {message} from './messages.mjs'
 
 function pair(key) {

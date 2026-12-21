@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import {createFeatureAnchor, estimateAnchorOffset} from '../feature-anchor.js'
-import {sampleFrame, alignFrames, shiftPoint} from '../frame-alignment.js'
+import {createFeatureAnchor, estimateAnchorOffset} from '../ar/feature-anchor.js'
+import {sampleFrame, alignFrames, shiftPoint} from '../ar/frame-alignment.js'
 
 export function createPhoneSpatial(shared, {getCamera, getMode, getTracking}) {
   shared.TRACKING_GRACE_MS = 1500

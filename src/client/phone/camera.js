@@ -1,7 +1,7 @@
-import {MSG} from '../protocol.js'
-import {indexWorldPoints} from '../feature-anchor.js'
-import {DROP_MS, dropHeight} from '../drop.js'
-import {createGlassToneSampler, coverRect} from '../glass-tone.js'
+import {MSG} from '../../shared/protocol.js'
+import {indexWorldPoints} from '../ar/feature-anchor.js'
+import {DROP_MS, dropHeight} from '../ar/drop.js'
+import {createGlassToneSampler, coverRect} from '../shared/glass-tone.js'
 import {encodeJpeg} from './jpeg.js'
 
 const CAPTURE_FPS = 15

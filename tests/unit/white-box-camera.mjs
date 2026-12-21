@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import {createPhoneFreeze} from '../../src/phone/freeze.js'
-import {createPhoneMarkers} from '../../src/phone/markers.js'
+import {createPhoneFreeze} from '../../src/client/phone/freeze.js'
+import {createPhoneMarkers} from '../../src/client/phone/markers.js'
 import {clock, replaceGlobal, element, deferred} from '../helpers/white-box.mjs'
 
 // glass-tone creates its sampling canvas when imported; camera tests use their own canvases.
 const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
 globalThis.document = {createElement: () => ({getContext: () => ({})})}
-const {createPhoneCamera} = await import('../../src/phone/camera.js')
+const {createPhoneCamera} = await import('../../src/client/phone/camera.js')
 if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor)
 else delete globalThis.document
 

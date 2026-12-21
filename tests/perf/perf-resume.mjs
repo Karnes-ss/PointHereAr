@@ -18,15 +18,15 @@ try {
     const path = new URL(route.request().url()).pathname.slice(1)
     if (!path) return route.fulfill({contentType: 'text/html', body:
       '<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><video muted autoplay playsinline></video><canvas width="960" height="1280" hidden></canvas>'})
-    if (!/^(src\/(phone\/)?[\w-]+|node_modules\/three\/build\/three\.(module|core))\.js$/.test(path)) return route.abort()
+    if (!/^(src\/(client\/(phone|ar|shared)|shared)\/[\w-]+|node_modules\/three\/build\/three\.(module|core))\.js$/.test(path)) return route.abort()
     await route.fulfill({contentType: 'text/javascript', body: await readFile(path)})
   })
   await page.goto('http://localhost/')
   const result = await page.evaluate(async ({rounds, arrow, releaseDelay, flat}) => {
-    const {createPhoneCamera} = await import('/src/phone/camera.js')
-    const {createPhoneFreeze} = await import('/src/phone/freeze.js')
-    const {createPhoneMarkers} = await import('/src/phone/markers.js')
-    const {createPeer} = await import('/src/room.js')
+    const {createPhoneCamera} = await import('/src/client/phone/camera.js')
+    const {createPhoneFreeze} = await import('/src/client/phone/freeze.js')
+    const {createPhoneMarkers} = await import('/src/client/phone/markers.js')
+    const {createPeer} = await import('/src/client/shared/room.js')
     const video = document.querySelector('video'), canvas = document.querySelector('canvas')
     const noop = () => {}, sleep = ms => new Promise(done => setTimeout(done, ms))
     const s = {$: id => id === 'camera' ? canvas : document.body, shareStream: noop, status: noop,

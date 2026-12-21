@@ -4,9 +4,9 @@ import * as THREE from 'three'
 import {createRoomAttempts} from '../../server/room-attempts.js'
 import {createRoom, participant, expired, activeViewers, roomStatus} from '../../server/room-model.js'
 import {createRoomServer} from '../../server/rooms.js'
-import {sampleFrame} from '../../src/frame-alignment.js'
-import {projectStrokeOnPlane} from '../../src/spatial-stroke.js'
-import {invitationLink} from '../../src/share-link.js'
+import {sampleFrame} from '../../src/client/ar/frame-alignment.js'
+import {projectStrokeOnPlane} from '../../src/client/ar/spatial-stroke.js'
+import {invitationLink} from '../../src/client/shared/share-link.js'
 import {sessionToken, sessionCookie, validateCredentials} from '../../server/accounts.js'
 
 const owner = {id: 'owner', username: 'owner'}

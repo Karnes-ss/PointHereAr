@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {WebSocket} from 'ws'
 import {launchBrowser} from '../helpers/browser.mjs'
 import {testUser} from '../helpers/account.mjs'
-import {safeNext} from '../../lib/session.ts'
+import {safeNext} from '../../src/lib/session.ts'
 import {openViewer} from '../helpers/viewer.mjs'
 
 for (const value of [null, [], 'https://evil.example', '//evil.example', '//pointhere.invalid/path', '/\\evil.example', '/\t/evil.example', '/\n/evil.example', '/\r/evil.example']) {

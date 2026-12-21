@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {clock, element, replaceGlobal} from '../helpers/white-box.mjs'
-import {createExpertOverlay} from '../../src/expert/overlay.js'
+import {createExpertOverlay} from '../../src/client/expert/overlay.js'
 
 test('a long stroke keeps every input point but builds each path segment only once', t => {
   const frames = [], sent = []
@@ -64,7 +64,7 @@ test('a static minute samples the image once and invalidates on pan, reload, res
   replaceGlobal(t, 'innerHeight', 480)
   replaceGlobal(t, 'document', {body: {dataset: {stage: 'session'}}, addEventListener() {},
     createElement: () => ({getContext: () => ctx}), querySelectorAll: () => [panel]})
-  const {createExpertViewer} = await import('../../src/expert/viewer.js')
+  const {createExpertViewer} = await import('../../src/client/expert/viewer.js')
   const s = {$: id => nodes[id] ??= {...element(), addEventListener(name, fn) { listeners[id] = fn },
     getContext: () => ({drawImage() { draws++ }}), getBoundingClientRect: () => ({left, top: 0, width: 960, height: 480})}}
   Object.assign(s.$('freeze-image'), {naturalWidth: 960, naturalHeight: 480, complete: true})

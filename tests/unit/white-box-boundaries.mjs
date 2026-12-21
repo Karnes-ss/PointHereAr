@@ -4,10 +4,10 @@ import {WebSocket} from 'ws'
 import {clientAddress, isSecure} from '../../server/client-address.js'
 import {createRoomAttempts} from '../../server/room-attempts.js'
 import {createRoom, participant, expired, activeViewers, members, roomStatus} from '../../server/room-model.js'
-import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from '../../src/feature-anchor.js'
-import {alignFrames, sampleFrame} from '../../src/frame-alignment.js'
-import {dropHeight, DROP_MS, reducedMotion} from '../../src/drop.js'
-import {safeNext, passwordUrl, currentUser, login} from '../../lib/session.ts'
+import {indexWorldPoints, createFeatureAnchor, estimateAnchorOffset} from '../../src/client/ar/feature-anchor.js'
+import {alignFrames, sampleFrame} from '../../src/client/ar/frame-alignment.js'
+import {dropHeight, DROP_MS, reducedMotion} from '../../src/client/ar/drop.js'
+import {safeNext, passwordUrl, currentUser, login} from '../../src/lib/session.ts'
 
 test('WB01: redirect validation rejects off-site and control-character paths', () => {
   for (const input of [null, undefined, [], 0, '', 'https://outside.invalid', '//outside.invalid', '/\\outside.invalid', '/\t/outside.invalid', '/\u0000x', '/\u007fx']) {

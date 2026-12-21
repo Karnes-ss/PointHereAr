@@ -1,5 +1,5 @@
-import {MSG} from '../protocol.js'
-import {sampleFrame, alignFrames, shiftPoint} from '../frame-alignment.js'
+import {MSG} from '../../shared/protocol.js'
+import {sampleFrame, alignFrames, shiftPoint} from '../ar/frame-alignment.js'
 
 export function createExpertFreeze(shared) {
   shared.frozenId = null

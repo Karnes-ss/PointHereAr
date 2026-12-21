@@ -1,7 +1,7 @@
-import {MSG} from '../protocol.js'
+import {MSG} from '../../shared/protocol.js'
 import * as THREE from 'three'
-import {projectStrokeOnPlane} from '../spatial-stroke.js'
-import {dropHeight, reducedMotion} from '../drop.js'
+import {projectStrokeOnPlane} from '../ar/spatial-stroke.js'
+import {dropHeight, reducedMotion} from '../ar/drop.js'
 
 // Scale once at placement so the arrow spans about 1/8 of the view, then keep its world size.
 const SIZE_REFERENCE_METERS = 2.2

@@ -1,5 +1,5 @@
-import {MSG} from '../protocol.js'
-import {createPeer} from '../room.js'
+import {MSG} from '../../shared/protocol.js'
+import {createPeer} from '../shared/room.js'
 
 export function createPhoneMedia(shared) {
   const connections = shared.connections = new Map()

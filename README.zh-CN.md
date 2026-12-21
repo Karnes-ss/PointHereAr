@@ -1,6 +1,6 @@
-<h1 align="center"><img src="docs/assets/wordmark.svg" width="360" alt="PointHereAr" /></h1>
+<h1 align="center"><img src="public/brand/wordmark.svg" width="360" alt="PointHereAr" /></h1>
 
-<h2 align="center"><a href="https://ar.tingyangxie.com">https://ar.tingyangxie.com</a></h2>
+<h2 align="center">在线体验 · <a href="https://ar.tingyangxie.com">https://ar.tingyangxie.com</a></h2>
 
 <p align="center"><strong>看见对方的画面，指出具体位置。</strong><br />在浏览器里定格手机画面，点一下，让 AR 箭头指向实物。</p>
 

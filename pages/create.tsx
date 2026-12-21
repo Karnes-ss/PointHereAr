@@ -1,10 +1,11 @@
+import {Brand} from '@/components/brand'
 import Head from 'next/head'
 
 export default function CreatePage() {
   return <>
     <Head><title>Create a room · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
     <main className="create-choice">
-      <a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a>
+      <Brand />
       <h1>Create a room</h1>
       <p>Will you share your camera or watch someone else’s?</p>
       <div className="create-options">

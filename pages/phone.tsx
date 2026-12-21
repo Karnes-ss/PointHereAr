@@ -1,3 +1,4 @@
+import {Wordmark} from '@/components/brand'
 import {useEffect, useState} from 'react'
 import {RoomCodeForm} from '@/components/room-code-form'
 import {currentUser, passwordUrl} from '@/lib/session'
@@ -24,7 +25,7 @@ export default function PhonePage() {
     <canvas id="camera" />
     {needsLogin && <div className="startup"><h1>Sign in to create a room</h1><a className="primary" href="/login?next=/phone.html">Sign in</a><RoomCodeForm label="I have a room code" /></div>}
     <div className={`phone-shell${needsLogin ? ' hidden' : ''}`}>
-      <header className="topbar"><div className="strip glass"><span className="eyebrow">PointHereAr <span id="mode-badge" /></span><strong id="phone-mode-label">Camera off</strong></div><span className="strip glass"><span id="tracking-pill" className="pill">Camera off</span></span></header>
+      <header className="topbar"><div className="strip glass"><span className="eyebrow"><Wordmark /> <span id="mode-badge" /></span><strong id="phone-mode-label">Camera off</strong></div><span className="strip glass"><span id="tracking-pill" className="pill">Camera off</span></span></header>
       <details id="phone-viewers" className="member-panel glass"><summary id="phone-viewer-count">0 watching</summary><div id="phone-viewer-list" /><label className="ask-each"><input id="ask-each" type="checkbox" />Ask before new viewers join</label></details>
       <div id="camera-off" className="camera-off hidden" aria-live="polite"><div className="camera-off-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20" /><path d="M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16" /><path d="M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5" /><path d="M14.12 15.12a3 3 0 1 1-4.24-4.24" /></svg><span>Camera off</span></div><p>They see nothing until you allow it</p></div>
       <div id="startup" className="startup"><h1>Share your camera</h1><p>Open a preview on this phone. Allow camera access if asked. Viewers see and hear you only after you allow sharing.</p><button id="start-ar" className="primary" disabled>Preparing camera…</button><button id="start-sim" className="secondary hidden">Desktop simulation</button><small id="secure-warning" /></div>

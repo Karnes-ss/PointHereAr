@@ -1,3 +1,4 @@
+import {Brand} from '@/components/brand'
 import {useEffect, useRef, useState} from 'react'
 import Head from 'next/head'
 import {currentUser, logout, passwordUrl, type User} from '@/lib/session'
@@ -114,7 +115,7 @@ export default function AdminPage() {
 
   return <>
     <Head><title>Dashboard · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
-    <header className={`site-nav ${styles.nav}`}><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a>{user && <span className="who"><a href="/">Home</a><a href="/account" title={user.username}>{user.username}</a><button type="button" className="nav-button" onClick={signOut}>Sign out</button></span>}</header>
+    <header className={`site-nav ${styles.nav}`}><Brand />{user && <span className="who"><a href="/">Home</a><a href="/account" title={user.username}>{user.username}</a><button type="button" className="nav-button" onClick={signOut}>Sign out</button></span>}</header>
     <main className={styles.main}>
       <div className={styles.heading}><div><h1>Dashboard</h1><p>Manage accounts and rooms.</p></div>{user && <button type="button" className="secondary" onClick={() => void refresh()} disabled={loading || !!busy}>Refresh</button>}</div>
       {!user ? <p role="status">Checking admin access…</p> : <>

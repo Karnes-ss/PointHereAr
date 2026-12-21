@@ -49,10 +49,11 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .glass .perms li,.glass .join-request{border-top-color:color-mix(in srgb,var(--g-fg) 12%,transparent)}
 
 /* Brand and the top bar of ordinary pages */
-.brand{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:600;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
-.mark{position:relative;width:19px;height:19px;border:1.75px solid currentColor;border-radius:50%;display:inline-grid;place-items:center}
-.mark::after{content:'';position:absolute;width:26px;height:1.75px;background:currentColor;transform:rotate(-35deg)}
-.mark::before{content:'';position:relative;z-index:1;width:7px;height:7px;border-radius:50%;background:currentColor}
+.brand{display:inline-flex;align-items:center;flex-shrink:0;text-decoration:none}
+.wordmark{display:block;width:142px;height:auto;color-scheme:only light}
+.auth-brand .wordmark,.glass[data-tone=dark] .wordmark{color-scheme:only dark}
+.eyebrow .wordmark{display:inline-block;width:91px;vertical-align:middle}
+@media(max-width:540px){.site-nav .wordmark{width:114px}}
 .site-nav{height:56px;padding:0 max(16px,calc((100% - 1120px) / 2));display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--paper);border-bottom:1px solid rgba(0,0,0,.08);font-size:14px}
 .site-nav a:not(.brand){text-decoration:none;opacity:.8}
 .site-nav a:not(.brand):hover{opacity:1}
@@ -63,10 +64,6 @@ button:disabled{cursor:not-allowed;opacity:.4}
 /* The prototype uses the browser's content-box sizing. */
 .home,.home *,.home *::before,.home *::after{box-sizing:content-box}
 .home .primary,.home .secondary{line-height:normal}
-.home .brand{font-size:16px;letter-spacing:normal}
-.home .mark{display:block;flex:none}
-.home .mark::before{content:none}
-.home .mark::after{width:auto;height:auto;transform:none}
 .home .home-account{display:flex;align-items:center;gap:18px;min-width:0}
 .home .nav-button{font-size:16px;white-space:nowrap}
 .home .home-username{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -74,9 +71,6 @@ button:disabled{cursor:not-allowed;opacity:.4}
 
 .home .home-wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 .home .site-nav{height:56px;padding:0 max(16px,calc((100% - 1120px) / 2));display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(0,0,0,.08);font-size:16px;position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);z-index:2}
-.home .brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);text-decoration:none}
-.home .mark{width:18px;height:18px;border:2px solid var(--ink);border-radius:50%;position:relative}
-.home .mark:after{content:"";position:absolute;inset:4px;background:var(--mark);border-radius:50%}
 .home .home-nav-links{display:flex;gap:24px;align-items:center}
 .home .home-nav-links a{color:var(--ink);text-decoration:none;opacity:.8}
 .home .home-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;align-items:center;padding:88px 0 72px}

@@ -1,3 +1,4 @@
+import {Brand} from '@/components/brand'
 import {useEffect, useState} from 'react'
 import Head from 'next/head'
 import {currentUser, loginUrl, passwordUrl, logout, type User} from '@/lib/session'
@@ -33,7 +34,7 @@ export default function ExpertPage() {
   return <>
     <div id="connection-notice" className="connection-notice glass thick hidden" role="status" aria-live="polite" />
     <Head><title>Remote view · PointHereAr</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
-    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a><span className="who"><span>{user?.username || 'Joining as a guest'}</span>{user && <button type="button" className="nav-button" onClick={signOut}>Sign out</button>}</span></header>
+    <header className="site-nav"><Brand /><span className="who"><span>{user?.username || 'Joining as a guest'}</span>{user && <button type="button" className="nav-button" onClick={signOut}>Sign out</button>}</span></header>
     <main className="lobby">
       <section className="inv">
         <div className="inv-head"><h1 id="lobby-title">Remote view</h1><span id="peer-status" className="pill">No room yet</span></div>

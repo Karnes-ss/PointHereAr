@@ -1,3 +1,4 @@
+import {Brand} from '@/components/brand'
 import {useEffect, useRef, type ReactNode} from 'react'
 import Head from 'next/head'
 
@@ -14,8 +15,8 @@ function Demo() {
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-  return <div className="auth-demo" ref={panel} aria-hidden="true">
-    <div className="auth-board">
+  return <div className="auth-demo" ref={panel}>
+    <div className="auth-board" aria-hidden="true">
       <div className="auth-photo" />
       <div className="auth-scrim" />
       <svg className="auth-gesture" viewBox="0 0 560 800"><circle cx="340" cy="451" r="8" /><path d="M340 443 L326 403 L354 403 Z" /></svg>
@@ -25,8 +26,8 @@ function Demo() {
       </div></div>
       <div className="auth-flash" />
     </div>
-    <a className="brand auth-brand" href="/"><span className="mark" />PointHereAr</a>
-    <div className="auth-story">
+    <Brand className="auth-brand" />
+    <div className="auth-story" aria-hidden="true">
       <div className="auth-bars"><i /><i /><i /></div>
       <div className="auth-caps"><p>They share their camera</p><p>You freeze the image and tap the spot</p><p>The arrow stays on the screw as the phone moves</p></div>
     </div>

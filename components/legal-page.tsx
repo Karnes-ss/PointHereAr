@@ -1,3 +1,4 @@
+import {Brand} from '@/components/brand'
 import Head from 'next/head'
 import type {ReactNode} from 'react'
 import {isPlaceholder, legal} from '@/components/legal-info'
@@ -11,7 +12,7 @@ export function Fact({name}: {name: keyof typeof legal}) {
 export function LegalPage({title, children}: {title: string, children: ReactNode}) {
   return <>
     <Head><title>{`${title} · PointHereAr`}</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
-    <header className="site-nav"><a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a></header>
+    <header className="site-nav"><Brand /></header>
     <main className="legal">
       <h1>{title}</h1>
       <p className="legal-date">Effective date: <Fact name="effectiveDate" /></p>

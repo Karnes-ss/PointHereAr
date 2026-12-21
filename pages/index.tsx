@@ -1,3 +1,4 @@
+import {Brand} from '@/components/brand'
 import {useEffect, useState} from 'react'
 import Head from 'next/head'
 import qrcode from 'qrcode-generator'
@@ -57,7 +58,7 @@ export default function HomePage() {
     <Head><title>PointHereAr · Remote guidance in the browser</title><meta name="viewport" content="width=device-width,initial-scale=1" /></Head>
     <div className="home">
       <header className="site-nav">
-        <a className="brand" href="/"><span className="mark" aria-hidden="true" />PointHereAr</a>
+        <Brand />
         <nav className="home-nav-links" aria-label="Main navigation">
           <a className="home-anchor" href="#who">Who it's for</a><a className="home-anchor" href="#features">Features</a><a className="home-anchor" href="#privacy">Privacy</a><a className="home-anchor" href="#faq">FAQ</a>
           {user === null && <a href="/login">Sign in</a>}

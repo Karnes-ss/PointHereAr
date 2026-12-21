@@ -1,6 +1,6 @@
-<h1 align="center"><img src="docs/assets/wordmark.svg" width="360" alt="PointHereAr" /></h1>
+<h1 align="center"><img src="public/brand/wordmark.svg" width="360" alt="PointHereAr" /></h1>
 
-<h2 align="center"><a href="https://ar.tingyangxie.com">https://ar.tingyangxie.com</a></h2>
+<h2 align="center">Live app · <a href="https://ar.tingyangxie.com">https://ar.tingyangxie.com</a></h2>
 
 <p align="center"><strong>See their view. Point right at it.</strong><br />Freeze a live camera view in your browser and put an AR arrow on the object you mean.</p>
 

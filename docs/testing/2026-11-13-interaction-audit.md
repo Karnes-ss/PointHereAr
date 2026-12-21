@@ -24,6 +24,6 @@
 
 ## 回归范围
 
-`tests/room-entry.mjs` 覆盖两类设备的建房选择、选择前不占房间/不请求摄像头、拍摄与观看分支；`tests/room-code-ui.mjs` 覆盖空闲与占用的入房选择；`tests/invited-camera.mjs` 覆盖相机关闭、预览、共享状态和手机按钮；`tests/server-guards.mjs` 覆盖手机房间上限后的管理入口。已有界面测试同步保留并更新为明确选择步骤。
+`tests/e2e/room-entry.mjs` 覆盖两类设备的建房选择、选择前不占房间/不请求摄像头、拍摄与观看分支；`tests/e2e/room-code-ui.mjs` 覆盖空闲与占用的入房选择；`tests/e2e/invited-camera.mjs` 覆盖相机关闭、预览、共享状态和手机按钮；`tests/integration/server-guards.mjs` 覆盖手机房间上限后的管理入口。已有界面测试同步保留并更新为明确选择步骤。
 
 上一部署版本 `0bf7b1c` 的 GitHub 全量检查已通过：[CI 记录](https://github.com/Karnes-ss/PointHereAr/actions/runs/43411936334)。本轮交互调整单独提交、重新检查和部署，具体结果以对应提交的 CI 与线上状态为准。

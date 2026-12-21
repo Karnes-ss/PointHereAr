@@ -48,7 +48,7 @@ Open [localhost:5173](http://localhost:5173) and register. To guide someone from
 | --- | --- |
 | Two windows on one computer | Open the [camera simulator](http://localhost:5173/phone.html?simulate=1) in one window. Join with the room code in another. This tests the controls without physical AR tracking. |
 | A phone on the same Wi-Fi | Install OpenSSL, stop the dev server and run `npm run dev:mobile`. Open [mobile setup](http://localhost:5173/mobile-setup) on the computer. Verify the local certificate before trusting it on the phone, then scan the QR code. |
-| Devices on different networks | Use `npm run dev:tunnel` for a temporary public URL. Configure [TURN](docs/部署文档.md) for devices that cannot connect directly. |
+| Devices on different networks | Use `npm run dev:tunnel` for a temporary public URL. Configure [TURN](docs/engineering/部署文档.md) for devices that cannot connect directly. |
 
 ## How it works
 
@@ -85,20 +85,29 @@ The [media client](src/phone/media.js) tries an ICE restart and then a new peer 
 | Deployment | Docker Compose: app, Caddy (HTTPS), coturn |
 
 ```
-pages/          Next.js pages: home, sign-in, account, camera, viewer, admin, legal
-components/     Shared components: room-code form, legal pages, WeChat notice
-lib/            Client session helpers
-src/            Browser logic
-  phone/        Camera side: camera and AR, freeze, annotations, media, UI
-  expert/       Viewer side: lobby, video, annotations, members, voice, zoom
-  protocol.js   WebSocket message types shared by client and server
-server/         Rooms (WebSocket), HTTP API, accounts (SQLite), TURN credentials
-server.js       Entry point: pages, API and WebSocket on one port
-tests/          Node and Playwright tests
-scripts/        Test runner, admin creation, TURN test credentials
-deploy/         Caddy and coturn config, health check script
-docs/           Project documents
+src/
+  pages/        Next.js routes and page styles
+  components/   Shared UI, branding and legal notices
+  client/
+    phone/      Camera, AR capture and outgoing media
+    expert/     Viewer controls, annotations and voice
+    ar/         Feature anchors, frame alignment and stroke projection
+    shared/     WebRTC, room connections and invitations
+  shared/       WebSocket protocol for the browser and server
+  lib/          Session and UI utilities
+  locales/      CLI and mobile messages
+  styles/       Global CSS and Tailwind
+  types/        Type declarations
+public/         Shared brand assets and product screenshots
+server/         Rooms, HTTP API, SQLite accounts and TURN credentials
+server.js       Custom Next.js and WebSocket server
+tests/          Unit, integration, end-to-end and performance tests
+scripts/        Test runner, local development and admin commands
+deploy/         Caddy, coturn and health checks
+docs/           Product specs, engineering guides, reports and test evidence
 ```
+
+[Browse the documentation index](docs/README.md)
 
 </details>
 
@@ -128,7 +137,7 @@ npx tsc --noEmit -p .                 # type check
 
 ## Configuration and deployment
 
-The [deployment guide](docs/部署文档.md) covers the app, Caddy for HTTPS and coturn for media relay. Set the public invitation URL and relay credentials using the [environment template](.env.example). Restarting the server ends active rooms. SQLite retains accounts and sessions on persistent storage.
+The [deployment guide](docs/engineering/部署文档.md) covers the app, Caddy for HTTPS and coturn for media relay. Set the public invitation URL and relay credentials using the [environment template](.env.example). Restarting the server ends active rooms. SQLite retains accounts and sessions on persistent storage.
 
 <details>
 <summary>Environment variables and defaults</summary>
@@ -148,7 +157,7 @@ The [deployment guide](docs/部署文档.md) covers the app, Caddy for HTTPS and
 | `ANNOTATION_IDLE_MS` | `60000` | Idle time before an unused annotation turn is released |
 | `INVITE_LIFETIME_MS` | `900000` | How long an invite stays valid until the first viewer is let in |
 | `TEMP_PASSWORD_TTL_MS` | `86400000` | How long an admin-issued temporary password lasts |
-| `PUBLIC_IP` / `ALERT_URL` | empty | Docker deployment only. See the [deployment guide](docs/部署文档.md) |
+| `PUBLIC_IP` / `ALERT_URL` | empty | Docker deployment only. See the [deployment guide](docs/engineering/部署文档.md) |
 
 </details>
 
@@ -171,13 +180,13 @@ docker compose up -d --build
 git pull --ff-only && docker compose up -d --build
 ```
 
-Firewall ports, the deploy key, certificates, monitoring alerts and TURN checks are covered step by step in the [deployment guide](docs/部署文档.md) (in Chinese).
+Firewall ports, the deploy key, certificates, monitoring alerts and TURN checks are covered step by step in the [deployment guide](docs/engineering/部署文档.md) (in Chinese).
 
 </details>
 
 ## Project notes
 
-The design and test reports are in Chinese. Start with the [architecture](docs/技术框架.md), [API and message formats](docs/接口文档.md) or [performance report](docs/性能优化报告-2026-12-12.md).
+The design and test reports are in Chinese. Start with the [architecture](docs/engineering/技术框架.md), [API and message formats](docs/engineering/接口文档.md) or [performance report](docs/reports/性能优化报告-2026-12-12.md).
 
 <details>
 <summary>Requirements, implementation notes and earlier test reports</summary>
@@ -186,23 +195,23 @@ The project documents are written in Chinese.
 
 | Document | Contents |
 | --- | --- |
-| [Requirements](docs/需求文档.md) | Requirement baseline and implementation status |
-| [User research](docs/需求调研.md) | Use cases and market notes |
-| [Feature spec](docs/功能文档.md) | Interaction rules and feature details |
-| [Technical design](docs/技术框架.md) | Architecture diagrams, data flow, modules |
-| [API reference](docs/接口文档.md) | HTTP API, WebSocket messages, pages |
-| [Deployment guide](docs/部署文档.md) | Server setup, updates, TURN checks |
-| [Development tasks](docs/开发任务.md) | Tasks, commits and their tests |
-| [Defense plan](docs/答辩分工.md) | Course defense roles and presentation plan |
-| [Test report](docs/测试报告-2026-11-12.md) | Black-box and white-box results, screenshots and reproduction steps |
-| [Integration report](docs/联合测试报告-2026-11-12.md) | Integration results and follow-up failures |
-| [Integration issues](docs/联合测试问题记录-2026-11-12.md) | Recorded issues and failed assertions |
-| [Integration checklist](docs/联合测试清单与待验收项.md) | Coverage and outstanding acceptance checks |
-| [Black-box supplement](docs/黑盒测试补充报告-2026-11-12.md) | Additional cases and results |
-| [Black-box cases and device checks](docs/黑盒补充用例与真机验收.md) | Supplemental cases and physical-device acceptance |
-| [White-box report](docs/白盒测试报告-2026-11-12.md) | White-box coverage and results |
-| [Complete test report and manual acceptance checklist](docs/完整测试报告与手工验收清单-2026-11-15.md) | Consolidated results, known failures and acceptance checks |
-| [Supplementary test report](docs/测试补充报告-2026-11-15.md) | Additional white-box tests and regression results |
+| [Requirements](docs/product/需求文档.md) | Requirement baseline and implementation status |
+| [User research](docs/product/需求调研.md) | Use cases and market notes |
+| [Feature spec](docs/product/功能文档.md) | Interaction rules and feature details |
+| [Technical design](docs/engineering/技术框架.md) | Architecture diagrams, data flow, modules |
+| [API reference](docs/engineering/接口文档.md) | HTTP API, WebSocket messages, pages |
+| [Deployment guide](docs/engineering/部署文档.md) | Server setup, updates, TURN checks |
+| [Development tasks](docs/course/开发任务.md) | Tasks, commits and their tests |
+| [Defense plan](docs/course/答辩分工.md) | Course defense roles and presentation plan |
+| [Test report](docs/reports/测试报告-2026-11-12.md) | Black-box and white-box results, screenshots and reproduction steps |
+| [Integration report](docs/reports/联合测试报告-2026-11-12.md) | Integration results and follow-up failures |
+| [Integration issues](docs/reports/联合测试问题记录-2026-11-12.md) | Recorded issues and failed assertions |
+| [Integration checklist](docs/reports/联合测试清单与待验收项.md) | Coverage and outstanding acceptance checks |
+| [Black-box supplement](docs/reports/黑盒测试补充报告-2026-11-12.md) | Additional cases and results |
+| [Black-box cases and device checks](docs/reports/黑盒补充用例与真机验收.md) | Supplemental cases and physical-device acceptance |
+| [White-box report](docs/reports/白盒测试报告-2026-11-12.md) | White-box coverage and results |
+| [Complete test report and manual acceptance checklist](docs/reports/完整测试报告与手工验收清单-2026-11-15.md) | Consolidated results, known failures and acceptance checks |
+| [Supplementary test report](docs/reports/测试补充报告-2026-11-15.md) | Additional white-box tests and regression results |
 | [Mobile fixes and regression checks](docs/testing/2026-11-13-mobile-fixes.md) | Camera controls, room re-entry, invitation roles and robustness fixes |
 | [Interaction ambiguity audit](docs/testing/2026-11-13-interaction-audit.md) | Explicit role choices, camera states, consent wording and recovery actions |
 

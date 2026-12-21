@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 128" width="728" height="128" role="img" aria-labelledby="title">
+  <title id="title">PointHereAr</title>
+  <style>@media (prefers-color-scheme: dark) { .orbit { stroke: #f5f5f7 } text { fill: #f5f5f7 } .pin { fill: #6385ff } }</style>
+  <g fill="none" stroke="#1d1d1f" stroke-width="8" stroke-linecap="round" class="orbit">
+    <path d="M31 73C12 85 6 99 15 106c10 8 36 5 62-6s46-28 39-38c-3-5-11-7-20-7"/>
+  </g>
+  <path class="pin" fill="#2f5cff" fill-rule="evenodd" d="M57 50a22 22 0 1 1 14 0v13h12q4 0 1.5 3L67 86q-3 3.5-6 0L43.5 66Q41 63 45 63h12zM64 19a10 10 0 1 0 0 20 10 10 0 1 0 0-20"/>
+  <text x="146" y="99" font-family="Arial, Helvetica, sans-serif" font-size="105" font-weight="700" letter-spacing="-5" fill="#1d1d1f" textLength="574" lengthAdjust="spacingAndGlyphs">PointHereAr</text>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 310" width="900" height="310" role="img" aria-labelledby="title desc">
+  <title id="title">PointHereAr</title>
+  <desc id="desc">Phone and browser exchange video and voice over WebRTC. Both connect to the room server over WebSocket.</desc>
+  <rect width="900" height="310" fill="#f5f5f7"/>
+  <defs>
+    <marker id="end" viewBox="0 0 10 10" markerWidth="5" markerHeight="5" refX="5" refY="5" orient="auto-start-reverse"><path d="M0 0l10 5-10 5z" fill="#2f5cff"/></marker>
+    <g id="ports" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+      <path fill="white" d="M-27 0h54v21h-54z"/>
+      <path d="M-20 8h6v5h-6zM-7 8h6v5h-6zM6 8h6v5H6zM20 10h.2"/>
+      <path stroke="#2f5cff" stroke-width="5" d="M-4 -36v27m-9 -9 9 9 9-9"/>
+      <circle cx="-4" cy="-37" r="5" stroke="#2f5cff" fill="#2f5cff"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#1d1d1f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="73" y="66" width="90" height="149" rx="16" fill="white"/>
+    <path d="M108 78h20m-22 125h24"/>
+    <use href="#ports" transform="translate(118 151)"/>
+    <rect x="703" y="88" width="158" height="114" rx="7" fill="white"/>
+    <path d="M690 202h184l-7 12H697z" fill="white"/>
+    <use href="#ports" transform="translate(782 155) scale(1.35)"/>
+    <g stroke-width="3">
+      <rect x="405" y="158" width="90" height="29" rx="4" fill="white"/>
+      <rect x="405" y="193" width="90" height="29" rx="4" fill="white"/>
+      <path d="M421 172h23m-23 35h23"/>
+      <path stroke="#2f5cff" stroke-width="6" d="M478 172h.1M478 207h.1"/>
+    </g>
+    <g stroke="#2f5cff" stroke-width="3" marker-start="url(#end)" marker-end="url(#end)">
+      <path d="M189 80H671"/>
+      <path d="M189 190H380"/>
+      <path d="M520 190H671"/>
+    </g>
+  </g>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#1d1d1f">
+    <text x="450" y="55" font-weight="bold" font-size="28" fill="#2546f0">WebRTC</text>
+    <text x="450" y="112" font-size="21">P2P / TURN</text>
+    <text x="285" y="170">WebSocket</text>
+    <text x="595" y="170">WebSocket</text>
+    <g font-weight="bold" font-size="24">
+      <text x="118" y="258">8th Wall</text>
+      <text x="450" y="258">Node.js</text>
+      <text x="782" y="258">React</text>
+    </g>
+    <g fill="#55555c" font-size="20">
+      <text x="118" y="285">Three.js</text>
+      <text x="450" y="285">ws + SQLite</text>
+      <text x="782" y="285">Next.js</text>
+    </g>
+  </g>
+</svg>

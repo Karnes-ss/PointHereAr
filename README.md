@@ -1,54 +1,79 @@
-# PointHereAr
+<h1 align="center"><img src="docs/assets/wordmark.svg" width="360" alt="PointHereAr" /></h1>
 
-**English** | [简体中文](README.zh-CN.md)
-
-[![CI](https://github.com/Karnes-ss/PointHereAr/actions/workflows/ci.yml/badge.svg)](https://github.com/Karnes-ss/PointHereAr/actions/workflows/ci.yml)
-
-**Remote guidance in the browser: they point their phone at the problem, you freeze the view and tap, and an arrow sticks to the real object.**
-
-One person shares their phone camera. Everyone else watches the live view on a phone or computer, talks it through, and places arrows or draws lines on the image. As the phone moves, arrows stay on the objects they point at. Everyone uses a browser — no app to install, and invited people don’t need an account. It’s built for helping family and friends from afar, walking customers through product setup, and after-sales troubleshooting.
-
-Live demo: <https://45.77.32.69>
+<p align="center"><strong>See their view. Point right at it.</strong><br />Freeze a live camera view in your browser and put an AR arrow on the object you mean.</p>
 
 <p align="center">
-  <img src="public/showcase/viewer.webp" alt="Computer: an arrow placed on a screw in the frozen view" width="62%" />
-  <img src="public/showcase/phone-arrow.webp" alt="Phone: the same arrow in the live camera view" width="22%" />
+  <a href="docs/assets/demo.mp4?raw=true">Full demo · 1:06</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
 </p>
-<p align="center"><sub>Screenshots taken in desktop simulation mode</sub></p>
 
-## Features
+<p align="center">
+  <a href="docs/assets/demo.mp4?raw=true">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/still.webp" />
+      <img src="docs/assets/demo.webp" width="100%" alt="A remote viewer circles two router ports and marks components on a circuit board. The same blue arrows appear on the phone." />
+    </picture>
+  </a>
+  <br />
+  <sub>Viewer on the left · Camera phone on the right · Select the preview for the full silent recording (MP4, 7.5 MB).</sub>
+</p>
 
-- **Camera sharing** — The phone opens an AR camera and shares nothing until the person filming allows it. Video and voice go over WebRTC and are never recorded.
-- **Freeze and annotate** — Viewers freeze the image, tap to place an arrow, or draw lines. Annotations appear on the phone’s live view right away and are sized by distance.
-- **Spatial anchoring** — Built on 8th Wall SLAM. Arrows anchor to nearby feature points and stay on real objects as the phone moves; when tracking is unreliable the app says so instead of showing a misplaced arrow.
-- **Multiple viewers** — Up to 3 viewers per camera, one annotating at a time. Once the person filming allows the first viewer, others join straight away (or they can switch to approving each one).
-- **No sign-up to join** — Only the person starting a room needs an account. Others join from a link or a room code, and the app works out whether their device should share the camera or watch.
-- **Reconnects on its own** — After a network drop, both sides rejoin within 5 minutes with video, voice and existing annotations restored. A self-hosted TURN relay covers calls across different networks.
-- **Accounts and admin** — Sign up, sign in, change password and delete your account. Admins can disable accounts, reset passwords and end rooms.
+## Which port do I plug this into?
+
+1. On a phone, choose *Share my camera* and send the room link or code. Only the room creator needs an account. The camera operator approves sharing before anyone can see the feed.
+2. On a computer or another phone, select *Freeze*. Tap the socket with *Arrow* or circle it with *Draw*. The camera keeps tracking while you work on the still.
+3. Move the phone slowly. The blue marker follows the socket as the angle changes. If it drifts, include a textured edge or label in the frame and try again.
+
+By default, up to three viewers can talk with the camera operator. One viewer annotates at a time. After the first approval, other guests can enter automatically unless the operator enables individual approval.
+
+[Project site](https://pointherear.live/) · The course server may be offline. The recording above works without a running server.
+
+## Quick start
+
+Use Node.js 24. The development server listens on your computer by default.
+
+```bash
+git clone https://github.com/Karnes-ss/PointHereAr.git
+cd PointHereAr
+cp .env.example .env    # PowerShell: Copy-Item .env.example .env
+npm ci
+npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173) and register. To guide someone from your computer, choose *Create room → Watch & annotate*. For a real phone, use one of the network setups below. A localhost link only works on the computer running the server.
+
+| To try | Setup |
+| --- | --- |
+| Two windows on one computer | Open the [camera simulator](http://localhost:5173/phone.html?simulate=1) in one window. Join with the room code in another. This tests the controls without physical AR tracking. |
+| A phone on the same Wi-Fi | Install OpenSSL, stop the dev server and run `npm run dev:mobile`. Open [mobile setup](http://localhost:5173/mobile-setup) on the computer. Verify the local certificate before trusting it on the phone, then scan the QR code. |
+| Devices on different networks | Use `npm run dev:tunnel` for a temporary public URL. Configure [TURN](docs/部署文档.md) for devices that cannot connect directly. |
 
 ## How it works
 
-```mermaid
-flowchart LR
-  Phone["Phone (camera)<br/>8th Wall + Three.js"]
-  Viewer["Phone or computer (viewer)"]
-  subgraph Server["Node.js server: server.js"]
-    Pages["Next.js pages"]
-    API["HTTP API + SQLite accounts"]
-    Rooms["WebSocket rooms"]
-  end
-  Phone <-->|"signaling, freeze, annotations"| Rooms
-  Viewer <-->|"signaling, freeze, annotations"| Rooms
-  Phone <-.->|"WebRTC video and voice (direct or via coturn)"| Viewer
+![The phone and viewer exchange media over WebRTC. Both send room events and annotation commands through a Node.js WebSocket server.](docs/assets/session.svg)
+
+### Video and voice
+
+The phone streams a canvas containing the camera image and rendered marks. WebRTC uses a direct connection or a coturn relay with temporary credentials. The room server checks membership, sharing consent and annotation rights before forwarding messages.
+
+### From a click to a 3D arrow
+
+Suppose you click at (320, 360) on an 800 × 600 image. The viewer sends the frame ID and coordinates as fractions of the image size. In this example the preview and reference frame match.
+
+```json
+{"type":"annotate","id":"F1","x":0.4,"y":0.6}
 ```
 
-1. The phone runs 8th Wall SLAM to map its surroundings while streaming the camera to viewers over WebRTC.
-2. When a viewer freezes the view, the phone sends back a sharp still image. The viewer taps on it, and the tap position goes back to the phone.
-3. The phone maps that position into AR space, runs a hit test, anchors a 3D arrow to the nearby feature points, and syncs the result to everyone.
+If the phone moves during capture, the [viewer](src/expert/freeze.js) matches the preview to the reference image before sending the point. The [phone](src/phone/markers.js) checks that the frame is still valid and accounts for camera movement. An 8th Wall hit test finds a 3D position. Three.js draws the arrow, and [nearby visual features](src/feature-anchor.js) help keep it in place.
 
-The architecture diagrams, data flow and module layout are in the [technical design](docs/技术框架.md) (in Chinese).
+### After a connection drops
 
-## Tech stack
+The [media client](src/phone/media.js) tries an ICE restart and then a new peer connection. If WebSocket still works, viewers can receive occasional still frames without voice. Room members have five minutes to rejoin.
+
+<details>
+<summary>Technology and source directories</summary>
 
 | Area | Technology |
 | --- | --- |
@@ -58,88 +83,6 @@ The architecture diagrams, data flow and module layout are in the [technical des
 | AR | 8th Wall engine (loaded from jsDelivr, pinned to 1.0.0), Three.js |
 | Testing | Playwright, Node assertion scripts, GitHub Actions |
 | Deployment | Docker Compose: app, Caddy (HTTPS), coturn |
-
-## Getting started
-
-Requires Node.js 24.
-
-```bash
-git clone https://github.com/Karnes-ss/PointHereAr.git
-cd PointHereAr
-cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
-npm install
-npm run dev
-```
-
-Open <http://localhost:5173> and create an account. Then:
-
-- Click **Create room** and choose **Share my camera** (on a phone) or **Watch & annotate** (on a phone or computer).
-- On a phone, tap **Share my camera** to start a room, and send the invite link to whoever will watch.
-- No phone at hand? Open <http://localhost:5173/phone.html?simulate=1> for a desktop simulation. It’s for working on the interface and can’t test spatial tracking.
-
-**Testing on a phone** — On a trusted LAN, stop the old server and run `npm run dev:mobile` with OpenSSL installed. Open [local setup](http://localhost:5173/mobile-setup) on the computer, verify and trust the certificate on the phone, then scan the camera QR code. For a temporary public tunnel on separate networks use `npm run dev:tunnel`. See the [deployment guide](docs/部署文档.md).
-
-**Production mode**:
-
-```bash
-npm run build
-NODE_ENV=production npm start   # PowerShell: $env:NODE_ENV='production'; npm start
-```
-
-**Creating an admin** — Run `npm run admin:create -- <username>` and enter the password twice (it isn’t echoed). After signing in with that account, a **Dashboard** link appears at the top right of the home page.
-
-## Configuration
-
-Everything is configured with environment variables. For local development, put them in `.env`; `npm run dev` and `npm start` load it automatically. See [`.env.example`](.env.example) for the full notes.
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `PORT` / `HOST` | `5173` / `127.0.0.1` | Port and address to listen on |
-| `PUBLIC_BASE_URL` | empty | Public HTTPS address used in invite links. When empty, the current page address is used, and on `localhost` the app refuses to copy links others can’t open |
-| `STUN_URLS` | `stun:stun.l.google.com:19302` | STUN servers, comma-separated |
-| `TURN_URLS` | empty | TURN servers, comma-separated; needed for calls across networks |
-| `TURN_SECRET` / `TURN_TTL` | empty / `86400` | coturn shared secret; each browser gets its own temporary login (recommended) |
-| `TURN_USERNAME` / `TURN_CREDENTIAL` | empty | A fixed TURN login, as an alternative to `TURN_SECRET` |
-| `TRUST_PROXY` | empty | Set to `1` only behind your own reverse proxy; the app then reads the rightmost `X-Forwarded-For` address and `X-Forwarded-Proto` |
-| `DATABASE_FILE` | `data/pointhere.db` | Location of the SQLite account database |
-| `MAX_ROOMS_PER_USER` | `3` | Open rooms one account can have at once |
-| `MAX_VIEWERS` | `3` | Viewers allowed per room |
-| `ANNOTATION_IDLE_MS` | `60000` | Idle time before an unused annotation turn is released |
-| `INVITE_LIFETIME_MS` | `900000` | How long an invite stays valid until the first viewer is let in |
-| `TEMP_PASSWORD_TTL_MS` | `86400000` | How long an admin-issued temporary password lasts |
-| `PUBLIC_IP` / `ALERT_URL` | empty | Docker deployment only; see the [deployment guide](docs/部署文档.md) |
-
-## Testing
-
-```bash
-npm test                              # starts its own test server and runs all registered suites
-npm test -- --only=rooms,invite       # run selected suites (names without "test:")
-npm run build && npm test -- --prod   # run against a production build
-npx tsc --noEmit -p .                 # type check
-```
-
-- Before the first browser test run, install the browser with `npx playwright install chromium`, or point `PW_EXECUTABLE` at a local Chrome or Edge.
-- `npm test` starts its own dev server, so stop `npm run dev` first — both want the Next.js dev lock. Alternatively, run with `--prod`.
-- On every push, GitHub Actions runs the type check, the build and all suites in production mode on Linux with Node 24.
-
-Tests fall into three groups: white-box (unit), integration and black-box (end-to-end). The [defense plan](docs/答辩分工.md) describes the groups, and the [development tasks](docs/开发任务.md) map each task to its tests (both in Chinese).
-
-## Deployment
-
-Production runs three containers with Docker Compose: the app, Caddy (which obtains a Let’s Encrypt certificate for the IP address) and coturn (the TURN relay). The live instance runs on Ubuntu 24.04 at Vultr in Singapore, on a fixed public IP with no domain name.
-
-```bash
-# On the server, with the code in /opt/pointhere
-printf 'PUBLIC_IP=<public IP>\nTURN_SECRET=%s\nALERT_URL=https://ntfy.sh/<topic>\n' "$(openssl rand -hex 32)" > .env
-docker compose up -d --build
-
-# Update (ends any rooms in progress)
-git pull && docker compose up -d --build
-```
-
-Firewall ports, the deploy key, certificates, monitoring alerts and TURN checks are covered step by step in the [deployment guide](docs/部署文档.md) (in Chinese).
-
-## Project structure
 
 ```
 pages/          Next.js pages: home, sign-in, account, camera, viewer, admin, legal
@@ -157,7 +100,87 @@ deploy/         Caddy and coturn config, health check script
 docs/           Project documents
 ```
 
-## Documentation
+</details>
+
+## Tests and device limits
+
+[![CI](https://github.com/Karnes-ss/PointHereAr/actions/workflows/ci.yml/badge.svg)](https://github.com/Karnes-ss/PointHereAr/actions/workflows/ci.yml)
+
+The final course presentation reported 113/113 black-box checks, 150/150 white-box tests and 36/36 integration checks. The [December retest](docs/testing/2026-12-13-retest/README.md) covers 42 production suites. The [resume experiment](docs/testing/2026-12-13-resume/README.md) measures local WebRTC loopback, so its timings do not predict public-network latency.
+
+Use Safari on iPhone or Chrome on Android for the camera. In-app browsers can block camera or microphone access. On real phones, the team observed drift on plain surfaces, heat during extended use and occasional frozen video during concurrent actions.
+
+<details>
+<summary>Run locally and reproduce CI checks</summary>
+
+```bash
+npm test                              # starts its own test server and runs all registered suites
+npm test -- --only=rooms,invite       # run selected suites (names without "test:")
+npm run build && npm test -- --prod   # run against a production build
+npx tsc --noEmit -p .                 # type check
+```
+
+- Before the first browser test run, install the browser with `npx playwright install chromium`, or point `PW_EXECUTABLE` at a local Chrome or Edge.
+- `npm test` starts its own dev server, so stop `npm run dev` first because both processes need the Next.js development lock. Alternatively, run with `--prod`.
+- On every push, GitHub Actions runs the type check, the build and all suites in production mode on Linux with Node 24.
+
+</details>
+
+## Configuration and deployment
+
+The [deployment guide](docs/部署文档.md) covers the app, Caddy for HTTPS and coturn for media relay. Set the public invitation URL and relay credentials using the [environment template](.env.example). Restarting the server ends active rooms. SQLite retains accounts and sessions on persistent storage.
+
+<details>
+<summary>Environment variables and defaults</summary>
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` / `HOST` | `5173` / `127.0.0.1` | Port and address to listen on |
+| `PUBLIC_BASE_URL` | empty | Public HTTPS address used in invite links. When empty, the current page address is used, and on `localhost` the app refuses to copy links others can’t open |
+| `STUN_URLS` | `stun:stun.l.google.com:19302` | STUN servers, comma-separated |
+| `TURN_URLS` | empty | TURN servers, comma-separated. Used when peers cannot connect directly |
+| `TURN_SECRET` / `TURN_TTL` | empty / `86400` | coturn shared secret. Each browser gets its own temporary login (recommended) |
+| `TURN_USERNAME` / `TURN_CREDENTIAL` | empty | A fixed TURN login, as an alternative to `TURN_SECRET` |
+| `TRUST_PROXY` | empty | Set to `1` only behind your own reverse proxy. The app then reads the rightmost `X-Forwarded-For` address and `X-Forwarded-Proto` |
+| `DATABASE_FILE` | `data/pointhere.db` | Location of the SQLite account database |
+| `MAX_ROOMS_PER_USER` | `3` | Open rooms one account can have at once |
+| `MAX_VIEWERS` | `3` | Viewers allowed per room |
+| `ANNOTATION_IDLE_MS` | `60000` | Idle time before an unused annotation turn is released |
+| `INVITE_LIFETIME_MS` | `900000` | How long an invite stays valid until the first viewer is let in |
+| `TEMP_PASSWORD_TTL_MS` | `86400000` | How long an admin-issued temporary password lasts |
+| `PUBLIC_IP` / `ALERT_URL` | empty | Docker deployment only. See the [deployment guide](docs/部署文档.md) |
+
+</details>
+
+<details>
+<summary>Production build, admin account and Docker Compose</summary>
+
+```bash
+npm run build
+NODE_ENV=production npm start   # PowerShell: $env:NODE_ENV='production'; npm start
+```
+
+To create an admin account, run `npm run admin:create -- <username>` and enter the password twice (it isn’t echoed). After signing in with that account, a *Dashboard* link appears at the top right of the home page.
+
+```bash
+# First setup only, in /opt/pointhere. This creates a new .env.
+printf 'PUBLIC_IP=<public IP>\nTURN_SECRET=%s\nALERT_URL=https://ntfy.sh/<topic>\n' "$(openssl rand -hex 32)" >> .env
+docker compose up -d --build
+
+# Update (ends any rooms in progress)
+git pull --ff-only && docker compose up -d --build
+```
+
+Firewall ports, the deploy key, certificates, monitoring alerts and TURN checks are covered step by step in the [deployment guide](docs/部署文档.md) (in Chinese).
+
+</details>
+
+## Project notes
+
+The design and test reports are in Chinese. Start with the [architecture](docs/技术框架.md), [API and message formats](docs/接口文档.md) or [performance report](docs/性能优化报告-2026-12-12.md).
+
+<details>
+<summary>Requirements, implementation notes and earlier test reports</summary>
 
 The project documents are written in Chinese.
 
@@ -183,13 +206,8 @@ The project documents are written in Chinese.
 | [Mobile fixes and regression checks](docs/testing/2026-11-13-mobile-fixes.md) | Camera controls, room re-entry, invitation roles and robustness fixes |
 | [Interaction ambiguity audit](docs/testing/2026-11-13-interaction-audit.md) | Explicit role choices, camera states, consent wording and recovery actions |
 
-## Known limitations
-
-- Rooms live in server memory, so a restart or update ends rooms in progress. Accounts are stored in SQLite and are unaffected.
-- Spatial anchoring relies on 8th Wall SLAM. On low-texture surfaces such as blank walls or plain desks, arrows may drift.
-- The AR camera needs a compatible phone browser (Safari on iPhone, Chrome on Android). Computers can only watch. Inside WeChat the camera and voice may not work, and the page suggests opening it in a browser.
-- If the network can’t connect at all, the view falls back to low-frame-rate still images, but voice has no fallback.
+</details>
 
 ## License
 
-Private project, not open source yet. The 8th Wall SLAM engine is a [separately licensed closed-source binary](https://8thwall.org/docs/open-source) and follows its own terms.
+This repository does not include an open-source license. The 8th Wall SLAM engine is a [separately licensed closed-source binary](https://8thwall.org/docs/open-source) and follows its own terms.

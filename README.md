@@ -157,7 +157,7 @@ The [deployment guide](docs/engineering/部署文档.md) covers the app, Caddy f
 | `ANNOTATION_IDLE_MS` | `60000` | Idle time before an unused annotation turn is released |
 | `INVITE_LIFETIME_MS` | `900000` | How long an invite stays valid until the first viewer is let in |
 | `TEMP_PASSWORD_TTL_MS` | `86400000` | How long an admin-issued temporary password lasts |
-| `PUBLIC_IP` / `ALERT_URL` | empty | Docker deployment only. See the [deployment guide](docs/engineering/部署文档.md) |
+| `PUBLIC_IP` / `PUBLIC_HOST` / `ALERT_URL` | empty | Docker deployment only. See the [deployment guide](docs/engineering/部署文档.md) |
 
 </details>
 
@@ -173,14 +173,15 @@ To create an admin account, run `npm run admin:create -- <username>` and enter t
 
 ```bash
 # First setup only, in /opt/pointhere. This creates a new .env.
-printf 'PUBLIC_IP=<public IP>\nTURN_SECRET=%s\nALERT_URL=https://ntfy.sh/<topic>\n' "$(openssl rand -hex 32)" >> .env
+printf 'PUBLIC_IP=<public IP>\nPUBLIC_HOST=\nTURN_SECRET=%s\nALERT_URL=https://ntfy.sh/<topic>\n' "$(openssl rand -hex 32)" >> .env
+# Optional: set PUBLIC_HOST in .env to your DNS name before starting.
 docker compose up -d --build
 
 # Update (ends any rooms in progress)
 git pull --ff-only && docker compose up -d --build
 ```
 
-Firewall ports, the deploy key, certificates, monitoring alerts and TURN checks are covered step by step in the [deployment guide](docs/engineering/部署文档.md) (in Chinese).
+Firewall ports, DNS, certificates, monitoring alerts and TURN checks are covered step by step in the [deployment guide](docs/engineering/部署文档.md) (in Chinese).
 
 </details>
 

@@ -157,7 +157,7 @@ npx tsc --noEmit -p .             # 类型检查
 | `ANNOTATION_IDLE_MS` | `60000` | 标注权无操作后自动释放的时间 |
 | `INVITE_LIFETIME_MS` | `900000` | 第一位观看者获准前，邀请的有效期 |
 | `TEMP_PASSWORD_TTL_MS` | `86400000` | 管理员重置的临时密码有效期 |
-| `PUBLIC_IP` / `ALERT_URL` | 空 | 仅 Docker 部署使用，见[部署文档](docs/engineering/部署文档.md) |
+| `PUBLIC_IP` / `PUBLIC_HOST` / `ALERT_URL` | 空 | 仅 Docker 部署使用，见[部署文档](docs/engineering/部署文档.md) |
 
 </details>
 
@@ -173,14 +173,15 @@ NODE_ENV=production npm start   # PowerShell：$env:NODE_ENV='production'; npm s
 
 ```bash
 # 仅首次部署时在 /opt/pointhere 中创建 .env
-printf 'PUBLIC_IP=<公网 IP>\nTURN_SECRET=%s\nALERT_URL=https://ntfy.sh/<主题>\n' "$(openssl rand -hex 32)" >> .env
+printf 'PUBLIC_IP=<公网 IP>\nPUBLIC_HOST=\nTURN_SECRET=%s\nALERT_URL=https://ntfy.sh/<主题>\n' "$(openssl rand -hex 32)" >> .env
+# 如需域名访问，启动前在 .env 中填写 PUBLIC_HOST。
 docker compose up -d --build
 
 # 更新（会结束进行中的房间）
 git pull --ff-only && docker compose up -d --build
 ```
 
-防火墙端口、部署密钥、证书、巡检告警和 TURN 验证等完整步骤见[部署文档](docs/engineering/部署文档.md)。
+防火墙端口、域名解析、证书、巡检告警和 TURN 验证等完整步骤见[部署文档](docs/engineering/部署文档.md)。
 
 </details>
 

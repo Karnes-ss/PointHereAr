@@ -1,4 +1,4 @@
-# One server: the app behind Caddy (HTTPS on the public IP), and coturn for media relay.
+# One server: the app behind Caddy (HTTPS on a domain or the public IP), and coturn for media relay.
 # See .env.example for deployment settings.
 
 # Docker keeps container logs forever by default; cap them (they hold visitors' IP addresses)
@@ -20,7 +20,7 @@ services:
       PORT: 5173
       TRUST_PROXY: 1
       DATABASE_FILE: /app/data/pointhere.db
-      PUBLIC_BASE_URL: https://${PUBLIC_IP}
+      PUBLIC_BASE_URL: https://${PUBLIC_HOST:-${PUBLIC_IP}}
       STUN_URLS: stun:${PUBLIC_IP}:3478
       TURN_URLS: turn:${PUBLIC_IP}:3478?transport=udp,turn:${PUBLIC_IP}:3478?transport=tcp
     volumes:
@@ -35,11 +35,12 @@ services:
     depends_on: [app]
     environment:
       PUBLIC_IP: ${PUBLIC_IP}
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/Caddyfile${PUBLIC_HOST:+.domain}:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     networks: [pointhere]

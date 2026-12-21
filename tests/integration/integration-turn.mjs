@@ -1,25 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn, execFileSync} from 'node:child_process'
-import {writeFile} from 'node:fs/promises'
+import {randomBytes} from 'node:crypto'
+import {mkdir, writeFile} from 'node:fs/promises'
 import {createIceServers} from '../../server/ice-servers.js'
 import {fixture, register, sleep} from '../helpers/integration-server.mjs'
 import {launchBrowser} from '../helpers/browser.mjs'
 
 test('N09: real coturn expiry, fresh allocation failure and reapproval credentials recovery', {timeout: 90000}, async t => {
-  const root = process.env.TURN_TEST_ROOT || '/mnt/e/Code/PointHereAr/test-results/integration-tools/turn/root'
-  const ip = execFileSync('wsl', ['-d', 'Ubuntu-22.04', '--', 'hostname', '-I'], {encoding: 'utf8'}).trim().split(/\s+/)[0]
-  const port = 34791, secret = 'isolated-integration-turn-secret'
+  const distro = process.env.TURN_TEST_DISTRO || 'Ubuntu-22.04'
+  const root = process.env.TURN_TEST_ROOT || execFileSync('wsl', ['-d', distro, '--', 'realpath', 'test-results/integration-tools/turn/root'], {encoding: 'utf8'}).trim()
+  await mkdir('test-results/integration-tools', {recursive: true})
+  const ip = execFileSync('wsl', ['-d', distro, '--', 'hostname', '-I'], {encoding: 'utf8'}).trim().split(/\s+/)[0]
+  const port = 34791, secret = randomBytes(24).toString('hex')
+  const pidfile = `/tmp/pointhere-integration-turn-${process.pid}.pid`
   let output = ''
-  const turn = spawn('wsl', ['-d', 'Ubuntu-22.04', '--', 'env', `LD_LIBRARY_PATH=${root}/usr/lib/x86_64-linux-gnu`, `${root}/usr/bin/turnserver`,
-    '-n', '--listening-ip=0.0.0.0', `--relay-ip=${ip}`, `--listening-port=${port}`, '--min-port=50100', '--max-port=50130',
+  const turn = spawn('wsl', ['-d', distro, '--', 'env', `LD_LIBRARY_PATH=${root}/usr/lib/x86_64-linux-gnu`, `${root}/usr/bin/turnserver`,
+    '-n', `--listening-ip=${ip}`, `--relay-ip=${ip}`, `--listening-port=${port}`, '--min-port=50100', '--max-port=50130',
     '--use-auth-secret', `--static-auth-secret=${secret}`, '--realm=integration.local', '--allow-loopback-peers',
-    '--no-tls', '--no-dtls', '--no-cli', '--log-file=stdout', '--pidfile=/tmp/pointhere-integration-turn.pid'],
+    '--no-tls', '--no-dtls', '--no-cli', '--log-file=stdout', `--pidfile=${pidfile}`],
     {windowsHide: true, stdio: ['ignore', 'pipe', 'pipe']})
   turn.stdout.on('data', d => { output += d }); turn.stderr.on('data', d => { output += d })
   t.after(async () => {
     // Stop precisely the PID recorded by this isolated server; no system service is touched.
-    execFileSync('wsl', ['-d', 'Ubuntu-22.04', '--', 'python3', '-c', "import os,signal; p='/tmp/pointhere-integration-turn.pid'; pid=int(open(p).read()); os.kill(pid,signal.SIGTERM)"], {windowsHide: true})
+    if (turn.exitCode === null) execFileSync('wsl', ['-d', distro, '--', 'python3', '-c', "import os,signal,sys; pid=int(open(sys.argv[1]).read()); os.kill(pid,signal.SIGTERM)", pidfile], {windowsHide: true})
     await writeFile('test-results/integration-tools/turn-run.log', output)
   })
   await sleep(1500)

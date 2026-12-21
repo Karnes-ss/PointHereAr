@@ -42,6 +42,18 @@ The loopback experiment measures video recovery on one machine. Cross-network pe
 - [开发任务](course/开发任务.md)
 - [答辩分工](course/答辩分工.md)
 
+## Running tests · 运行测试
+
+Run `npm run build` followed by `npm test -- --prod` with Playwright Chromium installed. See [setup instructions](../README.md#tests-and-device-limits).
+
+安装 Playwright Chromium 后运行 `npm run build` 和 `npm test -- --prod`。以下三组测试需要单独运行。
+
+| Command · 命令 | Requirements · 条件 |
+| --- | --- |
+| `npm run integration:real-time` | 15 minutes for real deadlines · 验证标注锁、重连和邀请的实际过期时间 |
+| `npm run integration:proxy` | Production build, OpenSSL and Caddy · 构建后用 `CADDY_BIN` 指定 Caddy 可执行文件路径 |
+| `npm run integration:turn` | Windows, WSL and coturn · `TURN_TEST_DISTRO` 指定 WSL 发行版（默认 Ubuntu-22.04），`TURN_TEST_ROOT` 指定含 `usr/bin/turnserver` 和依赖库的 Linux 目录 |
+
 ## Original materials · 原始资料
 
 - [Demo and diagrams · 演示及架构图](assets/)
